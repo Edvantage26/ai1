@@ -19,7 +19,7 @@ sources:
     title: generates the Skills tables of the README (grouped) and the Hooks table of docs/reference.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:54:53Z'
+  at: '2026-11-28T22:11:08Z'
 ---
 
 Built 2026-11-18 at the person's request: a skill for developing ai1, not for the people who use
@@ -73,9 +73,9 @@ badges, install, try it, why, one line per feature, skills, config, FAQ; every d
 the hook's description): `importedFrom` (code or text copied, also in `THIRD-PARTY.md` with its
 license) and `basedOn` (projects whose ideas or method it takes, no code copied); both empty means
 written in ai1. `npm run readme-tables` (`scripts/readme-tables.mjs`) writes the Skills tables between
-the `skills:` markers of `README.md`, one per group of `SKILL_GROUP_INDEX` (a group lists the
-features whose skills it holds, so a skill lands in its feature's group and a new feature needs one), and the Hooks table between the `hooks:` markers of
-`docs/reference.md`: a skill's description is the first sentence of its
+the `skills:` markers of `README.md`, one per group of `FEATURE_GROUP_INDEX` (a group lists the
+features it holds, so a skill lands in its feature's group and a new feature needs one), and the Hooks tables between the `hooks:` markers of
+`docs/reference.md`, with the same groups (a hook by its module's feature; a test checks every feature has a group): a skill's description is the first sentence of its
 `description` without its feature prefix; a hook's id, feature and event come from the module index.
 `test/readme-tables.test.mjs` fails when a skill or module has no entry or a table is out of date, so a
 new skill or hook, a changed description or a new origin reaches the docs with the commit. What is

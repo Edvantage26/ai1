@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KNOWN_MODULE_IDS } from '../src/core/module-index.mjs';
-import { HOOK_README_INDEX, SKILL_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
-import { groupSkillFolders, listSkillFolders, renderOrigin, renderReadmeTables, replaceReadmeTable, summarizeSkillDescription, tableMarkers } from '../scripts/readme-tables.mjs';
+import { KNOWN_MODULE_IDS, MODULE_INDEX } from '../src/core/module-index.mjs';
+import { KNOWN_FEATURE_IDS } from '../src/core/features.mjs';
+import { HOOK_README_INDEX, FEATURE_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
+import { groupByFeature, groupSkillFolders, listSkillFolders, renderOrigin, renderReadmeTables, replaceReadmeTable, summarizeSkillDescription, tableMarkers } from '../scripts/readme-tables.mjs';
 
 // Not import.meta.dirname: it needs Node 20.11, and CI runs Node 18 too.
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -27,10 +28,19 @@ test('every skill is in exactly one README group, groups in order and a feature 
   const skillFolders = listSkillFolders(REPO_ROOT);
   const groupedFolders = groupSkillFolders(skillFolders).flatMap(({ skillFolders: groupFolders }) => groupFolders);
   assert.deepEqual([...groupedFolders].sort(), skillFolders);
-  const allGroupFeatures = SKILL_GROUP_INDEX.flatMap(({ features }) => features);
+  const allGroupFeatures = FEATURE_GROUP_INDEX.flatMap(({ features }) => features);
   assert.equal(new Set(allGroupFeatures).size, allGroupFeatures.length, 'a feature in two groups');
-  assert.deepEqual(groupSkillFolders(['okf-a', 'core-b']).map(({ title }) => title), [SKILL_GROUP_INDEX[0].title, SKILL_GROUP_INDEX[1].title]);
-  assert.throws(() => groupSkillFolders(['nofeature-thing']), /no group in SKILL_GROUP_INDEX/);
+  assert.deepEqual(groupSkillFolders(['okf-a', 'core-b']).map(({ title }) => title), [FEATURE_GROUP_INDEX[0].title, FEATURE_GROUP_INDEX[1].title]);
+  assert.throws(() => groupSkillFolders(['nofeature-thing']), /no group in FEATURE_GROUP_INDEX/);
+});
+
+test('hooks use the same groups: every module in one group, every feature of the plugin has a group', () => {
+  const groupedModuleIds = groupByFeature(MODULE_INDEX, (moduleEntry) => moduleEntry.feature, (moduleEntry) => moduleEntry.id)
+    .flatMap(({ items }) => items.map((moduleEntry) => moduleEntry.id));
+  assert.deepEqual([...groupedModuleIds].sort(), [...KNOWN_MODULE_IDS].sort());
+  const allGroupFeatures = FEATURE_GROUP_INDEX.flatMap(({ features }) => features);
+  assert.deepEqual(KNOWN_FEATURE_IDS.filter((featureId) => !allGroupFeatures.includes(featureId)), [], 'a feature with no group in FEATURE_GROUP_INDEX');
+  assert.throws(() => groupByFeature([{ id: 'x', feature: 'nope' }], (moduleEntry) => moduleEntry.feature, (moduleEntry) => `module ${moduleEntry.id}`), /module x: feature nope has no group/);
 });
 
 test('watches and routines skills are gone and messages sits with the okf skills [retire-watches-routines:S4]', () => {

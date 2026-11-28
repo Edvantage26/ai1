@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Development script: writes the "Skills" tables of README.md (one per group of SKILL_GROUP_INDEX) and the "Hooks" table of docs/reference.md
+// Development script: writes the "Skills" tables of README.md (one per group of FEATURE_GROUP_INDEX) and the "Hooks" table of docs/reference.md
 // from the code, each between its two markers. Skills: every `skills/<folder>/SKILL.md` (what it does: the first sentence of its
 // description). Hooks: every module of src/core/module-index.mjs (id, feature, event). Descriptions of
 // hooks and the origin of both come from src/core/readme-index.mjs.
@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitFrontmatter } from '../src/core/frontmatter.mjs';
 import { MODULE_INDEX } from '../src/core/module-index.mjs';
-import { HOOK_README_INDEX, SKILL_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
+import { HOOK_README_INDEX, FEATURE_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
 import { featureOfSkill } from '../src/core/skill-customization-index.mjs';
 import { loadOkfYaml } from '../src/okf/okf-yaml.mjs';
 
@@ -55,17 +55,23 @@ function renderTableRow(cellTexts) {
   return `| ${cellTexts.map((cellText) => cellText.replace(/\|/g, '\\|')).join(' | ')} |`;
 }
 
-// The skill folders of each group of SKILL_GROUP_INDEX, in its order; throws when a skill's feature has no group.
-export function groupSkillFolders(skillFolders) {
-  for (const skillFolder of skillFolders) {
-    if (!SKILL_GROUP_INDEX.some(({ features }) => features.includes(featureOfSkill(skillFolder)))) {
-      throw new Error(`skills/${skillFolder}: feature ${featureOfSkill(skillFolder)} has no group in SKILL_GROUP_INDEX (src/core/readme-index.mjs)`);
+// [{ title, items }] for each group of FEATURE_GROUP_INDEX that has items, in its order and, inside a
+// group, by its features' order; throws when an item's feature has no group.
+export function groupByFeature(items, featureOfItem, describeItem) {
+  for (const item of items) {
+    if (!FEATURE_GROUP_INDEX.some(({ features }) => features.includes(featureOfItem(item)))) {
+      throw new Error(`${describeItem(item)}: feature ${featureOfItem(item)} has no group in FEATURE_GROUP_INDEX (src/core/readme-index.mjs)`);
     }
   }
-  return SKILL_GROUP_INDEX.map(({ title, features }) => ({
+  return FEATURE_GROUP_INDEX.map(({ title, features }) => ({
     title,
-    skillFolders: features.flatMap((feature) => skillFolders.filter((skillFolder) => featureOfSkill(skillFolder) === feature)),
-  })).filter(({ skillFolders: groupFolders }) => groupFolders.length);
+    items: features.flatMap((feature) => items.filter((item) => featureOfItem(item) === feature)),
+  })).filter(({ items: groupItems }) => groupItems.length);
+}
+
+export function groupSkillFolders(skillFolders) {
+  return groupByFeature(skillFolders, featureOfSkill, (skillFolder) => `skills/${skillFolder}`)
+    .map(({ title, items }) => ({ title, skillFolders: items }));
 }
 
 function renderSkillRow(repositoryRoot, skillFolder) {
@@ -83,13 +89,19 @@ export function renderSkillsTable(repositoryRoot) {
   ].join('\n')).join('\n\n');
 }
 
+function renderHookRow(moduleEntry) {
+  const hookEntry = HOOK_README_INDEX[moduleEntry.id];
+  if (!hookEntry) throw new Error(`module ${moduleEntry.id} has no entry in src/core/readme-index.mjs`);
+  return renderTableRow([`\`${moduleEntry.id}\``, `\`${moduleEntry.feature}\``, moduleEntry.event, hookEntry.description, renderOrigin(hookEntry)]);
+}
+
+// The same groups as the skills; the Feature column stays because a hook's id does not always name it
+// (config-guard is danger's) and `features.<id>: false` is what switches it off.
 export function renderHooksTable() {
-  const tableRows = MODULE_INDEX.map((moduleEntry) => {
-    const hookEntry = HOOK_README_INDEX[moduleEntry.id];
-    if (!hookEntry) throw new Error(`module ${moduleEntry.id} has no entry in src/core/readme-index.mjs`);
-    return renderTableRow([`\`${moduleEntry.id}\``, `\`${moduleEntry.feature}\``, moduleEntry.event, hookEntry.description, renderOrigin(hookEntry)]);
-  });
-  return ['| Hook | Feature | Event | What it does | Origin |', '|---|---|---|---|---|', ...tableRows].join('\n');
+  return groupByFeature(MODULE_INDEX, (moduleEntry) => moduleEntry.feature, (moduleEntry) => `module ${moduleEntry.id}`).map(({ title, items }) => [
+    `### ${title}`, '', '| Hook | Feature | Event | What it does | Origin |', '|---|---|---|---|---|',
+    ...items.map(renderHookRow),
+  ].join('\n')).join('\n\n');
 }
 
 // The text with what lies between a table's markers replaced; throws when the markers are missing.

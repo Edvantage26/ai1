@@ -19,15 +19,16 @@ const EVERYTHING_CLAUDE_CODE = { name: 'Everything Claude Code', url: 'https://g
 
 const NO_ORIGIN = { importedFrom: [], basedOn: [] };
 
-// The groups of the README's Skills section, in order, each with the features whose skills it holds.
-// A skill goes in the group of its feature (the prefix of its folder); a new feature needs a group here.
-export const SKILL_GROUP_INDEX = [
-  { title: 'Set up ai1', features: ['core'] },
-  { title: 'Project knowledge and contacts', features: ['okf', 'messages'] },
+// The groups of the README's Skills section and of the Hooks table of docs/reference.md, in order, each
+// with the features it holds. A skill goes in the group of its feature (the prefix of its folder; `session`
+// is a skill prefix, not a feature), a hook in the group of its module's feature; a new feature needs a group here.
+export const FEATURE_GROUP_INDEX = [
+  { title: 'ai1 itself', features: ['core'] },
+  { title: 'Project knowledge and contacts', features: ['okf', 'messages', 'maintenance'] },
   { title: 'Think before building', features: ['ideas', 'sizing', 'later'] },
-  { title: 'Build and verify', features: ['verify', 'worktrees', 'danger', 'reuse'] },
+  { title: 'Build and verify', features: ['verify', 'worktrees', 'danger', 'craft', 'reuse'] },
   { title: 'Interfaces', features: ['design', 'storyboard'] },
-  { title: 'Sessions and other repos', features: ['session'] },
+  { title: 'Sessions and other repos', features: ['session', 'delegate'] },
 ];
 
 export const SKILL_ORIGIN_INDEX = {
