@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T22:49:07Z'
+  at: '2026-11-28T22:55:31Z'
 ---
 
 # Layout
@@ -102,6 +102,11 @@ child, `CLAUDE_CONFIG_DIR` pointing at a scratch folder and `claude -p` sessions
   `plugin.json` parent and child bump together (as the version sync already does for ai1).
 - Not covered: installing a child mid-session and `/reload-plugins` (interactive only), the workspace
   trust dialog (sessions in `-p`).
+- Ruled out for ai1 after the trial: the symlink. A marketplace is a git clone, and git on Windows checks
+  symlinks out as plain text files unless `core.symlinks` is on, so a child carrying the runtime through
+  a symlink would break there. Without it, a child either runs the parent's installed runtime (found in
+  the cache by version) or keeps its hooks in the parent, gated by the child's `enabledPlugins` value
+  (the pilot's design, `.ai1/work/child-plugin-design/plan.md`, pending approval).
 How to repeat it: a bare repo served by `git http-backend` behind a small Node HTTP server (`file://`
 and `git://` marketplace sources are refused, dumb HTTP fails on shallow clone), the session launched
 with the token in the environment (`CLAUDE_CODE_OAUTH_TOKEN`), since a scratch config holds no login.
