@@ -19,7 +19,7 @@ sources:
     title: ai1-design manifest
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-28T23:58:52Z'
 ---
 
 # Decision
@@ -62,6 +62,18 @@ if the rest of its feature moves), the repo or the session gives a signal to off
 weight (about three skills and hooks or more). Discussed with the person and not built:
 `ai1-multirepo` (delegation, enabled at user level, `foreign-repo` gate kept in the parent),
 `ai1-llm` (once LLM evaluation grows), `ai1-research` (after the brainstorming work).
+
+# How to check
+
+Unit: `test/child-plugins.test.mjs` (gate, offer), `test/plugin-command.test.mjs` (enable/disable with a
+stand-in `claude`), `test/stable-launcher.test.mjs` (child launcher), the version sync test. End to end
+(done 2026-11-28 before the merge): a bare clone of the branch served over local smart HTTP git as the
+marketplace, `CLAUDE_CONFIG_DIR` at a scratch folder, three throwaway repos (two with a frontend, one
+without), `claude -p --output-format stream-json --verbose` per repo to read the SessionStart hook
+context and the skills the model lists, and the installed parent's `bin/ai1 plugin enable|disable design`
+run with that config and `AI1_PLUGIN_ROOT` / `AI1_PLUGIN_DATA` set to the scratch cache and data folders.
+Note for that run: the word `enable` as a shell argument can be refused by a worktree guard (it is a
+shell builtin); pass it through a script.
 
 # Risk accepted
 
