@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T21:26:30Z'
+  at: '2026-11-28T21:40:46Z'
 ---
 
 # Layout
@@ -96,6 +96,11 @@ expects it whatever the launch repo has installed. Rule raised for any child: it
 another repo relies on, the repo or session gives a signal to offer it, and it has enough weight.
 `paths` compared: cheaper, but only for file-bound skills and hidden exactly when a design skill is
 needed before any UI file exists; kept as a detail (storyboard) inside a child at most.
+Refined with the person: the parent keeps only the gate of `foreign-repo` (before an edit, a file of
+another repository with ai1 and no `ai1-multirepo` active: refuse, offering to install it and run
+`/reload-plugins`, or to work from a session there); with the child active the parent steps aside and
+the child decides (delegation, hot edits with the target's guards, its bundle, cross-repo planning).
+A child installed mid-session loads its hooks only after `/reload-plugins`: to check in the scratch.
 
 `skillOverrides` (read in the Claude Code 2.1.319 source on 2026-11-13; for plugin skills it has no
 effect, see above): a settings field, values `on`, `name-only` (listed without description),
