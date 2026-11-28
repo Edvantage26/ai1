@@ -5,7 +5,7 @@ description: A worktree per change (any edit to the repo files, created before t
 tags: [worktrees, git, skills, cli, hooks]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T19:11:43Z'
+  at: '2026-11-28T21:19:01Z'
 sources:
   - id: worktree-create
     resource: src/worktrees/worktree-create.mjs
@@ -195,6 +195,11 @@ without running it. Working with absolute paths without EnterWorktree avoids the
   this commit", needed to require a build before integrating). Found on 2026-11-09 checking the
   private reference skill against the engine; everything else it does maps to the recipe, `commands`
   and project scripts.
+- A deep plan written in the main checkout before `ai1 worktree create` is not brought into the
+  worktree, where `ai1 step-done` and `plan-done` look for it. Copying `.ai1/work/<slug>/` by hand
+  leaves out `.ai1/work/.gitignore`, so `git add -A` commits the plan; `finish` then moves it back as
+  `<slug>-<slug>` next to the old copy. Seen 2026-11-28 (retire-watches-routines). Until create brings
+  it: write the plan inside the worktree, or copy the whole `.ai1/work/` folder with its `.gitignore`.
 - Windows: `share` links are junctions (`worktree-disk.mjs`); no ACLs, and the suite does not run on Windows.
 
 # Verified
