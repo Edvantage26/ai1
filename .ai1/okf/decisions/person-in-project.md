@@ -5,7 +5,7 @@ description: Why a person's role, subscriptions, contacts and state in a project
 tags: [decision, person, local, maintainers, watches, messages, seal, ssh]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-19T18:42:51Z'
+  at: '2026-11-28T20:54:53Z'
 sources:
   - id: person-project
     resource: src/core/person-project.mjs
@@ -46,6 +46,7 @@ of what was shipped, and [messages](../features/messages.md) to the project's co
   plain, only compressed `.packed` file when they choose it. This supersedes "not the SSH key" of the
   first version: a small OpenSSH reader in Node replaces it, passphrase SSH keys stay out (bcrypt).
   Detail in [the person within a project](../architecture/person-project-scope.md).
+- **Superseded 2026-11-28 (v0.69.0):** watches and the person's routines were retired, unused in an audit ([watches](../features/watches.md#usage-audit-2026-11-28)); the decisions on them below are kept as history.
 - **Watches follow a release; they are not monitoring.** A hook only reminds and reads state; checks
   run from `ai1 watch run` (a scheduler or the agent on a yes); results are counted since the release
   and the person confirms it works for them. Asked 2026-11-18 ("que sea proactivo ... cuántas veces ha

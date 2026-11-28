@@ -77,21 +77,9 @@ export const FEATURES = [
     enabledByDefault: true,
   },
   {
-    id: 'watches',
-    title: 'Following what was shipped to production',
-    description: 'When something goes to production, the agent offers to follow it with a watch (.ai1/watches/, committed: how it is checked, a health command, a command that counts successes and failures since the release, or a prompt for the agent). Each person subscribes for a while in their ignored .ai1/local/; `ai1 watch run` (from a scheduler or on a yes) records the results and the totals, `ai1 watch confirm` records that the person tried it and it works, and the session start says in one line only what changed. Skill /ai1:watches-follow-release; `ai1 watch`.',
-    enabledByDefault: true,
-  },
-  {
     id: 'messages',
     title: 'Messages to the project\'s contacts',
     description: 'Skill /ai1:messages-draft-message drafts an email or message to a contact of the project: who they are comes from the knowledge bundle (.ai1/okf/people/contacts.md, committed), the person\'s own relation and tone with each one from their ignored .ai1/local/contacts.md. It shows the draft; it sends only through the tool the person names in their customization. `ai1 contacts`.',
-    enabledByDefault: true,
-  },
-  {
-    id: 'routines',
-    title: 'Periodic tasks the person sets',
-    description: 'Each person sets their own periodic tasks in a repo (run a skill, check something; every few hours or days, or on a weekday) in their ignored .ai1/local/routines.json. At session start one line says which are due (once a day) and the agent offers to do it here or to launch it in a new conversation the person sees, with the task written. ai1\'s own periodic maintenance tasks are built-in routines for maintainers. Snooze, off, done with a note. Skill /ai1:routines-set-routine; `ai1 routine`.',
     enabledByDefault: true,
   },
   {

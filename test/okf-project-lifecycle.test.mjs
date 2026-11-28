@@ -17,6 +17,7 @@ import {
   setRequirementMilestone, setRequirementState, buildRequirementsReview, mapSatisfyingConcepts, stampRequirementsReview, checkSatisfiesLinks,
 } from '../src/okf/okf-project.mjs';
 import { findMaintenanceTask, updateTaskSetting, shouldShowMaintenanceTask } from '../src/maintenance/maintenance-tasks.mjs';
+import { runMaintenanceReminder } from '../src/maintenance/maintenance-reminder.mjs';
 
 const AI1_CLI = fileURLToPath(new URL('../bin/ai1', import.meta.url));
 const FIXED_NOW = new Date('2026-11-21T10:00:00Z');
@@ -142,6 +143,9 @@ test('requirements-review: offered once enough changed since the last review (pl
   for (const requirementId of ['R001', 'R002', 'R003']) setRequirementState(bundleDirectory, requirementId, 'validated', { plan: 'p', now: new Date('2026-11-25T10:00:00Z') });
   assert.match(runCheck(new Date('2026-11-26T10:00:00Z')), /^Requirements: 0 plan\(s\) closed, 3 requirement change\(s\) and 5 day\(s\) since the last review \(2026-11-21\): offer a review with \/ai1:okf-interview-project \(review mode\)$/);
   assert.equal(runCheck(new Date('2026-11-26T10:00:00Z'), { features: { okf: true, maintenance: true }, modules: { 'okf-project': false } }), null);
+  // Told at session start by maintenance-reminder, like every periodic task [retire-watches-routines:S2].
+  const reminderDecision = runMaintenanceReminder({ hookInput: { source: 'startup' }, config: { features: { okf: true, maintenance: true }, modules: {} }, projectRoot, sharedRoot: projectRoot, now: new Date('2026-11-26T10:00:00Z') });
+  assert.match(reminderDecision.text || '', /requirements-review: Requirements: 0 plan\(s\) closed, 3 requirement change\(s\)/);
   stampRequirementsReview(bundleDirectory, { now: new Date('2026-11-26T10:00:00Z') });
   assert.equal(runCheck(new Date('2026-11-27T10:00:00Z')), null, 'a review resets the count');
   for (let planNumber = 0; planNumber < 5; planNumber += 1) {

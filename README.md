@@ -80,8 +80,6 @@ Every feature is on unless your repo switches it off (`"features": { "storyboard
 | `later` | **Ideas parked, not lost.** Large changes not decided yet, noted down when you ask and recalled when they come up. |
 | `reuse` | **Work that repeats becomes a tool.** Repeated work in a repo is proposed as a rule, script or skill. |
 | `delegate` | **Each repo keeps its rules.** An edit to another repo is made by a session started there, or, when small and that repo allows it, from here under its own guards. |
-| `watches` | **Follow a release.** After a deploy, checks that it is up and counts failures since then. |
-| `routines` | **Your periodic tasks**, reminded at session start ("every Monday check the dependencies"). |
 | `messages` | **Messages to the project's contacts**, with who they are and your tone with each one. |
 | `ideas` | **Brainstorming grounded in research**: problems, innovation or architecture, with how others did it and papers when the topic needs them. |
 | `maintenance` | **Upkeep for maintainers only**: knowledge bundle health, stale entries, CLAUDE.md drift. |
@@ -109,7 +107,7 @@ project (licenses in [THIRD-PARTY.md](THIRD-PARTY.md)) or based on another proje
 | `/ai1:core-setup-config` | Set up the person's config repo, so their Claude Code config (global CLAUDE.md, settings, user skills, ai1 customizations and stack) is kept in a private git repo that ai1 syncs on every machine and commits by itself. | Based on [chezmoi](https://www.chezmoi.io/) (copies by default, symlinks only on request), [dotclaude](https://github.com/daniel7an/dotclaude) (settings merged by keys, credentials and caches left out), [doug.is](https://www.doug.is/writing/about/development/syncing-claude-code-across-multiple-machines) (what belongs to one machine kept apart) |
 | `/ai1:core-setup-repo` | Set up ai1 in the current repository, or switch ai1 features off or back on. | Written in ai1 |
 
-### Project knowledge
+### Project knowledge and contacts
 
 | Skill | What it does | Origin |
 |---|---|---|
@@ -118,6 +116,7 @@ project (licenses in [THIRD-PARTY.md](THIRD-PARTY.md)) or based on another proje
 | `/ai1:okf-tidy-claude-md` | Tidy the repo's CLAUDE.md against its OKF bundle: keep only what the agent needs every session and move the rest of its knowledge into concepts. | Written in ai1 |
 | `/ai1:okf-validate-bundle` | Check that an Open Knowledge Format (OKF) bundle is conformant with the v0.2 spec (§11). | Imported from [okf-skills](https://github.com/scaccogatto/okf-skills) (MIT; the skill; its validator rewritten in Node) |
 | `/ai1:okf-visualize-bundle` | Render an Open Knowledge Format (OKF) bundle as a single self-contained, interactive HTML graph (viz.html) of its concepts and links. | Imported from [okf-skills](https://github.com/scaccogatto/okf-skills) (MIT; the skill and its viewer page) |
+| `/ai1:messages-draft-message` | Draft an email or message to one of the project's contacts (a client, a teammate, a provider) with who they are in the project and the person's own relation and tone with them. | Written in ai1 |
 
 ### Think before building
 
@@ -151,14 +150,6 @@ project (licenses in [THIRD-PARTY.md](THIRD-PARTY.md)) or based on another proje
 |---|---|---|
 | `/ai1:session-delegate-change` | Have a change to another repository made by a session started in that repository, with its own rules, and relay its questions to the person. | Written in ai1 |
 | `/ai1:session-fork-conversation` | Fork the current conversation into a new one, either a full copy or a clean one with a written handoff, or split it after the fact when a side task grew inside it. | Written in ai1 |
-
-### After shipping and day to day
-
-| Skill | What it does | Origin |
-|---|---|---|
-| `/ai1:watches-follow-release` | Follow something just shipped to production with a watch: a check that it is up or the count of successes and failures since the release, plus the person's confirmation that they tried it. | Written in ai1 |
-| `/ai1:routines-set-routine` | Set, run, launch or stop the person's own periodic tasks in this repo (run a skill, check something), reminded at session start. | Written in ai1 |
-| `/ai1:messages-draft-message` | Draft an email or message to one of the project's contacts (a client, a teammate, a provider) with who they are in the project and the person's own relation and tone with them. | Written in ai1 |
 <!-- skills:end -->
 
 You do not edit a skill to adapt it; you add rules to it, for the whole project

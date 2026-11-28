@@ -93,8 +93,8 @@
         },
         "watches": {
           "type": "boolean",
-          "default": true,
-          "description": "Follow what was shipped to production: watches in .ai1/watches/ (committed), each person's subscriptions and results in .ai1/local/, one line at session start with what changed; ai1 watch, /ai1:watches-follow-release."
+          "deprecated": true,
+          "description": "Retired in v0.69.0 (following what was shipped to production); ignored."
         },
         "messages": {
           "type": "boolean",
@@ -103,8 +103,8 @@
         },
         "routines": {
           "type": "boolean",
-          "default": true,
-          "description": "The person's periodic tasks (.ai1/local/routines.json) and ai1's built-in ones for maintainers, said in one line at session start and offered here or in a new conversation; ai1 routine, /ai1:routines-set-routine."
+          "deprecated": true,
+          "description": "Retired in v0.69.0 (the person's periodic tasks; ai1's built-in ones are told by maintenance-reminder of the maintenance feature); ignored."
         },
         "ideas": {
           "type": "boolean",
@@ -1006,46 +1006,15 @@
         },
         "maintenance-notice": {
           "deprecated": true,
-          "description": "Replaced by routine-notice in v0.50.0 (maintenance periodic tasks are built-in routines); ignored."
+          "description": "Replaced by routine-notice in v0.50.0 and by maintenance-reminder in v0.69.0; ignored."
         },
         "watch-notice": {
-          "oneOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                }
-              },
-              "additionalProperties": false
-            }
-          ]
+          "deprecated": true,
+          "description": "Retired with the watches feature in v0.69.0; ignored."
         },
         "watch-release-detect": {
-          "oneOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                },
-                "deployCommands": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Regexes of this repo's own deploy commands (matched against each simple command of a Bash call); a match counts as a release to production."
-                }
-              },
-              "additionalProperties": false
-            }
-          ]
+          "deprecated": true,
+          "description": "Retired with the watches feature in v0.69.0; ignored."
         },
         "local-sync-start": {
           "oneOf": [
@@ -1128,6 +1097,10 @@
           ]
         },
         "routine-notice": {
+          "deprecated": true,
+          "description": "Retired in v0.69.0: ai1's built-in periodic tasks moved to maintenance-reminder (feature maintenance); ignored."
+        },
+        "maintenance-reminder": {
           "oneOf": [
             {
               "type": "boolean"

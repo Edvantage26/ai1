@@ -5,7 +5,7 @@ description: What a repo chooses in .ai1/config.json; each hook module belongs t
 tags: [features, config]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:34:44Z'
+  at: '2026-11-28T20:54:53Z'
 sources:
   - id: features-source
     resource: src/core/features.mjs
@@ -28,9 +28,7 @@ when that feature is on, unless the repo switches the single module off with `mo
 | `sizing` | on | `sizing-brief` (SessionStart), `sizing-approval` (UserPromptSubmit), `sizing-gate` and `sizing-escalate` (PreToolUse Edit/Write/Bash) | `/ai1:sizing-design-before-code`, see [sizing feature](/features/sizing.md) |
 | `worktrees` | on | `worktree-brief` (SessionStart), `worktree-reminder` (UserPromptSubmit) | `/ai1:worktrees-plan-recipe`, `ai1 worktree`, see [worktrees feature](/features/worktrees.md) |
 | `later` | on | `later-brief` (SessionStart), `later-recall` (UserPromptSubmit), `later-upkeep` (Stop) | `/ai1:later-write`, `ai1 later`, see [later feature](/features/later.md) (called `rfc` until v0.17 and `proposals` until v0.24) |
-| `maintenance` | on | none of its own: gates `okf-claude-md` and `okf-index`'s bundle health to maintainers; its periodic tasks are built-in routines told by `routine-notice` | `ai1 maintain`, see [maintenance feature](/features/maintenance.md) |
-| `routines` | on | `routine-notice` (SessionStart) | `/ai1:routines-set-routine`, `ai1 routine`, see [routines feature](/features/routines.md) |
-| `watches` | on | `watch-notice` (SessionStart), `watch-release-detect` (PostToolUse Bash) | `/ai1:watches-follow-release`, `ai1 watch`, see [watches feature](/features/watches.md) |
+| `maintenance` | on | `maintenance-reminder` (SessionStart); gates `okf-claude-md` and `okf-index`'s bundle health to maintainers; its periodic tasks are told by `maintenance-reminder` | `ai1 maintain`, see [maintenance feature](/features/maintenance.md) |
 | `messages` | on | none | `/ai1:messages-draft-message`, `ai1 contacts`, see [messages feature](/features/messages.md) |
 | `design` | on | `design-brief` (SessionStart), `design-detect` (PostToolUse Edit/Write/MultiEdit) | see [design feature](/features/design.md) |
 | `storyboard` | on | `storyboard-reminder` (Stop) | `/ai1:storyboard-record-flow`, `ai1 storyboard`, see [storyboard feature](/features/storyboard.md) |
@@ -42,7 +40,7 @@ without an "unknown" warning, and it stays in `schema/ai1.schema.json` as `depre
 since vX"), so editors do not flag the config (`test/config.test.mjs` checks it). `isFeatureEnabled`
 already returns false for an id it does not know. A feature's usage can be measured before retiring it
 by counting its Skill calls (`"skill":"ai1:<name>"`) and its CLI commands in the session transcripts and
-its data files in the repos (see the usage notes of [watches](/features/watches.md)).
+its data files in the repos (see the usage notes of [watches](/features/watches.md), retired that way in v0.69.0 with routines).
 
 Feature choice is per repo because plugin options (`userConfig`) are stored per user only in
 Claude Code; the repo file travels with the code. [/ai1:core-setup-repo](/features/init.md) writes it.

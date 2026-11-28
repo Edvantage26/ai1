@@ -5,7 +5,7 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:46:02Z'
+  at: '2026-11-18T18:28:49Z'
 sources:
   - id: verify-gate
     resource: src/verify/verify-gate.mjs
@@ -120,12 +120,7 @@ to evaluating LLM steps in general (named for prompts, not failures, so it also 
 or comparing prompts). Effort grows with the trouble (decided 2026-11-11 with the person): start with a
 simple prompt on one cheap model (for a complex task or JSON output, first look on the web - open
 repos, papers, provider guides, existing schemas - for how others structured the prompt and the
-response, decided 2026-11-11), read 10-20 real outputs, stop if good enough (long or heavy
-iteration may run first on a flat-rate subscription - the agent's subagents - to grow the prompt,
-cases and failure log and to set a ceiling, then move to a good-value model by the tournament on the
-same dev cases with that ceiling as the bar; its numbers are not the production setup, it has usage
-limits so a sample rather than the corpus, and labels from another family; decided 2026-11-28 with
-the person); only otherwise the
+response, decided 2026-11-11), read 10-20 real outputs, stop if good enough; only otherwise the
 rest, in this order: diagnose the failures (checklist; a failure log `case | output | note | failure
 mode | cause | evidence`, the cause from a fixed list - `context`, `instructions`, `vocabulary/schema`,
 `test setup`, `wrong reference label`, `model limit` -; the agent reads every failure and shows the

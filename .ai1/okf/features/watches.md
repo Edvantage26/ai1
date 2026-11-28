@@ -3,9 +3,10 @@ type: Component
 title: watches feature
 description: Follow what was shipped to production - the agent offers it after a release, a watch (.ai1/watches/, committed) says how it is checked (health, counts of successes and failures since the release, or an agent prompt), each person subscribes in .ai1/local/, ai1 watch run records results and totals, ai1 watch confirm records that the person tried it, and the session start says only what changed.
 tags: [watches, production, release, monitoring, hooks, cli, skills]
+status: deprecated
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:29:36Z'
+  at: '2026-11-28T20:54:53Z'
 sources:
   - id: definitions
     resource: src/watches/watch-definitions.mjs
@@ -35,6 +36,8 @@ sources:
     resource: test/watches.test.mjs
     title: Tests
 ---
+
+> Deprecated on 2026-11-28 (v0.69.0): the watches feature was retired, unused (see Usage below); its code, skill and CLI are gone and old config names are ignored ([features](../architecture/features.md)). Kept for history.
 
 Built 2026-11-18 ([decision](../decisions/person-in-project.md)). The goal, in the person's words: when
 something goes to production and apparently works, "que el sistema confirme que así ha sido y que está

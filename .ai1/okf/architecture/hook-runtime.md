@@ -5,7 +5,7 @@ description: One entry point per hook event that loads .ai1/config.json and runs
 tags: [hooks, runtime, modules]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T19:24:05Z'
+  at: '2026-11-28T20:54:53Z'
 ---
 
 # Flow
@@ -131,9 +131,7 @@ logged with an error signature and offered to the person as an issue ([issue rep
 | `later-brief` | SessionStart | later |
 | `later-recall` | UserPromptSubmit | later |
 | `later-upkeep` | Stop | later |
-| `routine-notice` | SessionStart | routines: the person's due routines and, for maintainers, the built-in ones (replaced `maintenance-notice`), see [routines](../features/routines.md) |
-| `watch-notice` | SessionStart | watches: what changed in the watches the person follows, see [watches](../features/watches.md) |
-| `watch-release-detect` | PostToolUse (Bash) | watches: a release to production, once per session |
+| `maintenance-reminder` | SessionStart | maintenance: for maintainers, what the periodic maintenance tasks found, see [maintenance](../features/maintenance.md) |
 | `storyboard-reminder` | Stop | storyboard: UI files changed with no storyboard after them, see [storyboard](../features/storyboard.md) |
 | `reuse-brief` / `reuse-check` | SessionStart / Stop | reuse, see [reuse](../features/reuse.md) |
 

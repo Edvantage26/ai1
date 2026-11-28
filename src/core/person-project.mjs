@@ -63,7 +63,7 @@ export function isPersonMaintainer(roleContext) {
   return resolvePersonRole(roleContext).role === 'maintainer';
 }
 
-// What ai1 writes for the person (maintenance notices, watch results): never edited by hand, never committed.
+// What ai1 writes for the person (maintenance notices, skill offers, the sync point): never edited by hand, never committed.
 export function readPersonState(sharedRoot) {
   return readLocalJson(sharedRoot, STATE_FILE_NAME);
 }

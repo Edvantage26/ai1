@@ -33,6 +33,15 @@ test('every skill is in exactly one README group, groups in order and a feature 
   assert.throws(() => groupSkillFolders(['nofeature-thing']), /no group in SKILL_GROUP_INDEX/);
 });
 
+test('watches and routines skills are gone and messages sits with the okf skills [retire-watches-routines:S4]', () => {
+  const skillFolders = listSkillFolders(REPO_ROOT);
+  assert.deepEqual(skillFolders.filter((skillFolder) => /^(watches|routines)-/.test(skillFolder)), []);
+  const messagesGroup = groupSkillFolders(skillFolders).find(({ skillFolders: groupFolders }) => groupFolders.includes('messages-draft-message'));
+  assert.ok(messagesGroup.skillFolders.includes('okf-maintain-knowledge'), `messages is in "${messagesGroup.title}" with the okf skills`);
+  const readmeText = readFileSync(join(REPO_ROOT, 'README.md'), 'utf8');
+  assert.doesNotMatch(readmeText, /\| `(watches|routines)` \|/);
+});
+
 test('every hook module has a README entry with a description, and every entry a module', () => {
   assert.deepEqual(KNOWN_MODULE_IDS.filter((moduleId) => !HOOK_README_INDEX[moduleId]), [], 'add the module to HOOK_README_INDEX in src/core/readme-index.mjs');
   assert.deepEqual(Object.keys(HOOK_README_INDEX).filter((moduleId) => !KNOWN_MODULE_IDS.includes(moduleId)), []);

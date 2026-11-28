@@ -89,6 +89,17 @@ test('schema lists every module, every user-facing feature and every danger rule
   assert.deepEqual([...schemaRuleIds].sort(), DANGER_RULES.map((dangerRule) => dangerRule.id).sort());
 });
 
+test('retired watches and routines: their feature and module settings load with no error, notice or unknown entry [retire-watches-routines:S1]', () => {
+  const retiredRepo = createTemporaryProject({
+    features: { watches: true, routines: false },
+    modules: { 'watch-release-detect': { deployCommands: ['x'] }, 'watch-notice': false, 'routine-notice': false },
+  });
+  const loadedConfig = loadHarnessConfig(retiredRepo, KNOWN_MODULE_IDS);
+  assert.equal(loadedConfig.status, 'ok');
+  assert.deepEqual(loadedConfig.unknownEntries, []);
+  assert.deepEqual(loadedConfig.notices, []);
+});
+
 test('retired rfc and proposals names: ignored with one notice, never unknown nor an error; renameRetiredIds lets the new name win', () => {
   const oldNamesRepo = createTemporaryProject({ features: { rfc: false }, modules: { 'rfc-recall': false } });
   mkdirSync(join(oldNamesRepo, '.ai1', 'rfc'));

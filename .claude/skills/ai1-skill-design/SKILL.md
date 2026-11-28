@@ -66,7 +66,7 @@ Every skill states how the agent reaches it. Pick one and write it down:
 
 | Route | When | Example |
 |---|---|---|
-| A hook names it at the moment it applies | the moment is detectable from tool calls or state | `fix-loop` -> verify-debug-systematically, `storyboard-reminder` (Stop), `watch-release-detect`, `reuse-check`, `foreign-repo` refusal, `issue-offer` |
+| A hook names it at the moment it applies | the moment is detectable from tool calls or state | `fix-loop` -> verify-debug-systematically, `storyboard-reminder` (Stop), `reuse-check`, `foreign-repo` refusal, `issue-offer` |
 | The feature's brief names it | the moment depends on the task, the agent judges it | sizing brief -> sizing-design-before-code |
 | Another skill hands over to it | it follows another flow | storyboard-record-flow -> design-review-usability |
 | The description only | the person asks for it in words; nothing to detect | messages-draft-message, okf-visualize-bundle |
@@ -89,7 +89,7 @@ apart, it is not part of writing the skill.
 
 ## 4. Name, description and body
 
-- Folder = name = `<feature>-<verb>-<object>` (`watches-follow-release`); the prefix is an existing
+- Folder = name = `<feature>-<verb>-<object>` (`storyboard-record-flow`); the prefix is an existing
   feature id from `src/core/features.mjs`, or `core` / `session` (always listed). The prefix also
   decides its customization folder and whether it is hidden when the feature is off
   (`src/core/skill-visibility.mjs`).

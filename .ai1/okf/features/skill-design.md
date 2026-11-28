@@ -19,7 +19,7 @@ sources:
     title: generates the Skills tables of the README (grouped) and the Hooks table of docs/reference.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:19:05Z'
+  at: '2026-11-28T20:54:53Z'
 ---
 
 Built 2026-11-18 at the person's request: a skill for developing ai1, not for the people who use
@@ -31,7 +31,7 @@ not ship with the plugin.
 A plugin skill's description is listed in every session of everyone who installs ai1
 ([plugin layout](../architecture/plugin-layout.md#which-skills-the-agent-sees)), and a skill the agent
 never loads at the right moment is dead weight. ai1 makes skills proactive with hooks and briefs that
-name them at the moment they apply (fix-loop, storyboard-reminder, watch-release-detect, reuse-check,
+name them at the moment they apply (fix-loop, storyboard-reminder, reuse-check,
 foreign-repo, issue-offer), with hand-offs between skills, or on demand by design (later).
 
 # How it works

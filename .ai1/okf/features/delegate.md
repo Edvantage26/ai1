@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T12:28:41Z'
+  at: '2026-11-28T20:54:53Z'
 ---
 
 # What it does
@@ -80,7 +80,7 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   `CLAUDE_PROJECT_DIR` is set to the repo so its hooks resolve there, and `AI1_DELEGATION=<session id>`
   tells that repo's ai1 it runs a delegated session (since 2026-11-28): modules marked `personOnly` in
   `src/core/module-index.mjs` (issue-offer, rule-offer, customization-check, config-sync-start,
-  storyboard-reminder, routine-notice, watch-notice, reuse-check) stay silent there, nobody is watching;
+  storyboard-reminder, maintenance-reminder, reuse-check) stay silent there, nobody is watching;
   and `delegate-report` (Stop) writes `delegations/<id>.report.json`: `verify` (`passed`, `failed`,
   `not-run`, `none`, from the transcript) and `open_plans` (this session's unfinished plans).
   `ai1 delegate` deletes that file before each run and merges it into the record after (a separate file,

@@ -1,5 +1,5 @@
-// Sealed sync of the person's own files (`ai1 local seal|unseal`, `ai1 keys`): their profile,
-// subscriptions and contacts from `.ai1/local/` go into `.ai1/contributors/<email>.sealed`, committed, which only
+// Sealed sync of the person's own files (`ai1 local seal|unseal`, `ai1 keys`): their profile
+// and contacts from `.ai1/local/` go into `.ai1/contributors/<email>.sealed`, committed, which only
 // their own key opens. Only `node:crypto` (bundled with Node on every platform), no external tool:
 // X25519 (an ephemeral key per seal) -> HKDF-SHA256 -> AES-256-GCM, the same construction as age.
 // The private key lives in the person's ai1 config folder, never in a repo; the sealed file is base64
@@ -21,7 +21,7 @@ export const SEALED_HEADER = 'ai1-sealed-v2';
 export const SEALED_HEADER_V1 = 'ai1-sealed-v1';
 export const PACKED_HEADER = 'ai1-plain-v1';
 export const CONTRIBUTORS_DIRECTORY = `${AI1_DIRECTORY}/contributors`;
-export const SEALED_FILE_NAMES = [PROFILE_FILE_NAME, 'subscriptions.json', 'contacts.md', 'routines.json'];
+export const SEALED_FILE_NAMES = [PROFILE_FILE_NAME, 'contacts.md'];
 const HKDF_INFO = 'ai1-seal-v1';
 const HKDF_INFO_V2 = 'ai1-seal-v2';
 const NONCE_BYTES = 12;

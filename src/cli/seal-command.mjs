@@ -173,7 +173,7 @@ export function runLocalCommand(repoRoot, commandArguments, { pathOptions, secre
       const previousMode = readPersonProfile(sharedRoot).sealedMode === 'plain' ? 'plain' : 'encrypted';
       writePersonProfile(sharedRoot, { ...readPersonProfile(sharedRoot), sealedSync: true, sealedMode });
       const outputLines = [sealedMode === 'plain'
-        ? `sealed sync on, PLAIN: your .ai1/local/ goes to ${CONTRIBUTORS_DIRECTORY}/<email>.packed only compressed, NOT encrypted - anyone who can read this repo reads your profile, contacts, subscriptions and routines. \`ai1 local sync on\` turns encryption back on.`
+        ? `sealed sync on, PLAIN: your .ai1/local/ goes to ${CONTRIBUTORS_DIRECTORY}/<email>.packed only compressed, NOT encrypted - anyone who can read this repo reads your profile and contacts. \`ai1 local sync on\` turns encryption back on.`
         : 'sealed sync on: your .ai1/local/ is sealed (encrypted) at the end of a turn when it changed, and unsealed at session start when a newer copy arrives'];
       if (sealedMode !== previousMode && findPersonFile(repoRoot, personEmail) && localFilesHash(sharedRoot)) {
         const { sealedPath } = sealLocalFiles(repoRoot, sharedRoot, personEmail, pathOptions);

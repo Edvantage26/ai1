@@ -3,9 +3,10 @@ type: Component
 title: routines feature
 description: The person's own periodic tasks in a repo (run a skill or follow a prompt, every hours or days or on a weekday) in their ignored .ai1/local/routines.json, said in one line at session start and offered here or in a new conversation they see; ai1's periodic maintenance tasks are built-in routines for maintainers; ai1 routine, /ai1:routines-set-routine.
 tags: [routines, periodic, reminders, fork, maintenance, hooks, cli, skills]
+status: deprecated
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:29:36Z'
+  at: '2026-11-28T20:54:53Z'
 sources:
   - id: store
     resource: src/routines/routine-store.mjs
@@ -23,6 +24,8 @@ sources:
     resource: test/routines.test.mjs
     title: Tests
 ---
+
+> Deprecated on 2026-11-28 (v0.69.0): the person's routines (the routines feature) was retired, unused (see Usage below); its code, skill and CLI are gone and old config names are ignored ([features](../architecture/features.md)). Built-in periodic maintenance moved to `maintenance-reminder` of [maintenance](maintenance.md). Kept for history.
 
 Built 2026-11-18. Asked by the person: "que pudiera ponerme tareas periódicas a hacer y que incluso me
 proponga lanzar otro agente para hacerlo ... que sea genérico". Only theirs ("Solo mias"), and "another

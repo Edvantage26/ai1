@@ -5,7 +5,7 @@ description: What ai1 is, the four pieces of a harness, and what exists today.
 tags: [overview, harness]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T06:53:55Z'
+  at: '2026-11-28T20:54:53Z'
 ---
 
 # What it is
@@ -60,7 +60,7 @@ Next steps in the [roadmap](roadmap.md).
 - `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`: see [plugin layout](architecture/plugin-layout.md).
 - `bin/ai1-hook.mjs`, `src/core/`: hook runtime (see [hook runtime](architecture/hook-runtime.md)).
 - `src/<feature>/`: one folder per feature (`okf`, `guards`, `craft`, `verify`, `sizing`, `later`,
-  `reuse`, `design`, `storyboard`, `worktrees`, `session`, `delegate`, `maintenance`, `watches`, `messages`, `context` for the brief).
+  `reuse`, `design`, `storyboard`, `worktrees`, `session`, `delegate`, `maintenance`, `messages`, `context` for the brief).
 - `bin/ai1`, `src/cli/`, `skills/core-setup-repo/`, `skills/core-report-issue/`: the CLI (`status`, `init`, `verify`, `step-done`,
   `later`, `reuse`, `worktree`, `storyboard`, `fork`, `delegate`, `issue`, `claude-md`, `log`, `okf`, `maintain`, `watch`, `contacts`, `keys`, `local`), `/ai1:core-setup-repo` and `/ai1:core-report-issue`.
 - `skills/okf-*/`, `src/okf/okf-validate.mjs`, `okf-init.mjs`, `okf-visualize.mjs`, `vendor/`: OKF toolkit, owned by ai1 (see [OKF toolkit](packs/okf-pack.md)); `skills/okf-tidy-claude-md/` is ai1's own.

@@ -20,10 +20,8 @@ export const WORK_DIRECTORY = `${AI1_DIRECTORY}/work`;
 export const LATER_DIRECTORY = `${AI1_DIRECTORY}/later`;
 // Storyboards of visual changes (storyboard feature), ignored by git with their own `.gitignore`.
 export const STORYBOARDS_DIRECTORY = `${AI1_DIRECTORY}/storyboards`;
-// The person's own data in this project (profile, subscriptions, contacts, state), ignored by git with its own `.gitignore`.
+// The person's own data in this project (profile, contacts, state), ignored by git with its own `.gitignore`.
 export const LOCAL_DIRECTORY = `${AI1_DIRECTORY}/local`;
-// Watches (feature `watches`): how something shipped to production is checked, one JSON file each, committed.
-export const WATCHES_DIRECTORY = `${AI1_DIRECTORY}/watches`;
 export const AI1_PLUGIN_ID = 'ai1@ai1';
 export const SCHEMA_URL = 'https://raw.githubusercontent.com/Edvantage26/ai1/main/schema/ai1.schema.json';
 // 2: every feature is on unless the repo writes it false (opt-out, since v0.36.0). 1: written by an
@@ -59,7 +57,9 @@ const RENAMED_MODULE_IDS = {
   'walkthrough-reminder': 'storyboard-reminder',
 };
 // Modules removed without a successor: a setting left for them is ignored silently, never "unknown".
-const RETIRED_MODULE_IDS = new Set(['worktree-recipe-offer', 'maintenance-notice']);
+const RETIRED_MODULE_IDS = new Set(['worktree-recipe-offer', 'maintenance-notice', 'watch-notice', 'watch-release-detect', 'routine-notice']);
+// Features removed without a successor (v0.69.0: watches and routines, unused): a setting left for them is ignored silently.
+const RETIRED_FEATURE_IDS = new Set(['watches', 'routines']);
 export const RETIRED_RFC_DIRECTORY = `${AI1_DIRECTORY}/rfc`;
 export const RETIRED_PROPOSALS_DIRECTORY = `${AI1_DIRECTORY}/proposals`;
 
@@ -105,7 +105,7 @@ export function listUnknownConfigEntries(rawConfig, knownModuleIds = []) {
   if (rawConfig === null || typeof rawConfig !== 'object' || Array.isArray(rawConfig)) return [];
   const unknownEntries = Object.keys(rawConfig).filter((fieldName) => !KNOWN_TOP_LEVEL_FIELDS.has(fieldName)).map((fieldName) => `field "${fieldName}"`);
   if (rawConfig.features && typeof rawConfig.features === 'object' && !Array.isArray(rawConfig.features)) {
-    unknownEntries.push(...Object.keys(rawConfig.features).filter((featureId) => !KNOWN_FEATURE_IDS.includes(featureId) && !RENAMED_FEATURE_IDS[featureId]).map((featureId) => `feature "${featureId}"`));
+    unknownEntries.push(...Object.keys(rawConfig.features).filter((featureId) => !KNOWN_FEATURE_IDS.includes(featureId) && !RENAMED_FEATURE_IDS[featureId] && !RETIRED_FEATURE_IDS.has(featureId)).map((featureId) => `feature "${featureId}"`));
   }
   if (knownModuleIds.length && rawConfig.modules && typeof rawConfig.modules === 'object' && !Array.isArray(rawConfig.modules)) {
     unknownEntries.push(...Object.keys(rawConfig.modules).filter((moduleId) => !knownModuleIds.includes(moduleId) && !RENAMED_MODULE_IDS[moduleId] && !RETIRED_MODULE_IDS.has(moduleId)).map((moduleId) => `module "${moduleId}"`));

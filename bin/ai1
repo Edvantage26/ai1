@@ -35,8 +35,12 @@ import { runWorktreeCli, WORKTREE_USAGE } from '../src/cli/worktree-cli.mjs';
 import { readVerifyCommands, runVerifyCommands, recordStepDone, describeScenarioCoverage, closePlan, findPlanRootFor } from '../src/cli/verify-run.mjs';
 import { runLaterCommand, LATER_USAGE } from '../src/cli/later-command.mjs';
 import { runMaintainCommand, MAINTAIN_USAGE } from '../src/cli/maintain-command.mjs';
-import { runWatchCommandLine, WATCH_USAGE } from '../src/cli/watch-command.mjs';
-import { runRoutineCommandLine, ROUTINE_USAGE } from '../src/cli/routine-command.mjs';
+
+// Commands removed without a successor: one line saying so instead of the usage.
+const RETIRED_COMMANDS = {
+  watch: 'ai1 watch was retired in v0.69.0 with the watches feature: follow a release with your own monitoring.',
+  routine: 'ai1 routine was retired in v0.69.0 with the routines feature: schedule periodic work in your agent manager; ai1\'s built-in maintenance reminders are muted with `ai1 maintain`.',
+};
 import { loadContacts, formatContacts } from '../src/messages/contacts.mjs';
 import { findRecordedBrands, formatRecordedBrands } from '../src/design/brand-find.mjs';
 import { runKeysCommand, runLocalCommand, SEAL_USAGE, PASSWORD_SUBCOMMANDS, refreshPublishedKeysBefore } from '../src/cli/seal-command.mjs';
@@ -209,14 +213,9 @@ try {
     process.exitCode = runOkfCommand(commandArguments);
   } else if (commandName === 'config') {
     process.exitCode = runConfigCommand(commandArguments);
-  } else if (commandName === 'routine') {
-    const cliResult = runRoutineCommandLine(repoRoot, commandArguments);
-    console.log(cliResult.output);
-    process.exitCode = cliResult.exitCode;
-  } else if (commandName === 'watch') {
-    const cliResult = runWatchCommandLine(repoRoot, commandArguments);
-    console.log(cliResult.output);
-    process.exitCode = cliResult.exitCode;
+  } else if (Object.hasOwn(RETIRED_COMMANDS, commandName)) {
+    console.error(RETIRED_COMMANDS[commandName]);
+    process.exitCode = 1;
   } else if (commandName === 'keys' || commandName === 'local') {
     const secretText = commandName === 'local' && PASSWORD_SUBCOMMANDS.includes(commandArguments[0]) ? await readPasswordFor(commandArguments[0]) : undefined;
     const refreshNotes = await refreshPublishedKeysBefore(commandName, commandArguments);
@@ -254,8 +253,6 @@ try {
     console.log(FORK_USAGE);
     console.log(ISSUE_USAGE);
     console.log(MAINTAIN_USAGE);
-    console.log(WATCH_USAGE);
-    console.log(ROUTINE_USAGE);
     console.log('ai1 contacts [<name>] [--json]');
     console.log(SEAL_USAGE);
     console.log(SKILL_CONTEXT_USAGE);

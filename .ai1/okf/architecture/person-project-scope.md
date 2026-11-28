@@ -5,7 +5,7 @@ description: A third configuration scope next to the project and the person - th
 tags: [architecture, person, local, maintainers, seal, crypto, ssh, cross-platform]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-19T18:42:51Z'
+  at: '2026-11-28T20:54:53Z'
 sources:
   - id: ssh-keys
     resource: src/core/ssh-keys.mjs
@@ -42,11 +42,9 @@ neither: a person's role, subscriptions, contacts and the state ai1 keeps for th
 | What | Where | Committed |
 |---|---|---|
 | Who maintains ai1 here | `maintainers` in `.ai1/config.json` (git emails) | yes |
-| Watch definitions | `.ai1/watches/<id>.json` ([watches](../features/watches.md)) | yes |
 | The project's contacts | `.ai1/okf/people/contacts.md` ([messages](../features/messages.md)); never in a public repo | yes |
 | The person's role here, muted tasks | `.ai1/local/profile.json` | no |
 | Their subscriptions | `.ai1/local/subscriptions.json` | no |
-| Their routines | `.ai1/local/routines.json` ([routines](../features/routines.md)) | no |
 | Their relation and tone with each contact | `.ai1/local/contacts.md` | no |
 | What ai1 writes for them (notices, results) | `.ai1/local/state.json` | never, not even sealed |
 | Their sealed copy (optional) | `.ai1/contributors/<email>.sealed` (encrypted) or `<email>.packed` (plain mode, only compressed) | yes, by them |
@@ -78,7 +76,7 @@ and where it came from. Maintainers get the [maintenance tasks](../features/main
 # Sealed sync
 
 For the person who wants their local files in other clones. `ai1 local seal` puts `profile.json`,
-`subscriptions.json`, `contacts.md` and `routines.json` (those present) as JSON into
+and `contacts.md` (those present; `subscriptions.json` and `routines.json` until v0.69.0) as JSON into
 `.ai1/contributors/<email>.sealed`; `ai1 local unseal` writes the missing ones back and refuses to replace
 a different one without `--force`.
 

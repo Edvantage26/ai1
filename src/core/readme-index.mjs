@@ -23,12 +23,11 @@ const NO_ORIGIN = { importedFrom: [], basedOn: [] };
 // A skill goes in the group of its feature (the prefix of its folder); a new feature needs a group here.
 export const SKILL_GROUP_INDEX = [
   { title: 'Set up ai1', features: ['core'] },
-  { title: 'Project knowledge', features: ['okf'] },
+  { title: 'Project knowledge and contacts', features: ['okf', 'messages'] },
   { title: 'Think before building', features: ['ideas', 'sizing', 'later'] },
   { title: 'Build and verify', features: ['verify', 'worktrees', 'danger', 'reuse'] },
   { title: 'Interfaces', features: ['design', 'storyboard'] },
   { title: 'Sessions and other repos', features: ['session'] },
-  { title: 'After shipping and day to day', features: ['watches', 'routines', 'messages'] },
 ];
 
 export const SKILL_ORIGIN_INDEX = {
@@ -76,7 +75,6 @@ export const SKILL_ORIGIN_INDEX = {
   'okf-validate-bundle': { importedFrom: [{ ...OKF_SKILLS, what: 'the skill; its validator rewritten in Node' }], basedOn: [] },
   'okf-visualize-bundle': { importedFrom: [{ ...OKF_SKILLS, what: 'the skill and its viewer page' }], basedOn: [] },
   'reuse-encapsulate': NO_ORIGIN,
-  'routines-set-routine': NO_ORIGIN,
   'session-delegate-change': NO_ORIGIN,
   'session-fork-conversation': NO_ORIGIN,
   'sizing-design-before-code': {
@@ -100,7 +98,6 @@ export const SKILL_ORIGIN_INDEX = {
     importedFrom: [],
     basedOn: [{ name: 'Hamel Husain and Shreya Shankar', url: 'https://hamel.dev/blog/posts/evals-faq/', what: 'error analysis of LLM evals' }],
   },
-  'watches-follow-release': NO_ORIGIN,
   'worktrees-plan-recipe': NO_ORIGIN,
 };
 
@@ -180,9 +177,7 @@ export const HOOK_README_INDEX = {
   'later-recall': { description: 'on every message, points the agent to the related later entries, labelled with their status', ...NO_ORIGIN },
   'storyboard-reminder': { description: 'when the session changed UI files and built no storyboard after them, asks once to record the flow or say why not (`modules.storyboard-reminder.ignore`)', ...NO_ORIGIN },
   'later-upkeep': { description: 'when the session touched `.ai1/later/`, checks numbering, statuses, the index and that accepted entries are cited by the bundle; asks to mark an entry implemented when its deep plan is done', ...NO_ORIGIN },
-  'routine-notice': { description: 'at session start, lists your due routines in one line, each at most once a day, and has the agent offer to run one here, in a new conversation, snooze it or turn it off', ...NO_ORIGIN },
-  'watch-notice': { description: 'at session start, one line only with news from the watches you follow: a failed run or a recovery, a follow-up that ended, a release you have not confirmed, checks that are due', ...NO_ORIGIN },
-  'watch-release-detect': { description: 'after a release command (`git push` to the trunk or a tag, `gh release create`, `npm publish`, the repo\'s own deploy commands), tells the agent once to offer `/ai1:watches-follow-release`', ...NO_ORIGIN },
+  'maintenance-reminder': { description: 'at session start, for the people who maintain ai1 in the repo, one line with what the periodic maintenance checks found (later entries open for months, requirements due for review), at most every 7 days and 3 session starts; `ai1 maintain off|snooze <task>` mutes one', ...NO_ORIGIN },
   'reuse-brief': { description: 'before a task done before in this repo, look up how with `ai1 reuse search`; how to propose encapsulating repeated work; only this repo', ...NO_ORIGIN },
   'reuse-check': { description: 'after 8+ tool calls since the last check (`modules.reuse-check.minToolCalls`), asks once to judge whether the work will recur here and to search or propose; at most twice per session', ...NO_ORIGIN },
   'foreign-repo': { description: 'an edit of another repository with ai1 refused, pointing to `/ai1:session-delegate-change`, unless it is a small hot edit (up to 3 files by default, `hot_max_files`) or the person said to do it here: then its own rules, config-guard and danger apply; one line of context for a repo without ai1 (runs where the launch directory has no ai1 too)', ...NO_ORIGIN },
