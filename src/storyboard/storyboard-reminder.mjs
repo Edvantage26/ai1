@@ -41,6 +41,7 @@ export default {
   id: MODULE_ID,
   event: 'Stop',
   feature: 'storyboard',
+  plugin: 'ai1-design',
   description: 'Reminds once, at stop, to record the user flow as a storyboard when the session changed UI files and built none after them.',
   run({ hookInput, projectRoot, sharedRoot = projectRoot, environment, moduleOptions }) {
     const sessionBase = readSessionBase(hookInput, projectRoot, environment);

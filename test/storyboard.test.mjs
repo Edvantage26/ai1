@@ -10,7 +10,7 @@ import { buildStoryboard, renderStoryboardSummary } from '../src/storyboard/stor
 import { findChromeBinaries, printStoryboardPdf } from '../src/storyboard/storyboard-pdf.mjs';
 import { stopStoryboardServer } from '../src/storyboard/storyboard-serve.mjs';
 import { runHookEvent } from '../src/core/dispatcher.mjs';
-import { createTemporaryProject } from './helpers.mjs';
+import { createTemporaryProject, enableChildPlugin } from './helpers.mjs';
 
 const AI1_CLI = fileURLToPath(new URL('../bin/ai1', import.meta.url));
 // A 1x1 transparent PNG.
@@ -287,7 +287,7 @@ test('storyboard-reminder: UI changed and no storyboard after it reminds once; a
   const projectRoot = createUiRepo();
   const hookOptions = {
     environment: { CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'ai1-data-')) },
-    homeDirectory: mkdtempSync(join(tmpdir(), 'ai1-home-')),
+    homeDirectory: enableChildPlugin(mkdtempSync(join(tmpdir(), 'ai1-home-'))),
     reportInternalError: (errorMessage) => { throw new Error(errorMessage); },
   };
   const stopSession = () => runHookEvent('Stop', { session_id: 'session-1', cwd: projectRoot }, hookOptions);

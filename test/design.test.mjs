@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { runHookEvent } from '../src/core/dispatcher.mjs';
 import { DESIGN_RULE_IDS, contrastRatio, parseCssColor, scanUiFile } from '../src/design/design-rules.mjs';
 import { findEditedLineRanges } from '../src/design/design-detect.mjs';
-import { createTemporaryProject } from './helpers.mjs';
+import { createTemporaryProject, enableChildPlugin } from './helpers.mjs';
 
 // One file that must trigger the rule and one close variant that must not.
 const RULE_SAMPLES = {
@@ -184,6 +184,7 @@ test('findEditedLineRanges: Write is the whole file, Edit and MultiEdit the writ
 });
 
 function hookOptions(homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'))) {
+  enableChildPlugin(homeDirectory);
   return {
     environment: { CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'ai1-data-')) },
     homeDirectory,
@@ -264,7 +265,7 @@ test('design-brief: asks for the context when there is none, and mentions Impecc
 
   const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
   mkdirSync(join(homeDirectory, '.claude', 'plugins'), { recursive: true });
-  writeFileSync(join(homeDirectory, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'impeccable@impeccable': [] } }));
+  enableChildPlugin(homeDirectory, 'ai1-design', { 'impeccable@impeccable': [] });
   assert.match(startSessionContext(projectRoot, hookOptions(homeDirectory)), /\/impeccable critique/);
 });
 
@@ -279,7 +280,7 @@ test('design-brief: with frontend-design installed, its tokens go to the DesignS
   assert.doesNotMatch(startSessionContext(projectRoot), /frontend-design/);
   const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
   mkdirSync(join(homeDirectory, '.claude', 'plugins'), { recursive: true });
-  writeFileSync(join(homeDirectory, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'frontend-design@claude-plugins-official': [] } }));
+  enableChildPlugin(homeDirectory, 'ai1-design', { 'frontend-design@claude-plugins-official': [] });
   const contextText = startSessionContext(projectRoot, hookOptions(homeDirectory));
   assert.match(contextText, /frontend-design skill is installed: use it for the visual direction[\s\S]*the `DesignSystem` concept/);
   assert.doesNotMatch(contextText, /\/impeccable critique/, 'each installed skill is detected on its own');
@@ -292,7 +293,7 @@ test('design-brief: with no recorded brand, says to gather the client brand firs
   writeFileSync(join(projectRoot, '.ai1', 'okf', 'design', 'system.md'), '---\ntype: DesignSystem\ntitle: Design system\n---\n## Palette\nBlue.\n');
   const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
   mkdirSync(join(homeDirectory, '.claude', 'plugins'), { recursive: true });
-  writeFileSync(join(homeDirectory, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'frontend-design@claude-plugins-official': [] } }));
+  enableChildPlugin(homeDirectory, 'ai1-design', { 'frontend-design@claude-plugins-official': [] });
   const contextText = startSessionContext(projectRoot, hookOptions(homeDirectory));
   assert.match(contextText, /- Client brand: gather it first \(colours, logo, images: \/ai1:design-gather-brand\); design within it/);
   assert.match(contextText, /frontend-design skill is installed: use it for the visual direction of new UI within the brand; record/);

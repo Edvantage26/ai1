@@ -6,6 +6,8 @@
 // applies (its own features), so it runs whatever the launch repo enables. `personScoped`: the person's own setup decides (their
 // config repo), so it runs in any folder, with or without ai1 set up there. `modulePath` is relative to this file; the module's default export repeats
 // id, event, feature and toolNames (test/dispatcher.test.mjs checks they agree).
+// `plugin`: the child plugin the module belongs to (src/core/child-plugins.mjs); it runs only where that
+// child is enabled and installed.
 // `personOnly`: a nudge for the person watching the session (offers, reminders, notices); silent in a
 // session started by `ai1 delegate` (AI1_DELEGATION set), where nobody is watching.
 // Adding a module means one line here and its entry in the schema; hooks/hooks.json does not change.
@@ -37,8 +39,8 @@ export const MODULE_INDEX = [
   { id: 'sizing-approval', event: 'UserPromptSubmit', feature: 'sizing', modulePath: '../sizing/sizing-approval.mjs' },
   { id: 'sizing-gate', event: 'PreToolUse', feature: 'sizing', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../sizing/sizing-gate.mjs' },
   { id: 'sizing-escalate', event: 'PreToolUse', feature: 'sizing', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../sizing/sizing-escalate.mjs' },
-  { id: 'design-brief', event: 'SessionStart', feature: 'design', modulePath: '../design/design-brief.mjs' },
-  { id: 'design-detect', event: 'PostToolUse', feature: 'design', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../design/design-detect.mjs' },
+  { id: 'design-brief', plugin: 'ai1-design', event: 'SessionStart', feature: 'design', modulePath: '../design/design-brief.mjs' },
+  { id: 'design-detect', plugin: 'ai1-design', event: 'PostToolUse', feature: 'design', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../design/design-detect.mjs' },
   { id: 'verify-gate', event: 'Stop', feature: 'verify', modulePath: '../verify/verify-gate.mjs' },
   { id: 'test-guard', event: 'PreToolUse', feature: 'verify', toolNames: ['Edit', 'Write', 'MultiEdit', 'Bash'], modulePath: '../verify/test-guard.mjs' },
   { id: 'fix-loop', event: 'PostToolUse', feature: 'verify', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../verify/fix-loop.mjs' },
@@ -49,7 +51,7 @@ export const MODULE_INDEX = [
   { id: 'worktree-trunk-docs', event: 'PreToolUse', feature: 'worktrees', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../worktrees/worktree-trunk-docs.mjs' },
   { id: 'later-brief', event: 'SessionStart', feature: 'later', modulePath: '../later/later-brief.mjs' },
   { id: 'later-recall', event: 'UserPromptSubmit', feature: 'later', modulePath: '../later/later-recall.mjs' },
-  { id: 'storyboard-reminder', personOnly: true, event: 'Stop', feature: 'storyboard', modulePath: '../storyboard/storyboard-reminder.mjs' },
+  { id: 'storyboard-reminder', plugin: 'ai1-design', personOnly: true, event: 'Stop', feature: 'storyboard', modulePath: '../storyboard/storyboard-reminder.mjs' },
   { id: 'later-upkeep', event: 'Stop', feature: 'later', modulePath: '../later/later-upkeep.mjs' },
   { id: 'maintenance-reminder', personOnly: true, event: 'SessionStart', feature: 'maintenance', modulePath: '../maintenance/maintenance-reminder.mjs' },
   { id: 'reuse-brief', event: 'SessionStart', feature: 'reuse', modulePath: '../reuse/reuse-brief.mjs' },

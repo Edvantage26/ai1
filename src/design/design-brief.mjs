@@ -102,6 +102,7 @@ export default {
   id: MODULE_ID,
   event: 'SessionStart',
   feature: 'design',
+  plugin: 'ai1-design',
   description: 'Gives the agent the UI rules at session start: read the product and design-system context, avoid the generic AI look, keep a quality floor.',
   run({ hookInput, config, projectRoot, homeDirectory }) {
     // A resumed session already has this text in its history.

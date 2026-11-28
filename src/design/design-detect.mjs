@@ -79,6 +79,7 @@ export default {
   event: 'PostToolUse',
   toolNames: ['Edit', 'Write', 'MultiEdit'],
   feature: 'design',
+  plugin: 'ai1-design',
   description: 'Checks every UI file the agent edits against deterministic design rules (generic AI look, contrast, headings, tiny text...) and reports what the edit introduced.',
   run({ hookInput, projectRoot, environment, moduleOptions }) {
     const relativePath = projectRelativePath(projectRoot, hookInput.tool_input?.file_path, hookInput.cwd || projectRoot);
