@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T21:40:46Z'
+  at: '2026-11-28T22:49:07Z'
 ---
 
 # Layout
@@ -61,12 +61,12 @@ What does work, checked the same day with `claude -p "/skill-doctor"` in a scrat
 switched off per repo; `ai1@ai1: false` removed all ~30 ai1 skills). So per-repo visibility is possible
 per **plugin**, not per skill. Ways open for ai1, none chosen: split the skills of optional features into
 plugins of the same marketplace that a repo switches off; skills
-whose use is tied to files (design, storyboard) with a `paths` frontmatter, which loads them only around
-matching files (documented, not tried); fewer or shorter skill descriptions. Upstream requests to make
+whose use is tied to files (design, storyboard) with a `paths` frontmatter (tried on 2026-11-28: no
+effect on a plugin skill's listing, see below); fewer or shorter skill descriptions. Upstream requests to make
 `skillOverrides` reach plugin skills: anthropics/claude-code issues 14920, 81047, 88302, 98220.
 
 What Claude Code offers for a split, read in its docs on 2026-11-28 (code.claude.com/docs/en/plugins:
-`dependencies`, `loading`, `relevance`, `host-marketplace`; not tried yet):
+`dependencies`, `loading`, `relevance`, `host-marketplace`; tried the same day, see below):
 - **Dependencies**: a child plugin lists `"dependencies": ["ai1"]` in its `plugin.json`; installing it
   installs the parent from the same marketplace (v2.1.196+). A version range resolves against
   `<plugin>--v<version>` git tags, so an unconstrained entry fits our `vX` tags.
@@ -83,10 +83,28 @@ What Claude Code offers for a split, read in its docs on 2026-11-28 (code.claude
 
 Raised with the person the same day: each hook in the plugin of its feature (the plugin becomes the
 switch, no second one in `.ai1/config.json`), common startup and guards that must combine decisions
-(danger, protected branch, worktrees, verify gate) in the parent, a child never blocking at Stop until
-tried. To check first in a scratch: user `false` + project `true`, the dependency installing from our
-marketplace, the symlinked runtime in the cache, two plugins' Stop hooks both blocking, and whether
-`paths` alone is enough for the design skills. Nothing decided.
+(danger, protected branch, worktrees, verify gate) in the parent. Nothing decided.
+
+Tried on 2026-11-28 (Claude Code 2.1.319) with a scratch marketplace served over local smart HTTP git
+(the cache copy only happens for git sources; a local-path marketplace loads in place), a parent and a
+child, `CLAUDE_CONFIG_DIR` pointing at a scratch folder and `claude -p` sessions:
+- Installing the child at user scope installed the parent (`+ 1 dependency`), both enabled.
+- The child's symlink to the parent's `shared/` arrived in the cache as a real folder; the child's hooks
+  imported it from their own `CLAUDE_PLUGIN_ROOT`.
+- Child `false` in user settings, `true` in one repo's `.claude/settings.json`: `claude plugin list` and
+  a real session in that repo loaded its skills and hooks; another repo had only the parent's.
+- A child skill with `paths: "**/*.tsx"` was listed to the model in a repo without any `.tsx`, and
+  invoked by name: `paths` does not hide a plugin skill, so it is ruled out for visibility.
+- Both plugins blocking at Stop: both reasons reached the agent in the same round, it answered both
+  in one turn, the next Stop came with `stop_hook_active: true` and both let it stop. No loop.
+- After a new marketplace commit, `claude plugin update` moved each plugin to the commit's version and
+  the child's copy carried the new runtime. Updates are per plugin, so with a `version` in
+  `plugin.json` parent and child bump together (as the version sync already does for ai1).
+- Not covered: installing a child mid-session and `/reload-plugins` (interactive only), the workspace
+  trust dialog (sessions in `-p`).
+How to repeat it: a bare repo served by `git http-backend` behind a small Node HTTP server (`file://`
+and `git://` marketplace sources are refused, dumb HTTP fails on shallow clone), the session launched
+with the token in the environment (`CLAUDE_CODE_OAUTH_TOKEN`), since a scratch config holds no login.
 Children discussed: `ai1-design` (design and storyboard skills and hooks; enabled per repo, offered
 when a frontend is detected) and `ai1-multirepo` (delegate skill, `delegate-report`,
 `foreign-repo-context`/`-upkeep`, later cross-repo planning; enabled at user level, since working
@@ -94,13 +112,12 @@ across repos is the person's way of working, offered on `related` entries or the
 of another repository). `foreign-repo` stays in the parent: the target repository decides it and
 expects it whatever the launch repo has installed. Rule raised for any child: it protects nothing
 another repo relies on, the repo or session gives a signal to offer it, and it has enough weight.
-`paths` compared: cheaper, but only for file-bound skills and hidden exactly when a design skill is
-needed before any UI file exists; kept as a detail (storyboard) inside a child at most.
+`paths` compared: cheaper, but only for file-bound skills; ruled out by the trial above.
 Refined with the person: the parent keeps only the gate of `foreign-repo` (before an edit, a file of
 another repository with ai1 and no `ai1-multirepo` active: refuse, offering to install it and run
 `/reload-plugins`, or to work from a session there); with the child active the parent steps aside and
 the child decides (delegation, hot edits with the target's guards, its bundle, cross-repo planning).
-A child installed mid-session loads its hooks only after `/reload-plugins`: to check in the scratch.
+A child installed mid-session loads its hooks only after `/reload-plugins` (docs; not tried).
 
 `skillOverrides` (read in the Claude Code 2.1.319 source on 2026-11-13; for plugin skills it has no
 effect, see above): a settings field, values `on`, `name-only` (listed without description),
