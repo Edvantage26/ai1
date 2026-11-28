@@ -44,7 +44,9 @@ shows them all on and asks only whether to switch any off.
 Look at the repo yourself too (README, CLAUDE.md, the main folders) next to each `recommendation`
 (the CLI only reads cheap signals). Show the person, in one message, a table with one row per
 feature: what it does in one line and, only where the repo gives a reason, why they might switch it
-off ("design: no frontend found, it stays quiet anyway"). When the repo already has
+off ("design: no frontend found, it stays quiet anyway"). With a frontend, say that the design and
+storyboard skills come in the `ai1-design` plugin and offer `ai1 plugin enable design` (installed once
+for the person, on in this repo only). When the repo already has
 `.ai1/config.json`, show what is off now. Add the verify commands you propose
 (`detectedVerifyCommands`, or what you found).
 

@@ -24,6 +24,10 @@ disappears. You turn it on per repo, and each repo describes itself in one file,
 
 Requires **Node 18+**. Nothing else: no `npm install`, no network calls from the hooks.
 
+The design and storyboard skills (Interfaces, below) come in a second plugin, `ai1-design`, switched
+on per repo: in a repo with a frontend ai1 offers it, and `ai1 plugin enable design` installs it once
+and turns it on there only.
+
 ## Try it
 
 Open a repo and run:

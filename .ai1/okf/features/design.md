@@ -5,7 +5,7 @@ description: UI rules at session start and deterministic design checks on every 
 tags: [design, frontend, ui, hooks, context, impeccable, hallmark]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-20T08:24:18Z'
+  at: '2026-11-28T23:53:51Z'
 sources:
   - id: design-rules
     resource: src/design/design-rules.mjs
@@ -20,9 +20,11 @@ sources:
     resource: src/design/brand-find.mjs
     title: ai1 brand find
   - id: gather-brand
-    resource: skills/design-gather-brand/SKILL.md
+    resource: plugins/ai1-design/skills/design-gather-brand/SKILL.md
     title: /ai1-design:design-gather-brand
 ---
+
+> Its skills ship in the child plugin `ai1-design` (`/ai1-design:<skill>`) and its hooks run only where that plugin is enabled for the repo: see [child plugins](../decisions/child-plugins.md).
 
 # Why
 
@@ -101,7 +103,7 @@ ver"); prior art reviewed the same day ([prior art](/decisions/prior-art.md#usab
   The idea comes from UXAgent; the agent that built the UI cannot judge it alone.
 - **Walk**: the four cognitive-walkthrough questions on every step (Wharton et al.), plus vocabulary,
   states, undo, mobile and the cognitive load checklist copied from Impeccable
-  (`skills/design-review-usability/reference/cognitive-load.md`, Apache 2.0, THIRD-PARTY.md).
+  (`plugins/ai1-design/skills/design-review-usability/reference/cognitive-load.md`, Apache 2.0, THIRD-PARTY.md).
 - **Findings**: P0 cannot finish, P1 hesitates or errs and recovers, P2 extra effort, P3 polish (the
   scale Impeccable uses); each with step, profile, observed or judged, one fix. Labelled synthetic
   everywhere. On the storyboard through `ai1 storyboard note` ([storyboard](storyboard.md)); in the

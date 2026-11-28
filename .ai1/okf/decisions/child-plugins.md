@@ -1,0 +1,70 @@
+---
+type: Decision
+title: Child plugins - skills of optional groups in plugins of the same marketplace, switched on per repo
+description: Why the design and storyboard skills ship in a second plugin (ai1-design), why their hooks stay in ai1 gated by that plugin, how a repo is offered it, and the rule for any later child (2026-11-28, v0.70.0).
+tags: [decision, plugin, marketplace, design, storyboard, skills]
+status: stable
+sources:
+  - id: child-plugins
+    resource: src/core/child-plugins.mjs
+    title: Child plugins, the gate and the settings they read
+  - id: offer
+    resource: src/core/child-plugin-offer.mjs
+    title: child-plugin-offer
+  - id: plugin-command
+    resource: src/cli/plugin-command.mjs
+    title: ai1 plugin enable|disable
+  - id: child-manifest
+    resource: plugins/ai1-design/.claude-plugin/plugin.json
+    title: ai1-design manifest
+generated:
+  by: claude-code/claude-opus-5-5
+  at: '2026-11-28T23:53:51Z'
+---
+
+# Decision
+
+Asked by the person on 2026-11-28: a parent plugin for every project and child plugins for kinds of
+project (apps with a UI first), the parent proposing the child when it detects that kind of project.
+Claude Code shows a plugin's skills per repo only for the plugin as a whole (`enabledPlugins`;
+`skillOverrides` does not reach plugin skills, `paths` does not hide them: both tried, see
+[plugin layout](../architecture/plugin-layout.md)), so a group of skills that only some repos need
+goes in its own plugin.
+
+- **`ai1-design`** (`plugins/ai1-design/`, same repo and marketplace, `dependencies: ["ai1"]`, the same
+  version as ai1): the skills of [design](../features/design.md) and [storyboard](../features/storyboard.md),
+  named `/ai1-design:<skill>`. Installed once at user scope with `false` there and `true` in the repo's
+  committed `.claude/settings.json`: Claude Code's project-over-user merge loads it in that repo only.
+- **Hooks stay in ai1, gated by the child.** Their modules carry `plugin: 'ai1-design'` in
+  `MODULE_INDEX`; the dispatcher runs them only where the child is enabled (local over project over
+  user) and installed (`installed_plugins.json`). The plugin is the one switch, for skills and hooks;
+  `features.design` / `features.storyboard` still switch them off. Chosen with the person over the
+  child wiring its own hooks (finding the parent's runtime in the cache, a second launcher, version
+  drift) and over carrying the runtime by symlink (git on Windows checks symlinks out as text).
+- **Launcher.** The child's skills inject `"${CLAUDE_PLUGIN_DATA}/bin/ai1" skill-context`; in a child that
+  folder is its own, so the parent's session start (and `ai1 plugin enable`) writes the launcher there
+  too, running the parent's CLI with the parent's data.
+- **Offer, not install.** A public plugin cannot use Claude Code's plugin suggestions (`relevance`
+  needs the managed `pluginSuggestionMarketplaces`), so `child-plugin-offer` tells the agent to offer it
+  at session start in a repo with a frontend, until the repo's own settings say true or false. A
+  user-level `false` is never a decline: it is how enable keeps the child off elsewhere.
+- **Team and person.** `ai1 plugin enable design` writes the committed settings (a frontend is a
+  property of the project); `ai1 plugin disable design` writes the person's `.claude/settings.local.json`
+  (a "no" is one person's).
+- **Migration 6** renames `/ai1:<skill>` to `/ai1-design:<skill>` in ai1's texts, the repo's Claude Code
+  settings and the person's customizations; the root docs are listed for the person.
+
+# Rule for a later child
+
+A group of features becomes a child only when all three hold: it protects nothing another repository
+relies on (a guard decided by the edited repository, such as `foreign-repo`, stays in the parent even
+if the rest of its feature moves), the repo or the session gives a signal to offer it, and it has enough
+weight (about three skills and hooks or more). Discussed with the person and not built:
+`ai1-multirepo` (delegation, enabled at user level, `foreign-repo` gate kept in the parent),
+`ai1-llm` (once LLM evaluation grows), `ai1-research` (after the brainstorming work).
+
+# Risk accepted
+
+The gate reads Claude Code's settings and install record, internal files: an unexpected shape means
+"not enabled" and the design hooks stay silent, never an error. People who used the design skills before
+v0.70.0 lose them until they accept the offer; the release notes say so.

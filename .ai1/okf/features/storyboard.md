@@ -5,7 +5,7 @@ description: Storyboard of the user flow after a visual change - numbered steps 
 tags: [storyboard, ui, screenshots, pdf, worktrees]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-22T15:35:26Z'
+  at: '2026-11-28T23:53:51Z'
 sources:
   - id: storyboard
     resource: src/storyboard/storyboard-steps.mjs
@@ -29,9 +29,11 @@ sources:
     resource: src/storyboard/storyboard-reminder.mjs
     title: Stop reminder
   - id: skill
-    resource: skills/storyboard-record-flow/SKILL.md
+    resource: plugins/ai1-design/skills/storyboard-record-flow/SKILL.md
     title: /ai1-design:storyboard-record-flow
 ---
+
+> Its skills ship in the child plugin `ai1-design` (`/ai1-design:<skill>`) and its hooks run only where that plugin is enabled for the repo: see [child plugins](../decisions/child-plugins.md).
 
 # Name (since v0.33.0)
 

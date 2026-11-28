@@ -291,6 +291,27 @@ It also hides from the agent the skills of the features you switch off (`skillOv
 `user-invocable-only`): you can still call them with `/ai1:<skill>`, and the agent stops paying
 context for them.
 
+### Child plugins: `ai1-design`
+
+Claude Code shows or hides a plugin's skills per repo only for the plugin as a whole. So the skills of
+apps with a user interface ship in a second plugin of the same marketplace, `ai1-design`
+(`/ai1-design:design-gather-brand`, `/ai1-design:design-review-usability`,
+`/ai1-design:storyboard-record-flow`), which depends on `ai1`. Its hooks (`design-brief`,
+`design-detect`, `storyboard-reminder`) live in ai1 and run only where `ai1-design` is enabled and
+installed, so the plugin is the one switch for the skills and the hooks; `features.design` and
+`features.storyboard` still switch them off.
+
+- In a repo with a frontend where it is neither on nor declined, the session start offers it
+  (`child-plugin-offer`).
+- `ai1 plugin enable design` installs it once for you (`claude plugin install ai1-design@ai1 --scope
+  user`), keeps it off in your other repos (`false` in `~/.claude/settings.json`) and writes `true` in
+  the repo's `.claude/settings.json` (commit it: the team gets it). Then `/reload-plugins`.
+- `ai1 plugin disable design` writes `false` in `.claude/settings.local.json`: off for you in that repo,
+  and no more offers there.
+
+By hand, the same: `/plugin install ai1-design@ai1`, then `"ai1-design@ai1": false` in your user
+settings and `true` in the repo's.
+
 Some plugins do part of ai1's job: a standalone OKF plugin (`okf@...`, the same skills listed twice) and
 Superpowers (`superpowers@...`, its session start forces
 its own planning, worktree, TDD and verification skills on every task, competing with sizing,
