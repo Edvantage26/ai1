@@ -5,7 +5,7 @@ description: /ai1:messages-draft-message drafts a message to a contact of the pr
 tags: [messages, contacts, skills, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T08:51:46Z'
+  at: '2026-11-28T20:29:36Z'
 sources:
   - id: contacts
     resource: src/messages/contacts.mjs
@@ -40,3 +40,7 @@ No hook: the feature only ships the skill and the command; switching it off hide
 
 `node --test test/messages.test.mjs`: parsing, the join (shared + personal, case and CRLF), the CLI
 filter. A real session drafting a message was not run (the CLI's login had expired on 2026-11-18).
+
+# Usage (audit 2026-11-28)
+
+1 skill call (2026-11-28, one repo, with shared and personal contacts files); no `ai1 contacts` from the CLI. The only one of watches, routines and messages with real use; kept under watch. Measured by counting, in `~/.claude/projects/*/*.jsonl`, Skill calls with `"skill":"ai1:<name>"` and Bash calls of the CLI outside the ai1 repo (the skill name alone matches every session: it is in the skills list), plus the data files in the person's repos.

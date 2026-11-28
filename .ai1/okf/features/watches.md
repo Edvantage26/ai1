@@ -5,7 +5,7 @@ description: Follow what was shipped to production - the agent offers it after a
 tags: [watches, production, release, monitoring, hooks, cli, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T08:51:46Z'
+  at: '2026-11-28T20:29:36Z'
 sources:
   - id: definitions
     resource: src/watches/watch-definitions.mjs
@@ -87,3 +87,7 @@ Other commands: `add` (writes the definition and subscribes the author; `--no-su
 runs; two counts runs add up; record, confirm, pause; the notice tells a failure once and records it,
 ends a follow-up, asks for confirmation once a day, lists due checks; release detection by built-in and
 custom patterns, once per session. Run on Windows by the `test-windows` CI job.
+
+# Usage (audit 2026-11-28)
+
+0 watches in the person's 19 repos with ai1, 0 skill calls, 0 `ai1 watch` commands. `watch-release-detect` fired 3 times, all in the ai1 repo itself: the person's projects deploy through a deploy platform's API, which no built-in pattern matches (only `deployCommands` would), and their monitoring (uptime, error counts) already lives outside ai1. Under review for retirement. Measured by counting, in `~/.claude/projects/*/*.jsonl`, Skill calls with `"skill":"ai1:<name>"` and Bash calls of the CLI outside the ai1 repo (the skill name alone matches every session: it is in the skills list), plus the data files in the person's repos.

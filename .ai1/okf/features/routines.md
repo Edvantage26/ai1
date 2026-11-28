@@ -5,7 +5,7 @@ description: The person's own periodic tasks in a repo (run a skill or follow a 
 tags: [routines, periodic, reminders, fork, maintenance, hooks, cli, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T16:52:08Z'
+  at: '2026-11-28T20:29:36Z'
 sources:
   - id: store
     resource: src/routines/routine-store.mjs
@@ -66,3 +66,7 @@ built-in ones included; the condition hints of maintenance stay with okf.
 midnight), add/replace/refuse, snooze/off/on, launch recorded only when opened and its brief, done after a
 launch and done here, one line once a day and not on resume, built-in `later-backlog` in the same line
 and muted by both commands.
+
+# Usage (audit 2026-11-28)
+
+0 routines defined in the person's 19 repos with ai1, 0 skill calls, 0 `ai1 routine` commands; periodic work is scheduled in the agent manager or Claude Code instead. Only the built-in periodic maintenance (`later-backlog`) is in use. Under review: retire the person's routines and give the built-in ones back to maintenance. Measured by counting, in `~/.claude/projects/*/*.jsonl`, Skill calls with `"skill":"ai1:<name>"` and Bash calls of the CLI outside the ai1 repo (the skill name alone matches every session: it is in the skills list), plus the data files in the person's repos.
