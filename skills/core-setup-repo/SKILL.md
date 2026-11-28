@@ -143,7 +143,7 @@ that applies, one at a time, in this order, and do it only after a yes (the pers
   what it owns; fields in /ai1:okf-maintain-knowledge). Only the ones they pick.
 - `design` and the bundle has no concept of type `Product` or `DesignSystem`: capture who uses the
   product (under `## Users` of `Product`, one `### <name>` per profile: who they are, what they already
-  know, device, what they come to do; /ai1:design-review-usability reads them) and its tone; palette,
+  know, device, what they come to do; /ai1-design:design-review-usability reads them) and its tone; palette,
   typefaces, type scale, spacing and radii (read from the code first, ask only what it does not say).
 
 ## 7. Close

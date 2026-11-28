@@ -6,6 +6,8 @@
 // what a project or a person usually has to tell it; the first time it runs in a repo the agent is told
 // to watch for them. See .ai1/okf/architecture/skill-customization.md.
 
+import { pluginOfFeature } from './child-plugins.mjs';
+
 const PROJECT_AND_USER = ['project', 'user'];
 
 export const SKILL_CUSTOMIZATION_INDEX = {
@@ -36,4 +38,9 @@ export const SKILL_CUSTOMIZATION_INDEX = {
 
 export function featureOfSkill(skillFolder) {
   return skillFolder.split('-')[0];
+}
+
+// How Claude Code names the skill: `<plugin>:<skill>`, the plugin being ai1 or the child that ships it.
+export function skillCommandName(skillFolder) {
+  return `${pluginOfFeature(featureOfSkill(skillFolder))}:${skillFolder}`;
 }

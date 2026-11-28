@@ -33,7 +33,7 @@ where everything is, so it cannot judge that alone: an agent that knows only the
 - Write 1-3 goals in the user's words ("reservar una cita para el jueves por la tarde"), never in
   the code's words. Each goal has a clear end the user would recognise.
 - The steps: the storyboard's steps if the flow has one (`ai1 storyboard list`; ids in its
-  `steps.json`); else write the 3-10 steps the user should take, as in /ai1:storyboard-record-flow.
+  `steps.json`); else write the 3-10 steps the user should take, as in /ai1-design:storyboard-record-flow.
 - Start the app the project's way (in a worktree: `ai1 worktree run <name> <command>`) and note the URL
   where the user would start, not a deep link that skips the first steps.
 

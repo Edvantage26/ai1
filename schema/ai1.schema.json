@@ -49,12 +49,12 @@
         "design": {
           "type": "boolean",
           "default": true,
-          "description": "UI design rules at session start, deterministic design checks on every edited UI file (design-detect), and the usability review of a flow (/ai1:design-review-usability)."
+          "description": "UI design rules at session start, deterministic design checks on every edited UI file (design-detect), and the usability review of a flow (/ai1-design:design-review-usability)."
         },
         "storyboard": {
           "type": "boolean",
           "default": true,
-          "description": "Visual storyboard of the user flow after UI changes: storyboard (HTML, PDF) with before/after, served locally and saved to the person's chosen folder; reminder at stop (/ai1:storyboard-record-flow, ai1 storyboard)."
+          "description": "Visual storyboard of the user flow after UI changes: storyboard (HTML, PDF) with before/after, served locally and saved to the person's chosen folder; reminder at stop (/ai1-design:storyboard-record-flow, ai1 storyboard)."
         },
         "verify": {
           "type": "boolean",

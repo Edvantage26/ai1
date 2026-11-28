@@ -140,9 +140,9 @@ project (licenses in [THIRD-PARTY.md](THIRD-PARTY.md)) or based on another proje
 
 | Skill | What it does | Origin |
 |---|---|---|
-| `/ai1:design-gather-brand` | Gather a client's brand (colours, logo, typefaces, images) before designing its UI: from this repo, the person's other projects with that client, the client's website, then the person; record it under `## Brand` of the design-system context so every design uses it. | Written in ai1 |
-| `/ai1:design-review-usability` | Check that a UI flow is intuitive for the profile of user who will use it, not only that it works: an agent that knows only the profile and the goal tries the task in the browser, then every step is walked with the cognitive-walkthrough questions; findings by severity, on the storyboard. | Imported from [Impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0; the cognitive load checklist of its critique rubric); based on [UXAgent](https://github.com/neuhai/UXAgent) (an agent playing the user) |
-| `/ai1:storyboard-record-flow` | Record the user flow of a visual change as a storyboard (steps and screenshots, before vs after, the files it takes in and gives out) the person reviews without running the app. | Written in ai1 |
+| `/ai1-design:design-gather-brand` | Gather a client's brand (colours, logo, typefaces, images) before designing its UI: from this repo, the person's other projects with that client, the client's website, then the person; record it under `## Brand` of the design-system context so every design uses it. | Written in ai1 |
+| `/ai1-design:design-review-usability` | Check that a UI flow is intuitive for the profile of user who will use it, not only that it works: an agent that knows only the profile and the goal tries the task in the browser, then every step is walked with the cognitive-walkthrough questions; findings by severity, on the storyboard. | Imported from [Impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0; the cognitive load checklist of its critique rubric); based on [UXAgent](https://github.com/neuhai/UXAgent) (an agent playing the user) |
+| `/ai1-design:storyboard-record-flow` | Record the user flow of a visual change as a storyboard (steps and screenshots, before vs after, the files it takes in and gives out) the person reviews without running the app. | Written in ai1 |
 
 ### Sessions and other repos
 

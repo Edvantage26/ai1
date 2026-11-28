@@ -1,5 +1,5 @@
 // `ai1 brand find "<owner>"`: the brand of a client already recorded in another repo on this machine,
-// so /ai1:design-gather-brand reuses it instead of starting over. A brand lives in a `DesignSystem`
+// so /ai1-design:design-gather-brand reuses it instead of starting over. A brand lives in a `DesignSystem`
 // concept with `brand_owner: <name>` in its frontmatter and a `## Brand` section (logo, colours,
 // typefaces, imagery, each with its source). Repos come from the decision-log sidecars (every repo
 // where ai1 ran) and `related` in .ai1/config.json. Exact name match, ignoring case, accents and

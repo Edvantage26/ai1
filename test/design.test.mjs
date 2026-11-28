@@ -272,7 +272,7 @@ test('design-brief: asks for the context when there is none, and mentions Impecc
 test('design-brief: asks for user profiles under ## Users and names the usability review', () => {
   const contextText = startSessionContext(createFrontendProject({ features: { okf: true, design: true } }));
   assert.match(contextText, /type `Product` \(the people who use it under `## Users`, one `### <name>` per profile/);
-  assert.match(contextText, /\/ai1:design-review-usability, offered after a storyboard/);
+  assert.match(contextText, /\/ai1-design:design-review-usability, offered after a storyboard/);
 });
 
 test('design-brief: with frontend-design installed, its tokens go to the DesignSystem concept; not mentioned otherwise', () => {
@@ -295,7 +295,7 @@ test('design-brief: with no recorded brand, says to gather the client brand firs
   mkdirSync(join(homeDirectory, '.claude', 'plugins'), { recursive: true });
   enableChildPlugin(homeDirectory, 'ai1-design', { 'frontend-design@claude-plugins-official': [] });
   const contextText = startSessionContext(projectRoot, hookOptions(homeDirectory));
-  assert.match(contextText, /- Client brand: gather it first \(colours, logo, images: \/ai1:design-gather-brand\); design within it/);
+  assert.match(contextText, /- Client brand: gather it first \(colours, logo, images: \/ai1-design:design-gather-brand\); design within it/);
   assert.match(contextText, /frontend-design skill is installed: use it for the visual direction of new UI within the brand; record/);
   assert.match(startSessionContext(createFrontendProject({ features: { okf: true, design: true } })), /- Client brand: gather it first/, 'also with no design context at all');
 });

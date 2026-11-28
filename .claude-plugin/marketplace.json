@@ -14,6 +14,12 @@
       "source": "./",
       "description": "Per-repo features for coding agents: OKF project knowledge, destructive-command guard and more, chosen in .ai1/config.json.",
       "category": "development"
+    },
+    {
+      "name": "ai1-design",
+      "source": "./plugins/ai1-design",
+      "description": "ai1 for apps with a user interface: client brand, usability review and storyboards of the user flow. Needs ai1; switched on per repo.",
+      "category": "development"
     }
   ]
 }

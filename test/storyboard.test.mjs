@@ -268,7 +268,7 @@ test('storyboards live in .ai1/storyboards/<slug>/, ignored by git, and work thr
 });
 
 test('publish destinations come from the customization, offered and published only after a yes [walkthrough:S4]', () => {
-  const skillText = readFileSync(fileURLToPath(new URL('../skills/storyboard-record-flow/SKILL.md', import.meta.url)), 'utf8');
+  const skillText = readFileSync(fileURLToPath(new URL('../plugins/ai1-design/skills/storyboard-record-flow/SKILL.md', import.meta.url)), 'utf8');
   assert.match(skillText, /## 5\. Publish \(only if a customization asks for it\)[\s\S]*publish only after the person says yes[\s\S]*With no customization, there is nothing to publish/);
   assert.match(skillText, /## Fixed rules\n\n- Never publish anywhere outside the repo without the person's yes/);
 
@@ -282,7 +282,7 @@ test('publish destinations come from the customization, offered and published on
   assert.match(withoutCustomization.stdout, /None yet for this project \(\.ai1\/skills\/storyboard\/customization\.md\)/);
 });
 
-// [rename-walkthrough-to-storyboard:S1] the Stop reminder comes from storyboard-reminder and names /ai1:storyboard-record-flow
+// [rename-walkthrough-to-storyboard:S1] the Stop reminder comes from storyboard-reminder and names /ai1-design:storyboard-record-flow
 test('storyboard-reminder: UI changed and no storyboard after it reminds once; a build or an ignore glob silences it [walkthrough:S5]', () => {
   const projectRoot = createUiRepo();
   const hookOptions = {
@@ -299,7 +299,7 @@ test('storyboard-reminder: UI changed and no storyboard after it reminds once; a
   writeFileSync(join(projectRoot, 'app.css'), 'body{color:#222}\n');
   const stopOutput = stopSession();
   assert.equal(stopOutput.decision, 'block');
-  assert.match(stopOutput.reason, /ai1\/storyboard-reminder: Storyboard: this session changed UI files \(`app\.css`\)[\s\S]*\/ai1:storyboard-record-flow[\s\S]*why not/);
+  assert.match(stopOutput.reason, /ai1\/storyboard-reminder: Storyboard: this session changed UI files \(`app\.css`\)[\s\S]*\/ai1-design:storyboard-record-flow[\s\S]*why not/);
   assert.equal(stopSession(), null, 'the same files are reminded once');
 
   writeFileSync(join(projectRoot, 'Button.tsx'), 'export const Button = () => null;\n');

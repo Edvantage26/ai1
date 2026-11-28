@@ -11,14 +11,17 @@ import { allowDecision, blockDecision } from './hook-io.mjs';
 import { resolveStateDirectory, sessionStatePath, readStateJson, writeStateText } from './session-state.mjs';
 import { readNewTranscriptEvents, eventContentBlocks, isPersonPromptEvent, TOOL_USE_MARKER } from './transcript-scan.mjs';
 import { BACKGROUND_AGENT_MARKERS, updatePendingBackgroundAgents } from './background-agents.mjs';
-import { SKILL_CUSTOMIZATION_INDEX } from './skill-customization-index.mjs';
+import { SKILL_CUSTOMIZATION_INDEX, skillCommandName } from './skill-customization-index.mjs';
+import { CHILD_PLUGINS, PARENT_PLUGIN } from './child-plugins.mjs';
 import { describeCustomizationOffer, isSkillQuiet } from './skill-customization.mjs';
 
 const MODULE_ID = 'customization-check';
 const DEFAULT_MIN_TOOL_CALLS = 3;
-const PLUGIN_SKILL_PREFIX = 'ai1:';
-const TYPED_SKILL_MARKER = 'command-name>/ai1:';
-const TYPED_SKILL_PATTERN = /<command-name>\/ai1:([a-z0-9-]+)<\/command-name>/g;
+// ai1's skills and its child plugins' (`ai1-design:<skill>`).
+const AI1_PLUGIN_NAMES = [PARENT_PLUGIN, ...Object.keys(CHILD_PLUGINS)];
+const PLUGIN_SKILL_PATTERN = new RegExp(`^(?:${AI1_PLUGIN_NAMES.join('|')}):([a-z0-9-]+)$`);
+const TYPED_SKILL_MARKER = 'command-name>/ai1';
+const TYPED_SKILL_PATTERN = new RegExp(`<command-name>/(?:${AI1_PLUGIN_NAMES.join('|')}):([a-z0-9-]+)</command-name>`, 'g');
 
 function isCustomizableSkill(skillFolder) {
   return SKILL_CUSTOMIZATION_INDEX[skillFolder]?.customizable === true;
@@ -41,8 +44,9 @@ export function countToolCallsAfterSkillLoads(transcriptEvents, checkState) {
     typedSkills(transcriptEvent).forEach(startCounting);
     for (const toolUseBlock of eventContentBlocks(transcriptEvent, 'tool_use')) {
       const loadedSkill = toolUseBlock.name === 'Skill' ? String(toolUseBlock.input?.skill || '') : '';
-      if (loadedSkill.startsWith(PLUGIN_SKILL_PREFIX)) {
-        startCounting(loadedSkill.slice(PLUGIN_SKILL_PREFIX.length));
+      const pluginSkillMatch = PLUGIN_SKILL_PATTERN.exec(loadedSkill);
+      if (pluginSkillMatch) {
+        startCounting(pluginSkillMatch[1]);
         continue;
       }
       for (const skillFolder of Object.keys(checkState.counting)) checkState.counting[skillFolder] += 1;
@@ -51,7 +55,7 @@ export function countToolCallsAfterSkillLoads(transcriptEvents, checkState) {
 }
 
 export function buildCustomizationCheckReason(skillFolders) {
-  const skillNames = skillFolders.map((skillFolder) => `/ai1:${skillFolder}`).join(', ');
+  const skillNames = skillFolders.map((skillFolder) => `/${skillCommandName(skillFolder)}`).join(', ');
   return [
     `Customization: ${skillNames} ran in this session. Judge silently whether it could have gone better here because of something the skill did not know about this project or this person:`,
     '- a step redone or worked around; something you had to ask that will be the same next time; the person corrected the result; a rule of its customization made it worse.',

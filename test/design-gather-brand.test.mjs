@@ -1,4 +1,4 @@
-// /ai1:design-gather-brand is instructions for the agent: these tests pin the parts of its text that
+// /ai1-design:design-gather-brand is instructions for the agent: these tests pin the parts of its text that
 // carry each approved behaviour, as the other skill tests of ai1 do.
 
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { runSkillContextCommand } from '../src/cli/skill-context-command.mjs';
 import { createTemporaryProject } from './helpers.mjs';
 
-const SKILL_TEXT = readFileSync(fileURLToPath(new URL('../skills/design-gather-brand/SKILL.md', import.meta.url)), 'utf8');
+const SKILL_TEXT = readFileSync(fileURLToPath(new URL('../plugins/ai1-design/skills/design-gather-brand/SKILL.md', import.meta.url)), 'utf8');
 
 test('the brand is looked for in order - this repo, other projects, customization sources, website, the person - and recorded with its sources [design-client-brand:S4]', () => {
   assert.match(SKILL_TEXT, /1\. \*\*This repo\*\*[\s\S]*2\. \*\*The person's other projects with this client\*\*[\s\S]*brand find "<client>"[\s\S]*3\. \*\*The sources in the customization below\*\*[\s\S]*4\. \*\*The client's website\*\*[\s\S]*5\. \*\*The person\*\*, for what is still missing/);

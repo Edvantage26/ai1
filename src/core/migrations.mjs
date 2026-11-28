@@ -251,7 +251,32 @@ const overlayToCustomization = {
   },
 };
 
-export const MIGRATIONS = [lanesToSizing, walkthroughToStoryboard, skillVisibility, allFeaturesOn, overlayToCustomization];
+const DESIGN_CHILD_SKILL_PATTERN = /\bai1:(design-gather-brand|design-review-usability|storyboard-record-flow)\b/g;
+const renameDesignChildSkills = (fileText) => fileText.replace(DESIGN_CHILD_SKILL_PATTERN, 'ai1-design:$1');
+
+// v0.70.0: the design and storyboard skills ship in the child plugin ai1-design, so they are called
+// `/ai1-design:<skill>`: ai1's texts, the repo's Claude Code settings (permission entries, skill
+// overrides) and the person's customizations follow; the person's own root docs are listed. The
+// plugin itself is offered at session start in repos with a frontend (child-plugin-offer).
+const designChildPlugin = {
+  number: 6,
+  id: 'design-child-plugin',
+  summary: 'ai1 v0.70.0 moved the design and storyboard skills to the ai1-design plugin (/ai1-design:<skill>)',
+  migrateRepo(repoRoot, migrationReport) {
+    const displayPath = repoDisplayPath(repoRoot);
+    rewriteAi1Texts(repoRoot, renameDesignChildSkills, migrationReport);
+    for (const settingsName of ['settings.json', 'settings.local.json']) {
+      const settingsPath = join(repoRoot, '.claude', settingsName);
+      if (existsSync(settingsPath)) rewriteTextFile(settingsPath, renameDesignChildSkills, migrationReport, displayPath);
+    }
+    listRootDocsNaming(repoRoot, new RegExp(DESIGN_CHILD_SKILL_PATTERN.source), 'names a design or storyboard skill as /ai1:<skill>, now /ai1-design:<skill>', migrationReport);
+  },
+  migrateUser(userDirectory, migrationReport) {
+    for (const customizationPath of listMarkdownFiles(join(userDirectory, 'skills'))) rewriteTextFile(customizationPath, renameDesignChildSkills, migrationReport, userDisplayPath);
+  },
+};
+
+export const MIGRATIONS = [lanesToSizing, walkthroughToStoryboard, skillVisibility, allFeaturesOn, overlayToCustomization, designChildPlugin];
 export const LATEST_MIGRATION_NUMBER = MIGRATIONS.at(-1).number;
 
 function readLedgerNumber(ledgerPath) {

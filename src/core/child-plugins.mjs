@@ -17,6 +17,13 @@ export const CHILD_PLUGINS = {
   [DESIGN_CHILD_PLUGIN]: { features: ['design', 'storyboard'] },
 };
 
+export const PARENT_PLUGIN = 'ai1';
+
+// The plugin that ships a feature's skills: its child plugin, else the parent.
+export function pluginOfFeature(featureId) {
+  return Object.keys(CHILD_PLUGINS).find((childName) => CHILD_PLUGINS[childName].features.includes(featureId)) || PARENT_PLUGIN;
+}
+
 // Claude Code's config folder: CLAUDE_CONFIG_DIR, else ~/.claude.
 export function claudeConfigDirectory(environment = process.env, homeDirectory = homedir()) {
   return environment.CLAUDE_CONFIG_DIR || join(homeDirectory || homedir(), '.claude');

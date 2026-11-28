@@ -2,12 +2,12 @@
 // read the product and design-system context first, avoid the generic AI look, keep a quality floor,
 // and expect design-detect to report on every UI file it edits. The design context lives in the
 // knowledge bundle as concepts of type `Product` (with the user profiles under `## Users`, which
-// /ai1:design-review-usability reads) and `DesignSystem`; Impeccable's PRODUCT.md and DESIGN.md at the
+// /ai1-design:design-review-usability reads) and `DesignSystem`; Impeccable's PRODUCT.md and DESIGN.md at the
 // repo root are read too, so both tools can share the same context. When the Impeccable, Hallmark or
 // frontend-design skill is installed, the brief points to it instead of repeating it, and asks that
 // the tokens frontend-design decides land in the design-system context. A client's brand (`## Brand` of
 // the `DesignSystem` concept or DESIGN.md) is used when recorded, else gathered with
-// /ai1:design-gather-brand before designing.
+// /ai1-design:design-gather-brand before designing.
 // The text only changes when those files or that install change, so it keeps the prompt cache.
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -75,7 +75,7 @@ export function buildDesignRecipe({ contextFiles, brandFile, canRecordInBundle, 
   // What depends on this repo first, the fixed rules last: an over-limit session start is cut at the end.
   const brandRule = brandFile
     ? `- Brand: recorded in \`${brandFile}\` (\`## Brand\`): design with its colours, logo and typefaces; never swap the logo or invent brand colours.`
-    : '- Client brand: gather it first (colours, logo, images: /ai1:design-gather-brand); design within it.';
+    : '- Client brand: gather it first (colours, logo, images: /ai1-design:design-gather-brand); design within it.';
   const recipeLines = [
     'Design: UI in this repo comes from its own context, not from defaults.',
     contextRule,
@@ -93,7 +93,7 @@ export function buildDesignRecipe({ contextFiles, brandFile, canRecordInBundle, 
   // The full lists of design-detect's checks arrive with its findings, on the edit that breaks one.
   recipeLines.push(
     '- Avoid the generic AI look (fonts, purple gradients, glows, accent borders, icon tiles, kickers, buzzwords) and keep the quality floor (contrast 4.5:1, text 11px or more, heading order, real images, spacing with rhythm). The design-detect hook checks every UI file you edit: fix each finding or say why it is deliberate.',
-    '- Is a flow intuitive for its users (`## Users`)? /ai1:design-review-usability, offered after a storyboard.',
+    '- Is a flow intuitive for its users (`## Users`)? /ai1-design:design-review-usability, offered after a storyboard.',
   );
   return recipeLines.join('\n');
 }

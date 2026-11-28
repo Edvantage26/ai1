@@ -1,6 +1,6 @@
 // storyboard-reminder (Stop, feature `storyboard`): when this session changed UI files (the same
 // classification as design-detect) and no storyboard in .ai1/storyboards/ was built after the newest
-// of them, reminds the agent once to record the user flow (/ai1:storyboard-record-flow) or say why
+// of them, reminds the agent once to record the user flow (/ai1-design:storyboard-record-flow) or say why
 // not. Never more than twice per session, and the same set of files only once.
 //
 // Options (modules.storyboard-reminder): ignore: globs of UI files that never need a storyboard.
@@ -33,7 +33,7 @@ export function buildStoryboardReminder(changedUiFiles) {
   const listedFiles = changedUiFiles.slice(0, MAX_LISTED_FILES).map((uiFile) => `\`${uiFile}\``).join(', ')
     + (changedUiFiles.length > MAX_LISTED_FILES ? ` and ${changedUiFiles.length - MAX_LISTED_FILES} more` : '');
   return `Storyboard: this session changed UI files (${listedFiles}) and no storyboard was built after them. `
-    + 'Record the user flow for the person with /ai1:storyboard-record-flow (steps, screenshots, before/after, local URL), '
+    + 'Record the user flow for the person with /ai1-design:storyboard-record-flow (steps, screenshots, before/after, local URL), '
     + 'or say in one line why not (no visible change, the app cannot run here) and finish.';
 }
 

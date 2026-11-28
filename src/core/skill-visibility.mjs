@@ -6,12 +6,14 @@
 
 import { SKILL_CUSTOMIZATION_INDEX, featureOfSkill } from './skill-customization-index.mjs';
 import { findFeature, isFeatureEnabled } from './features.mjs';
+import { pluginOfFeature } from './child-plugins.mjs';
 
 export const HIDDEN_SKILL_VALUE = 'user-invocable-only';
 const HIDING_VALUES = new Set([HIDDEN_SKILL_VALUE, 'off']);
 
+// `<plugin>:<skill>`: a child plugin's skills carry its name (`ai1-design:storyboard-record-flow`).
 function skillOverrideKey(skillFolder) {
-  return `ai1:${skillFolder}`;
+  return `${pluginOfFeature(featureOfSkill(skillFolder))}:${skillFolder}`;
 }
 
 // The ai1 skills (folders) whose feature can be switched off, with that feature's state in config.

@@ -31,7 +31,7 @@ when that feature is on, unless the repo switches the single module off with `mo
 | `maintenance` | on | `maintenance-reminder` (SessionStart); gates `okf-claude-md` and `okf-index`'s bundle health to maintainers; its periodic tasks are told by `maintenance-reminder` | `ai1 maintain`, see [maintenance feature](/features/maintenance.md) |
 | `messages` | on | none | `/ai1:messages-draft-message`, `ai1 contacts`, see [messages feature](/features/messages.md) |
 | `design` | on | `design-brief` (SessionStart), `design-detect` (PostToolUse Edit/Write/MultiEdit) | see [design feature](/features/design.md) |
-| `storyboard` | on | `storyboard-reminder` (Stop) | `/ai1:storyboard-record-flow`, `ai1 storyboard`, see [storyboard feature](/features/storyboard.md) |
+| `storyboard` | on | `storyboard-reminder` (Stop) | `/ai1-design:storyboard-record-flow`, `ai1 storyboard`, see [storyboard feature](/features/storyboard.md) |
 | `core` | always on | `brief` (SessionStart), `issue-offer` (UserPromptSubmit), `issue-guard` (PreToolUse Bash), `local-sync-start` (SessionStart) and `local-sync-stop` (Stop), see [person within a project](person-project-scope.md#automatic-sync) | `/ai1:core-report-issue`, see [issue report](/features/issue-report.md) |
 
 Retiring a feature or a module never breaks a repo that still names it: its id goes to a retired set in

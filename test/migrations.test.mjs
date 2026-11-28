@@ -128,7 +128,7 @@ test('a session start moves walkthrough to storyboard: config, folder and conten
   assert.deepEqual(readConfig(projectRoot).modules, { 'storyboard-reminder': { ignore: ['emails/**'] } });
   assert.equal(readFileSync(join(projectRoot, '.ai1', 'storyboards', 'booking', 'steps.json'), 'utf8'), '{"steps":[]}\n');
   assert.ok(!existsSync(join(projectRoot, '.ai1', 'walkthroughs')));
-  assert.equal(readFileSync(join(projectRoot, '.ai1', 'okf', 'features', 'ui.md'), 'utf8'), 'Record with /ai1:storyboard-record-flow and `ai1 storyboard build`; files in .ai1/storyboards/.\n');
+  assert.equal(readFileSync(join(projectRoot, '.ai1', 'okf', 'features', 'ui.md'), 'utf8'), 'Record with /ai1-design:storyboard-record-flow and `ai1 storyboard build`; files in .ai1/storyboards/.\n');
   assert.match(contextText, /ai1 v0\.33\.0 renamed the walkthrough feature to storyboard and migrated this repo: changed \.ai1\/config\.json, \.ai1\/walkthroughs -> \.ai1\/storyboards/);
   assert.doesNotMatch(contextText, /old name of the storyboard feature/);
 });
@@ -207,4 +207,20 @@ test('a session start renames overlay.md to customization.md in the repo and for
   assert.equal(readFileSync(join(homeDirectory, '.config', 'ai1', 'skills', 'storyboard', 'customization.md'), 'utf8'), 'Mine.\n');
   assert.match(contextText, /ai1 v0\.38\.0 renamed the skill customization files from overlay\.md to customization\.md and migrated this repo: changed \.ai1\/skills\/session\/overlay\.md -> \.ai1\/skills\/session\/customization\.md; left alone \.ai1\/skills\/okf\/overlay\.md/);
   assert.match(contextText, /migrated your ai1 config folder: changed .*storyboard\/overlay\.md -> .*storyboard\/customization\.md/);
+});
+
+test('a session start renames the design and storyboard skills to /ai1-design:<skill> in ai1 texts, Claude Code settings and customizations; root docs are listed [child-plugin-design:S5]', () => {
+  const homeDirectory = createUserHome();
+  const projectRoot = createTemporaryProject({ version: 2, features: {} });
+  writeFile(join(projectRoot, '.ai1', 'okf', 'design', 'flow.md'), 'Record it with /ai1:storyboard-record-flow, then /ai1:design-review-usability.\n');
+  writeFile(join(projectRoot, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['Skill(ai1:design-gather-brand)', 'Skill(ai1:okf-validate-bundle)'] } }));
+  writeFile(join(projectRoot, 'CLAUDE.md'), 'Use /ai1:storyboard-record-flow after UI work.\n');
+  writeFile(join(homeDirectory, '.config', 'ai1', 'skills', 'storyboard', 'customization.md'), '- After /ai1:storyboard-record-flow, publish.\n');
+  const contextText = startSessionThroughEntrypoint(projectRoot, homeDirectory);
+  assert.equal(readFileSync(join(projectRoot, '.ai1', 'okf', 'design', 'flow.md'), 'utf8'), 'Record it with /ai1-design:storyboard-record-flow, then /ai1-design:design-review-usability.\n');
+  assert.deepEqual(JSON.parse(readFileSync(join(projectRoot, '.claude', 'settings.json'), 'utf8')).permissions.allow, ['Skill(ai1-design:design-gather-brand)', 'Skill(ai1:okf-validate-bundle)']);
+  assert.equal(readFileSync(join(projectRoot, 'CLAUDE.md'), 'utf8'), 'Use /ai1:storyboard-record-flow after UI work.\n', 'the person\'s own docs are not edited');
+  assert.equal(readFileSync(join(homeDirectory, '.config', 'ai1', 'skills', 'storyboard', 'customization.md'), 'utf8'), '- After /ai1-design:storyboard-record-flow, publish.\n');
+  assert.match(contextText, /ai1 v0\.70\.0 moved the design and storyboard skills to the ai1-design plugin/);
+  assert.match(contextText, /CLAUDE\.md \(names a design or storyboard skill as \/ai1:<skill>, now \/ai1-design:<skill>\)/);
 });

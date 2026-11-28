@@ -118,7 +118,7 @@ export function addCapture(storyboardPath, slug, { caption, imageFile, variant =
   return { storyboard, step: storyboardStep, imagePath: imageRelativePath, warnings: longTextWarnings({ '--detail': detail, '--section': section }) };
 }
 
-// Findings about a step (from /ai1:design-review-usability): `notes` on the step, each
+// Findings about a step (from /ai1-design:design-review-usability): `notes` on the step, each
 // { id, severity, text, profile?, fix?, viewport? }. Additive, so STORYBOARD_VERSION stays 1.
 export const NOTE_SEVERITIES = ['P0', 'P1', 'P2', 'P3'];
 
