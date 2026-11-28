@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T21:15:33Z'
+  at: '2026-11-28T21:26:30Z'
 ---
 
 # Layout
@@ -87,6 +87,15 @@ switch, no second one in `.ai1/config.json`), common startup and guards that mus
 tried. To check first in a scratch: user `false` + project `true`, the dependency installing from our
 marketplace, the symlinked runtime in the cache, two plugins' Stop hooks both blocking, and whether
 `paths` alone is enough for the design skills. Nothing decided.
+Children discussed: `ai1-design` (design and storyboard skills and hooks; enabled per repo, offered
+when a frontend is detected) and `ai1-multirepo` (delegate skill, `delegate-report`,
+`foreign-repo-context`/`-upkeep`, later cross-repo planning; enabled at user level, since working
+across repos is the person's way of working, offered on `related` entries or the first read of a file
+of another repository). `foreign-repo` stays in the parent: the target repository decides it and
+expects it whatever the launch repo has installed. Rule raised for any child: it protects nothing
+another repo relies on, the repo or session gives a signal to offer it, and it has enough weight.
+`paths` compared: cheaper, but only for file-bound skills and hidden exactly when a design skill is
+needed before any UI file exists; kept as a detail (storyboard) inside a child at most.
 
 `skillOverrides` (read in the Claude Code 2.1.319 source on 2026-11-13; for plugin skills it has no
 effect, see above): a settings field, values `on`, `name-only` (listed without description),
