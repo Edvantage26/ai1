@@ -101,3 +101,12 @@ test('install path: the project entry of this checkout wins over the user one; a
   assert.equal(findPluginInstallPath('odd', mainCheckout), null);
   assert.equal(findPluginInstallPath([{ scope: 'user' }], mainCheckout), null);
 });
+
+test('ai1 and its child plugins are never listed as other plugins bringing customizations', () => {
+  const projectRoot = createTemporaryProject();
+  const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
+  const installedEntry = [{ scope: 'user', installPath: '/cache/x/1.0.0', lastUpdated: '2026-11-22T10:00:00.000Z' }];
+  writeJson(join(homeDirectory, '.claude', 'plugins', 'installed_plugins.json'), { version: 2, plugins: { 'ai1@ai1': installedEntry, 'ai1-design@ai1': installedEntry, 'team-stack@team-stack': installedEntry } });
+  writeJson(join(homeDirectory, '.claude', 'settings.json'), { enabledPlugins: { 'ai1@ai1': true, 'ai1-design@ai1': true, 'team-stack@team-stack': true } });
+  assert.deepEqual(listEnabledPluginInstalls(projectRoot, { homeDirectory }).plugins.map((pluginInstall) => pluginInstall.pluginId), ['team-stack@team-stack']);
+});
