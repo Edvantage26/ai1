@@ -63,11 +63,21 @@ export function readEffectiveChildPluginValue(childName, checkoutRoot, { environ
   return childValueIn(readJsonFileIfValid(join(claudeConfigDirectory(environment, homeDirectory), 'settings.json'))?.enabledPlugins, childName);
 }
 
+function readInstalledPluginEntries({ environment = process.env, homeDirectory } = {}) {
+  const installedPlugins = readJsonFileIfValid(join(claudeConfigDirectory(environment, homeDirectory), 'plugins', 'installed_plugins.json'));
+  return installedPlugins && typeof installedPlugins.plugins === 'object' ? installedPlugins.plugins : null;
+}
+
+// Whether Claude Code lists the child as installed anywhere (any scope, any project).
+export function isChildPluginListed(childName, pathOptions = {}) {
+  const entriesById = readInstalledPluginEntries(pathOptions);
+  return Boolean(entriesById) && Object.keys(entriesById).some((pluginId) => isChildPluginId(pluginId, childName));
+}
+
 // Whether Claude Code has the child installed for this checkout: a user entry, or a project entry for
 // its main checkout.
-export function isChildPluginInstalled(childName, checkoutRoot, { environment = process.env, homeDirectory } = {}) {
-  const installedPlugins = readJsonFileIfValid(join(claudeConfigDirectory(environment, homeDirectory), 'plugins', 'installed_plugins.json'));
-  const entriesById = installedPlugins && typeof installedPlugins.plugins === 'object' ? installedPlugins.plugins : null;
+export function isChildPluginInstalled(childName, checkoutRoot, pathOptions = {}) {
+  const entriesById = readInstalledPluginEntries(pathOptions);
   if (!entriesById) return false;
   const mainCheckout = findMainCheckout(checkoutRoot).replace(/[\\/]+$/, '').toLowerCase();
   return Object.entries(entriesById).some(([pluginId, pluginEntries]) => isChildPluginId(pluginId, childName) && Array.isArray(pluginEntries)

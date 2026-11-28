@@ -10,7 +10,8 @@
 // Fails open: a missing variable or an unwritable file only skips this.
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { CHILD_PLUGINS, PARENT_PLUGIN, isChildPluginListed } from './child-plugins.mjs';
 
 export const LAUNCHER_RELATIVE_PATH = join('bin', 'ai1');
 const VERSION_FOLDER_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -54,27 +55,56 @@ export function buildSessionEnvironmentLines(pluginRoot, pluginData) {
   ];
 }
 
-// Returns what it did, for tests; never throws.
-export function installStableLauncher(environment = process.env) {
+// Writes the launcher at launcherPath when its text changed: 'written' or 'unchanged'; throws on failure.
+function writeLauncherFile(launcherPath, launcherScript) {
+  const currentScript = existsSync(launcherPath) ? readFileSync(launcherPath, 'utf8') : null;
+  if (currentScript === launcherScript) return 'unchanged';
+  mkdirSync(dirname(launcherPath), { recursive: true });
+  // Write then rename, so a session running the launcher meanwhile never reads half a file.
+  const temporaryPath = `${launcherPath}.${process.pid}.tmp`;
+  writeFileSync(temporaryPath, launcherScript, { mode: 0o755 });
+  chmodSync(temporaryPath, 0o755);
+  renameSync(temporaryPath, launcherPath);
+  return 'written';
+}
+
+// A child plugin's data folder next to the parent's: Claude Code names them `<plugin>-<marketplace>`
+// (`ai1-ai1` -> `ai1-design-ai1`, `ai1-inline` -> `ai1-design-inline`). null when the parent's folder
+// does not follow that pattern.
+export function childPluginDataDirectory(pluginData, childName) {
+  const parentFolderName = basename(pluginData);
+  if (!parentFolderName.startsWith(`${PARENT_PLUGIN}-`)) return null;
+  return join(dirname(pluginData), `${childName}-${parentFolderName.slice(PARENT_PLUGIN.length + 1)}`);
+}
+
+// The launcher in a child's data folder: its skills inject `"${CLAUDE_PLUGIN_DATA}/bin/ai1" skill-context`,
+// and in a child that variable is the child's folder. It runs the parent's CLI with the parent's data
+// (AI1_PLUGIN_DATA), so state lands where the hooks read it. Returns 'written', 'unchanged' or 'skipped'.
+export function installChildLauncher(pluginRoot, pluginData, childName) {
+  const childData = childPluginDataDirectory(pluginData, childName);
+  if (!childData) return 'skipped';
+  return writeLauncherFile(join(childData, LAUNCHER_RELATIVE_PATH), buildLauncherScript(pluginRoot, pluginData));
+}
+
+// Returns what it did, for tests; never throws. `childLaunchers`: by child plugin, for the children
+// Claude Code lists as installed.
+export function installStableLauncher(environment = process.env, { homeDirectory } = {}) {
   const pluginRoot = environment.CLAUDE_PLUGIN_ROOT;
   const pluginData = environment.CLAUDE_PLUGIN_DATA;
-  if (!pluginRoot || !pluginData) return { launcher: 'skipped', sessionEnvironment: 'skipped' };
-  const installReport = { launcher: 'unchanged', sessionEnvironment: 'skipped' };
+  if (!pluginRoot || !pluginData) return { launcher: 'skipped', sessionEnvironment: 'skipped', childLaunchers: {} };
+  const installReport = { launcher: 'unchanged', sessionEnvironment: 'skipped', childLaunchers: {} };
   try {
-    const launcherPath = join(pluginData, LAUNCHER_RELATIVE_PATH);
-    const launcherScript = buildLauncherScript(pluginRoot, pluginData);
-    const currentScript = existsSync(launcherPath) ? readFileSync(launcherPath, 'utf8') : null;
-    if (currentScript !== launcherScript) {
-      mkdirSync(join(pluginData, 'bin'), { recursive: true });
-      // Write then rename, so a session running the launcher meanwhile never reads half a file.
-      const temporaryPath = `${launcherPath}.${process.pid}.tmp`;
-      writeFileSync(temporaryPath, launcherScript, { mode: 0o755 });
-      chmodSync(temporaryPath, 0o755);
-      renameSync(temporaryPath, launcherPath);
-      installReport.launcher = 'written';
-    }
+    installReport.launcher = writeLauncherFile(join(pluginData, LAUNCHER_RELATIVE_PATH), buildLauncherScript(pluginRoot, pluginData));
   } catch {
     installReport.launcher = 'failed';
+  }
+  for (const childName of Object.keys(CHILD_PLUGINS)) {
+    if (!isChildPluginListed(childName, { environment, homeDirectory })) continue;
+    try {
+      installReport.childLaunchers[childName] = installChildLauncher(pluginRoot, pluginData, childName);
+    } catch {
+      installReport.childLaunchers[childName] = 'failed';
+    }
   }
   const sessionEnvironmentFile = environment.CLAUDE_ENV_FILE;
   if (sessionEnvironmentFile) {
