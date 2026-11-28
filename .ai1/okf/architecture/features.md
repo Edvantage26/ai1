@@ -5,7 +5,7 @@ description: What a repo chooses in .ai1/config.json; each hook module belongs t
 tags: [features, config]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-20T23:17:13Z'
+  at: '2026-11-28T20:34:44Z'
 sources:
   - id: features-source
     resource: src/core/features.mjs
@@ -35,6 +35,14 @@ when that feature is on, unless the repo switches the single module off with `mo
 | `design` | on | `design-brief` (SessionStart), `design-detect` (PostToolUse Edit/Write/MultiEdit) | see [design feature](/features/design.md) |
 | `storyboard` | on | `storyboard-reminder` (Stop) | `/ai1:storyboard-record-flow`, `ai1 storyboard`, see [storyboard feature](/features/storyboard.md) |
 | `core` | always on | `brief` (SessionStart), `issue-offer` (UserPromptSubmit), `issue-guard` (PreToolUse Bash), `local-sync-start` (SessionStart) and `local-sync-stop` (Stop), see [person within a project](person-project-scope.md#automatic-sync) | `/ai1:core-report-issue`, see [issue report](/features/issue-report.md) |
+
+Retiring a feature or a module never breaks a repo that still names it: its id goes to a retired set in
+`src/core/config.mjs` (`RETIRED_MODULE_IDS`; renames to `RENAMED_*_IDS`), so the setting is ignored
+without an "unknown" warning, and it stays in `schema/ai1.schema.json` as `deprecated: true` ("ignored
+since vX"), so editors do not flag the config (`test/config.test.mjs` checks it). `isFeatureEnabled`
+already returns false for an id it does not know. A feature's usage can be measured before retiring it
+by counting its Skill calls (`"skill":"ai1:<name>"`) and its CLI commands in the session transcripts and
+its data files in the repos (see the usage notes of [watches](/features/watches.md)).
 
 Feature choice is per repo because plugin options (`userConfig`) are stored per user only in
 Claude Code; the repo file travels with the code. [/ai1:core-setup-repo](/features/init.md) writes it.
