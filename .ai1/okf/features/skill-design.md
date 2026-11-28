@@ -16,10 +16,10 @@ sources:
     title: where each plugin skill and hook comes from, and what each hook does
   - id: readme-tables
     resource: scripts/readme-tables.mjs
-    title: generates the Skills table of the README and the Hooks table of docs/reference.md
+    title: generates the Skills tables of the README (grouped) and the Hooks table of docs/reference.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-21T18:07:33Z'
+  at: '2026-11-28T20:19:05Z'
 ---
 
 Built 2026-11-18 at the person's request: a skill for developing ai1, not for the people who use
@@ -72,8 +72,9 @@ badges, install, try it, why, one line per feature, skills, config, FAQ; every d
 (`SKILL_ORIGIN_INDEX`) and one per module of `src/core/module-index.mjs` (`HOOK_README_INDEX`, with
 the hook's description): `importedFrom` (code or text copied, also in `THIRD-PARTY.md` with its
 license) and `basedOn` (projects whose ideas or method it takes, no code copied); both empty means
-written in ai1. `npm run readme-tables` (`scripts/readme-tables.mjs`) writes the Skills table between
-the `skills:` markers of `README.md` and the Hooks table between the `hooks:` markers of
+written in ai1. `npm run readme-tables` (`scripts/readme-tables.mjs`) writes the Skills tables between
+the `skills:` markers of `README.md`, one per group of `SKILL_GROUP_INDEX` (a group lists the
+features whose skills it holds, so a skill lands in its feature's group and a new feature needs one), and the Hooks table between the `hooks:` markers of
 `docs/reference.md`: a skill's description is the first sentence of its
 `description` without its feature prefix; a hook's id, feature and event come from the module index.
 `test/readme-tables.test.mjs` fails when a skill or module has no entry or a table is out of date, so a

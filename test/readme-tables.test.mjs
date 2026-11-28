@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KNOWN_MODULE_IDS } from '../src/core/module-index.mjs';
-import { HOOK_README_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
-import { listSkillFolders, renderOrigin, renderReadmeTables, replaceReadmeTable, summarizeSkillDescription, tableMarkers } from '../scripts/readme-tables.mjs';
+import { HOOK_README_INDEX, SKILL_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
+import { groupSkillFolders, listSkillFolders, renderOrigin, renderReadmeTables, replaceReadmeTable, summarizeSkillDescription, tableMarkers } from '../scripts/readme-tables.mjs';
 
 // Not import.meta.dirname: it needs Node 20.11, and CI runs Node 18 too.
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -21,6 +21,16 @@ test('every skill folder has an origin entry, and every entry a skill folder', (
   assert.deepEqual(skillFolders.filter((skillFolder) => !SKILL_ORIGIN_INDEX[skillFolder]), [], 'add the skill to src/core/readme-index.mjs');
   assert.deepEqual(Object.keys(SKILL_ORIGIN_INDEX).filter((skillFolder) => !skillFolders.includes(skillFolder)), []);
   for (const [skillFolder, skillOrigin] of Object.entries(SKILL_ORIGIN_INDEX)) assertSourcesHaveNameAndUrl(skillFolder, skillOrigin);
+});
+
+test('every skill is in exactly one README group, groups in order and a feature with no group fails', () => {
+  const skillFolders = listSkillFolders(REPO_ROOT);
+  const groupedFolders = groupSkillFolders(skillFolders).flatMap(({ skillFolders: groupFolders }) => groupFolders);
+  assert.deepEqual([...groupedFolders].sort(), skillFolders);
+  const allGroupFeatures = SKILL_GROUP_INDEX.flatMap(({ features }) => features);
+  assert.equal(new Set(allGroupFeatures).size, allGroupFeatures.length, 'a feature in two groups');
+  assert.deepEqual(groupSkillFolders(['okf-a', 'core-b']).map(({ title }) => title), [SKILL_GROUP_INDEX[0].title, SKILL_GROUP_INDEX[1].title]);
+  assert.throws(() => groupSkillFolders(['nofeature-thing']), /no group in SKILL_GROUP_INDEX/);
 });
 
 test('every hook module has a README entry with a description, and every entry a module', () => {
