@@ -5,7 +5,7 @@ description: A worktree per change (any edit to the repo files, created before t
 tags: [worktrees, git, skills, cli, hooks]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T21:19:01Z'
+  at: '2026-11-28T21:22:45Z'
 sources:
   - id: worktree-create
     resource: src/worktrees/worktree-create.mjs
@@ -168,7 +168,8 @@ Inside a worktree Claude Code keeps `CLAUDE_PROJECT_DIR` at the launch checkout 
 worktree in `cwd`. Hooks now resolve a **tree root** (the worktree: files, its branch's .ai1/config.json,
 verify, okf, design, guards) and a **shared root** (the main checkout: `.ai1/work/` plans and approvals,
 `ai1 step-done` progress). A session isolated in the worktree (EnterWorktree) keeps its plans in the
-worktree's `.ai1/work/` until `finish` or `drop` moves them to the main checkout
+worktree's `.ai1/work/` (`create` moves in the main checkout's unfinished plans meant for it: same slug or
+a `Worktree: <name>` line in the plan) until `finish` or `drop` moves them to the main checkout
 ([sizing](sizing.md)). A worktree without .ai1/config.json uses the main checkout's. See
 [hook runtime](/architecture/hook-runtime.md).
 
@@ -195,11 +196,6 @@ without running it. Working with absolute paths without EnterWorktree avoids the
   this commit", needed to require a build before integrating). Found on 2026-11-09 checking the
   private reference skill against the engine; everything else it does maps to the recipe, `commands`
   and project scripts.
-- A deep plan written in the main checkout before `ai1 worktree create` is not brought into the
-  worktree, where `ai1 step-done` and `plan-done` look for it. Copying `.ai1/work/<slug>/` by hand
-  leaves out `.ai1/work/.gitignore`, so `git add -A` commits the plan; `finish` then moves it back as
-  `<slug>-<slug>` next to the old copy. Seen 2026-11-28 (retire-watches-routines). Until create brings
-  it: write the plan inside the worktree, or copy the whole `.ai1/work/` folder with its `.gitignore`.
 - Windows: `share` links are junctions (`worktree-disk.mjs`); no ACLs, and the suite does not run on Windows.
 
 # Verified

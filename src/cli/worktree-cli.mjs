@@ -22,6 +22,7 @@ function describeCreated(created) {
     `worktree ${created.name} ready at ${created.path}`,
     `branch ${created.branch} from ${created.base} | mode ${created.mode} (${created.mode_reason}) | ${formatBytes(created.size_bytes)}${created.port ? ` | port ${created.port}` : ''}`,
     `trimmed: ${trimmedText}`,
+    ...(created.plans_moved?.length ? [`plans moved into the worktree: ${created.plans_moved.map((planSlug) => `.ai1/work/${planSlug}`).join(', ')} (back to the main checkout on finish or drop)`] : []),
     ...(created.setup_commands.length ? [`next: ai1 worktree run ${created.name} setup  (${created.setup_commands.join(' && ')})`] : []),
     `enter it: EnterWorktree with path ${created.path} (or work with absolute paths under it)`,
     ...created.warnings.map((warningText) => `warning: ${warningText}`),

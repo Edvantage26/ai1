@@ -13,8 +13,9 @@ person approves the design. Designing, reading and asking are always free.
 
 Pick a short slug for the task and create `.ai1/work/<slug>/plan.md` right away (`.ai1/work/` is
 ignored by git) in the main checkout or, when this session is isolated in a worktree, in that
-worktree: the design gate, the approval and `ai1 step-done` read it there, and `ai1 worktree finish`
-or `drop` moves it to the main checkout. With this frontmatter:
+worktree: the design gate, the approval and `ai1 step-done` read it there. `ai1 worktree create` moves an
+unfinished plan of the main checkout into the new worktree when its slug is the worktree's name or the plan
+names it in a `Worktree: <name>` line; `ai1 worktree finish` or `drop` moves it back to the main checkout. With this frontmatter:
 
 ```markdown
 ---

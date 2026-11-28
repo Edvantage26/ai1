@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { runHookEvent } from '../src/core/dispatcher.mjs';
 import { listShellWriteTargets } from '../src/core/shell-writes.mjs';
 import { isApprovalMessage } from '../src/sizing/sizing-approval.mjs';
-import { listPlanSlugsWrittenBy, movePlansToMainCheckout } from '../src/sizing/sizing-work.mjs';
+import { listPlanSlugsWrittenBy, movePlansIntoWorktree, movePlansToMainCheckout } from '../src/sizing/sizing-work.mjs';
 import { findPlanRootFor } from '../src/cli/verify-run.mjs';
 import { createTemporaryProject } from './helpers.mjs';
 
@@ -441,6 +441,27 @@ test('plans of a worktree: ai1 step-done finds them there, and finish or drop mo
   assert.match(readFileSync(join(mainRoot, '.ai1', 'work', 'feature-feature', 'plan.md'), 'utf8'), /status: approved/);
   assert.equal(existsSync(join(worktreeRoot, '.ai1', 'work', 'feature')), false);
   assert.deepEqual(movePlansToMainCheckout(worktreeRoot, mainRoot, 'feature'), [], 'nothing left to move');
+});
+
+test('a plan written in the main checkout before the worktree moves into it on create: same slug or named in the plan, unfinished only, ignored by git there', () => {
+  const mainRoot = createSizingRepo();
+  const worktreeRoot = join(mainRoot, '.claude', 'worktrees', 'feature');
+  runGit(mainRoot, ['worktree', 'add', '-q', '-b', 'feature', worktreeRoot]);
+  writePlan(mainRoot, 'feature', 'approved');
+  writePlan(mainRoot, 'retire-x', 'ready');
+  writeFileSync(join(mainRoot, '.ai1', 'work', 'retire-x', 'plan.md'), '---\nstatus: ready\n---\n\n# Steps\nWorktree: `feature`.\n');
+  writePlan(mainRoot, 'other', 'approved');
+  writeFileSync(join(mainRoot, '.ai1', 'work', 'other', 'plan.md'), '---\nstatus: approved\n---\n\nWorktree: `feature-two`.\n');
+  writePlan(mainRoot, 'old', 'done');
+  writeFileSync(join(mainRoot, '.ai1', 'work', 'old', 'plan.md'), '---\nstatus: done\n---\n\nWorktree: `feature`.\n');
+  assert.deepEqual(movePlansIntoWorktree(mainRoot, worktreeRoot, 'feature').sort(), ['feature', 'retire-x']);
+  assert.match(readFileSync(join(worktreeRoot, '.ai1', 'work', 'feature', 'plan.md'), 'utf8'), /status: approved/);
+  assert.equal(existsSync(join(mainRoot, '.ai1', 'work', 'feature')), false, 'moved, not copied: finish brings it back without a duplicate');
+  assert.ok(existsSync(join(mainRoot, '.ai1', 'work', 'other')), 'a plan naming another worktree stays');
+  assert.ok(existsSync(join(mainRoot, '.ai1', 'work', 'old')), 'a finished plan stays');
+  assert.equal(readFileSync(join(worktreeRoot, '.ai1', 'work', '.gitignore'), 'utf8'), '*\n');
+  assert.equal(execFileSync('git', ['-C', worktreeRoot, 'status', '--porcelain', '--', '.ai1/work'], { encoding: 'utf8' }), '', 'git add -A would not commit it');
+  assert.deepEqual(movePlansToMainCheckout(worktreeRoot, mainRoot, 'feature').sort(), ['feature', 'retire-x'], 'finish moves them back under their own slug');
 });
 
 function writeScenarioPlan(projectRoot, slug, status) {

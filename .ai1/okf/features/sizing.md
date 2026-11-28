@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T18:34:20Z'
+  at: '2026-11-28T21:22:45Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -168,7 +168,9 @@ worktree flow enters one) cannot write outside it, file tools and symlinks inclu
 gives the gate, the escalation check, the approval, the brief and `ai1 step-done`/`plan-done` the
 worktree first and the main checkout after; the gate makes the worktree's `.ai1/work/` ignore itself
 before the first plan is written; `ai1 worktree finish` and `drop` move its plan folders to the main
-checkout (`movePlansToMainCheckout`, a taken slug gets `-<worktree name>`). Before (2026-11-09 to
+checkout (`movePlansToMainCheckout`, a taken slug gets `-<worktree name>`), and since 2026-11-28 `ai1 worktree create`
+moves the main checkout's unfinished plans meant for it (same slug, or a `Worktree: <name>` line in the plan) into
+the new worktree (`movePlansIntoWorktree`), so a plan designed before the worktree is ticked and closed there. Before (2026-11-09 to
 2026-11-13) the gate refused a plan in the worktree and named the main checkout path, which such a
 session could not write; earlier still, a plan there was invisible to the gate and the approval. Approvals stay keyed
 by the plan's relative path under the main checkout's state. A plan is this session's when the session's transcript shows a call that

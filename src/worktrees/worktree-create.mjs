@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { loadHarnessConfig } from '../core/config.mjs';
 import { matchesAnyGlob } from '../core/path-glob.mjs';
 import { loadRecipe } from './worktree-recipe.mjs';
+import { movePlansIntoWorktree } from '../sizing/sizing-work.mjs';
 import { runGit, tryGit, detectTrunkBranch, readOriginHeadBranch } from '../core/git.mjs';
 import {
   findRepository, validateWorktreeName, readWorktreeState, writeWorktreeState, listWorktreeStates, worktreeStateDirectory,
@@ -274,8 +275,10 @@ export function createWorktree(startDirectory, worktreeName, options = {}) {
     const firstWorktreeMarkerPath = join(worktreeStateDirectory(commonDirectory), FIRST_WORKTREE_MARKER);
     const isFirstWorktree = !existsSync(firstWorktreeMarkerPath);
     if (isFirstWorktree) writeFileSync(firstWorktreeMarkerPath, `${worktreeState.created_at}\n`);
+    const movedPlanSlugs = movePlansIntoWorktree(mainRoot, worktreePath, worktreeName);
     return {
       ...worktreeState,
+      plans_moved: movedPlanSlugs,
       size_bytes: measurePathBytes(worktreePath),
       uncovered: uncoveredPaths,
       // Only on the first worktree of the repo: how the recipe is made, for the agent to tell the person.

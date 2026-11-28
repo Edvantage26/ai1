@@ -100,6 +100,25 @@ export function movePlansToMainCheckout(worktreeRoot, mainRoot, worktreeName) {
   return movedSlugs;
 }
 
+// When a worktree is created: the unfinished plans of the main checkout meant for it - same slug as the
+// worktree, or a plan that names it (`Worktree: \`<name>\``) - move into its `.ai1/work/` (ignored by
+// itself), where a session isolated there can tick them and `ai1 step-done` finds them; finish or drop
+// moves them back (movePlansToMainCheckout). Approvals are keyed by the plan's relative path, so they hold.
+// Returns the slugs moved.
+export function movePlansIntoWorktree(mainRoot, worktreeRoot, worktreeName) {
+  const namesWorktree = new RegExp(`Worktree:\\s*\`?${worktreeName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\`?(?![\\w./-])`, 'i');
+  const movedSlugs = [];
+  for (const workPlan of listWorkPlans(mainRoot)) {
+    if (isPlanFinished(workPlan)) continue;
+    if (workPlan.slug !== worktreeName && !namesWorktree.test(readFileSync(workPlan.planPath, 'utf8'))) continue;
+    ensureWorkDirectoryIgnored(worktreeRoot);
+    cpSync(join(mainRoot, WORK_DIRECTORY, workPlan.slug), join(worktreeRoot, WORK_DIRECTORY, workPlan.slug), { recursive: true });
+    rmSync(join(mainRoot, WORK_DIRECTORY, workPlan.slug), { recursive: true, force: true });
+    movedSlugs.push(workPlan.slug);
+  }
+  return movedSlugs;
+}
+
 export function isPlanFinished(workPlan) {
   return FINISHED_STATUSES.has(workPlan.status);
 }
