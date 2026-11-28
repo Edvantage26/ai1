@@ -808,6 +808,23 @@
             }
           ]
         },
+        "child-plugin-offer": {
+          "description": "In a repo with a frontend, offers the ai1-design plugin at session start until it is switched on or declined there.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "llm-brief": {
           "oneOf": [
             {

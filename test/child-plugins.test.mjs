@@ -97,3 +97,47 @@ test('design-brief and design-detect run only where ai1-design is enabled [child
   writeJson(join(projectRoot, '.claude', 'settings.local.json'), { enabledPlugins: { 'ai1-design@ai1': false } });
   assert.doesNotMatch(startContext(), /Design: UI in this repo comes from its own context/, 'switched off for this repo by the person');
 });
+
+function offerContext(projectRoot, homeDirectory, extraEnvironment = {}) {
+  const hookOptions = { environment: { CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'ai1-data-')), ...extraEnvironment }, homeDirectory, reportInternalError: (errorMessage) => { throw new Error(errorMessage); } };
+  return runHookEvent('SessionStart', { session_id: 'offer', cwd: projectRoot, source: 'startup' }, hookOptions)?.hookSpecificOutput?.additionalContext || '';
+}
+
+function createProject({ hasFrontend, features = { okf: false } }) {
+  const projectRoot = createTemporaryProject({ version: 2, features });
+  if (hasFrontend) writeFileSync(join(projectRoot, 'package.json'), JSON.stringify({ dependencies: { react: '^19.0.0' } }));
+  return projectRoot;
+}
+
+const OFFER_PATTERN = /ai1-design: this repo has a frontend[\s\S]*`ai1 plugin enable design`[\s\S]*`ai1 plugin disable design`/;
+
+// [child-plugin-design:S1] no frontend: no offer and none of the design modules speak.
+test('a repo without a frontend hears nothing about ai1-design [child-plugin-design:S1]', () => {
+  const contextText = offerContext(createProject({ hasFrontend: false }), createHome());
+  assert.doesNotMatch(contextText, /ai1-design/);
+  assert.doesNotMatch(contextText, /Design: UI in this repo/);
+});
+
+// [child-plugin-design:S2] frontend, design on, nothing said by the repo: offered; a user-level false is not a decline.
+test('a repo with a frontend is offered ai1-design until it is enabled or declined there [child-plugin-design:S2]', () => {
+  const homeDirectory = createHome();
+  const projectRoot = createProject({ hasFrontend: true });
+  assert.match(offerContext(projectRoot, homeDirectory), OFFER_PATTERN);
+  writeJson(join(homeDirectory, '.claude', 'settings.json'), { enabledPlugins: { 'ai1-design@ai1': false } });
+  installChild(homeDirectory);
+  assert.match(offerContext(projectRoot, homeDirectory), OFFER_PATTERN, 'the user-level false that enable writes elsewhere is not a decline');
+  assert.doesNotMatch(offerContext(createProject({ hasFrontend: true, features: { okf: false, design: false } }), homeDirectory), /ai1-design: this repo/, 'design switched off: no offer');
+  assert.doesNotMatch(offerContext(projectRoot, homeDirectory, { AI1_DELEGATION: '1' }), /ai1-design: this repo/, 'nobody watching a delegated session');
+  writeJson(join(projectRoot, '.claude', 'settings.json'), { enabledPlugins: { 'ai1-design@ai1': true } });
+  const enabledContext = offerContext(projectRoot, homeDirectory);
+  assert.doesNotMatch(enabledContext, /ai1-design: this repo/, 'enabled here');
+  assert.match(enabledContext, /Design: UI in this repo/, 'and its hooks speak');
+});
+
+// [child-plugin-design:S4] a person's local false ends the offer in that repo.
+test('a false in the repo\'s local settings ends the offer [child-plugin-design:S4]', () => {
+  const homeDirectory = createHome();
+  const projectRoot = createProject({ hasFrontend: true });
+  writeJson(join(projectRoot, '.claude', 'settings.local.json'), { enabledPlugins: { 'ai1-design@ai1': false } });
+  assert.doesNotMatch(offerContext(projectRoot, homeDirectory), /ai1-design: this repo/);
+});

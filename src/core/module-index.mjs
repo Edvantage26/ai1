@@ -17,6 +17,7 @@ export const MODULE_INDEX = [
   { id: 'issue-offer', personOnly: true, event: 'UserPromptSubmit', feature: 'core', modulePath: './issue-offer.mjs' },
   { id: 'issue-guard', event: 'PreToolUse', feature: 'core', toolNames: ['Bash'], modulePath: './issue-guard.mjs' },
   { id: 'customization-check', personOnly: true, event: 'Stop', feature: 'core', modulePath: './customization-check.mjs' },
+  { id: 'child-plugin-offer', personOnly: true, event: 'SessionStart', feature: 'core', modulePath: './child-plugin-offer.mjs' },
   { id: 'local-sync-start', event: 'SessionStart', feature: 'core', modulePath: './local-sync-start.mjs' },
   { id: 'local-sync-stop', event: 'Stop', feature: 'core', modulePath: './local-sync-stop.mjs' },
   { id: 'config-sync-start', personOnly: true, event: 'SessionStart', feature: 'core', personScoped: true, modulePath: '../config/config-sync-start.mjs' },
