@@ -27,6 +27,21 @@ One case set runs through it all: the 10 to 20 cases of step 1 seed the **dev** 
 4. Good enough for what it is used for: stop, note the prompt, model and result, build nothing more.
    Not good enough, or a wrong answer is costly: step 2.
 
+**Long or heavy iteration: on a subscription first.** When iterating means many runs, you may build the
+prompt, schema and cases on a flat-rate subscription (subagents of your coding agent) instead of a
+per-token API, then move to a good-value model only once it works:
+- Use it to grow the prompt and the dev cases and to read and classify failures (steps 1-2), and as a
+  **ceiling**: what a top model scores on these cases. Its numbers are not the production setup (the
+  agent adds its own system prompt, tools and settings); the final numbers come from the tournament
+  (step 4) through the API.
+- The move is that tournament on the **same dev cases**, with the ceiling as the bar: a cheap model
+  you cannot tell apart from it by the sign test is enough. A prompt tuned on a large model may lose on
+  a cheaper one: give the finalists a round of prompt variants (step 4.7).
+- Subscriptions have usage windows and limits and are meant for interactive use, not batch traffic:
+  iterate on a representative sample, not the whole corpus.
+- Labels for these cases come from another model family or a person, not from the family you iterated
+  with (see "Labels").
+
 ## 2. Diagnose the failures before blaming the model
 
 Checklist:
@@ -134,7 +149,8 @@ analysis of Hamel Husain and Shreya Shankar; the tournament is successive halvin
 - Start simple; the full method only when the simple version is not good enough.
 - No change of model before the failures have been read and each given a cause; cheap and mid-priced
   models first, an expensive one only for failures labelled `model limit`; candidates looked up on the
-  web, not taken from memory.
+  web, not taken from memory. Iterating on a subscription is not choosing: the production model still
+  comes out of the tournament.
 - The same cases and setup for every candidate; the test set only confirms, never chooses.
 - Labels and judges are checked before they are trusted: agent labels blind and sampled by the person,
   judges against checked labels.
