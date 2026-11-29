@@ -19,7 +19,7 @@ sources:
     title: ai1-design manifest
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:58:52Z'
+  at: '2026-11-29T05:02:42Z'
 ---
 
 # Decision
@@ -62,6 +62,19 @@ if the rest of its feature moves), the repo or the session gives a signal to off
 weight (about three skills and hooks or more). Discussed with the person and not built:
 `ai1-multirepo` (delegation, enabled at user level, `foreign-repo` gate kept in the parent),
 `ai1-llm` (once LLM evaluation grows), `ai1-research` (after the brainstorming work).
+
+# Prior art (looked up 2026-11-29)
+
+In Claude Code's official marketplace (anthropics/claude-plugins-official, 40+ plugins) every plugin is
+self-contained: its own `hooks/hooks.json` and scripts under `${CLAUDE_PLUGIN_ROOT}`, no code shared
+between plugins. The docs offer no way to share a library across plugins (a copied plugin cannot read
+`../shared`); the only sharing they describe is a symlink inside the marketplace, ruled out here for
+Windows. Plugin dependencies are used to call another plugin's MCP server or skills, or to install a
+bundle, not to run another plugin's internals. In other ecosystems (ESLint, Grafana, VS Code) an
+extension is a self-contained package that bundles what it needs. So a self-contained `ai1-design` would
+carry a generated copy of the runtime; ai1 instead runs the child's hooks from the parent, since the
+child cannot work without it by design. Raised with the person: keep that, or move all design code into
+`plugins/ai1-design/` run by the parent, or a self-contained child with a bundled runtime copy.
 
 # How to check
 
