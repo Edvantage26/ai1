@@ -1,7 +1,9 @@
 # Update Log
 
+## 2026-11-29
+* **Deprecation**: child plugin `ai1-design` built, verified end to end and reverted before release; kept in the branch `archive/child-plugin-design`, reasons in [plugin layout](architecture/plugin-layout.md).
+
 ## 2026-11-28
-* **Creation**: [child plugins decision](decisions/child-plugins.md) - first child plugin `ai1-design` (design and storyboard skills, `/ai1-design:<skill>`), `child-plugin-offer`, `ai1 plugin enable|disable design`, migration 6; verified end to end with real Claude Code sessions in a scratch marketplace.
 * **Deprecation**: [watches](features/watches.md) and [routines](features/routines.md) retired in v0.69.0, unused in the usage audit; built-in periodic maintenance told by `maintenance-reminder` of [maintenance](features/maintenance.md).
 * **Verification**: [delegate](features/delegate.md) - design sessions for joint plans and hot edits, end to end with real Claude Code sessions in two throwaway repos.
 * **Creation**: [ideas feature](features/ideas.md) - `/ai1:ideas-brainstorm-topic` and `ai1 papers search`; its research in [prior art](decisions/prior-art.md#brainstorming-and-idea-generation-2026-11-28).

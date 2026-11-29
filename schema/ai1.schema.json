@@ -49,12 +49,12 @@
         "design": {
           "type": "boolean",
           "default": true,
-          "description": "UI design rules at session start, deterministic design checks on every edited UI file (design-detect), and the usability review of a flow (/ai1-design:design-review-usability)."
+          "description": "UI design rules at session start, deterministic design checks on every edited UI file (design-detect), and the usability review of a flow (/ai1:design-review-usability)."
         },
         "storyboard": {
           "type": "boolean",
           "default": true,
-          "description": "Visual storyboard of the user flow after UI changes: storyboard (HTML, PDF) with before/after, served locally and saved to the person's chosen folder; reminder at stop (/ai1-design:storyboard-record-flow, ai1 storyboard)."
+          "description": "Visual storyboard of the user flow after UI changes: storyboard (HTML, PDF) with before/after, served locally and saved to the person's chosen folder; reminder at stop (/ai1:storyboard-record-flow, ai1 storyboard)."
         },
         "verify": {
           "type": "boolean",
@@ -805,23 +805,6 @@
                   "description": "Globs of files whose edits are not fix attempts (docs, .claude and .ai1 are already left out)."
                 }
               }
-            }
-          ]
-        },
-        "child-plugin-offer": {
-          "description": "In a repo with a frontend, offers the ai1-design plugin at session start until it is switched on or declined there.",
-          "oneOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                }
-              },
-              "additionalProperties": false
             }
           ]
         },

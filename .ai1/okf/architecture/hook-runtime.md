@@ -5,7 +5,7 @@ description: One entry point per hook event that loads .ai1/config.json and runs
 tags: [hooks, runtime, modules]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-28T20:54:53Z'
 ---
 
 # Flow
@@ -72,15 +72,6 @@ generated:
    losing work or data for good and the repo's own rules still reach them. Since 2026-11-09. A decision
    marked `keptUnattended` is kept too: another repository's guards applied by `foreign-repo`
    (since 2026-11-28).
-
-# Child plugins
-
-A module marked `plugin: '<child>'` in `MODULE_INDEX` (today `design-brief`, `design-detect`,
-`storyboard-reminder`, of `ai1-design`) is enabled only where that child plugin is enabled for the
-checkout (`enabledPlugins`, local over project over user, any marketplace) and installed
-(`installed_plugins.json`, a user entry or a project entry for the main checkout), read by
-`src/core/child-plugins.mjs` once per dispatch. Its feature still decides as for any module. See
-[child plugins](../decisions/child-plugins.md).
 
 # Module contract
 

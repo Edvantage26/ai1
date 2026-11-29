@@ -14,7 +14,7 @@ import { runHookEvent } from '../src/core/dispatcher.mjs';
 import { MAX_FIELD_CHARACTERS } from '../src/core/hook-io.mjs';
 import { KNOWN_FEATURE_IDS } from '../src/core/features.mjs';
 import { createLaterEntry } from '../src/later/later-documents.mjs';
-import { createTemporaryProject, enableChildPlugin } from './helpers.mjs';
+import { createTemporaryProject } from './helpers.mjs';
 
 const SESSION_START_LIMIT = 8500;
 const TRIM_MARKER = /more characters left out to stay under Claude Code's 10,000-character hook limit/;
@@ -66,7 +66,7 @@ function createWorstCaseHome() {
   const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
   mkdirSync(join(homeDirectory, '.claude', 'plugins'), { recursive: true });
   writeFileSync(join(homeDirectory, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'superpowers@official': true } }));
-  enableChildPlugin(homeDirectory, 'ai1-design', { 'frontend-design@claude-plugins-official': [] });
+  writeFileSync(join(homeDirectory, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'frontend-design@claude-plugins-official': [] } }));
   mkdirSync(join(homeDirectory, '.claude', 'skills', 'impeccable'), { recursive: true });
   writeFileSync(join(homeDirectory, '.claude', 'skills', 'impeccable', 'SKILL.md'), '---\nname: impeccable\n---\n');
   mkdirSync(join(homeDirectory, '.claude', 'skills', 'hallmark'), { recursive: true });

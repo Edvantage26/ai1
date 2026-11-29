@@ -8,10 +8,6 @@ import { join } from 'node:path';
 import { readJsonFileIfValid } from './json-file.mjs';
 import { readEnabledPlugins } from './plugin-overlaps.mjs';
 import { findMainCheckout } from './project-roots.mjs';
-import { CHILD_PLUGINS, PARENT_PLUGIN } from './child-plugins.mjs';
-
-// ai1 and its child plugins are not "other plugins": their skills are the ones being customized.
-const AI1_PLUGIN_ID_PREFIXES = [PARENT_PLUGIN, ...Object.keys(CHILD_PLUGINS)].map((pluginName) => `${pluginName}@`);
 
 export const PLUGIN_CUSTOMIZATIONS_DIRECTORY = join('ai1', 'skills');
 
@@ -33,7 +29,7 @@ export function findPluginInstallPath(pluginEntries, mainCheckout) {
   return (projectEntries[0] || userEntries[0])?.installPath ?? null;
 }
 
-// [{ pluginId, pluginName, installPath }] of the enabled plugins other than ai1 and its children with a known install
+// [{ pluginId, pluginName, installPath }] of the enabled plugins other than ai1 with a known install
 // folder, by plugin id. `status`: ok, or unreadable when installed_plugins.json is missing or not the
 // expected shape (then no plugins).
 export function listEnabledPluginInstalls(checkoutRoot, { homeDirectory }) {
@@ -43,7 +39,7 @@ export function listEnabledPluginInstalls(checkoutRoot, { homeDirectory }) {
   const mainCheckout = findMainCheckout(checkoutRoot);
   const userSettingsPath = join(homeDirectory, '.claude', 'settings.json');
   const plugins = readEnabledPlugins(checkoutRoot, userSettingsPath)
-    .filter((pluginId) => !AI1_PLUGIN_ID_PREFIXES.some((pluginIdPrefix) => pluginId.startsWith(pluginIdPrefix)))
+    .filter((pluginId) => !pluginId.startsWith('ai1@'))
     .sort()
     .map((pluginId) => ({ pluginId, pluginName: pluginId.split('@')[0], installPath: findPluginInstallPath(pluginEntriesById[pluginId], mainCheckout) }))
     .filter((pluginInstall) => pluginInstall.installPath);

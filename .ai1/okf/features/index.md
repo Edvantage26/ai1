@@ -2,7 +2,7 @@
 
 * [okf](okf.md) - project knowledge: index, upkeep, OKF skills.
 * [craft](craft.md) - code craft rules at session start; where things live stays in the bundle.
-* [design](design.md) - UI rules at session start, deterministic design checks on edited UI files (ideas from Impeccable and Hallmark), and `/ai1-design:design-review-usability`: a flow tried as its user would.
+* [design](design.md) - UI rules at session start, deterministic design checks on edited UI files (ideas from Impeccable and Hallmark), and `/ai1:design-review-usability`: a flow tried as its user would.
 * [verify](verify.md) - Stop gate: no finishing with code newer than the last passing verify run; `ai1 verify`, `ai1 step-done`.
 * [sizing](sizing.md) - each task sized quick / plan / deep, with a hook-enforced approval gate for deep designs.
 * [worktrees](worktrees.md) - a worktree per change (any edit to the repo files), with a per-project recipe planned once and saved as the project skill; `ai1 worktree`.
@@ -12,7 +12,7 @@
 * [delegate](delegate.md) - an edit of another repo with ai1 refused and delegated to a `claude -p` session there (`ai1 delegate`, `/ai1:session-delegate-change`), stop-ask-resume; changes inside submodules seen from the superproject.
 * [session fork](session-fork.md) - `/ai1:session-fork-conversation` and `ai1 fork`: full or brief fork of the conversation, opened natively per host.
 * [issue report](issue-report.md) - `/ai1:core-report-issue` and `ai1 issue`: a problem with ai1 filed on its public repo, cleaned of private data and approved by the person; offered by the `issue-offer` hook when ai1 itself fails.
-* [storyboard](storyboard.md) - storyboard of the user flow after a visual change (steps, screenshots, before/after, local URL, PDF) in `.ai1/storyboards/`; `/ai1-design:storyboard-record-flow`, `ai1 storyboard`.
+* [storyboard](storyboard.md) - storyboard of the user flow after a visual change (steps, screenshots, before/after, local URL, PDF) in `.ai1/storyboards/`; `/ai1:storyboard-record-flow`, `ai1 storyboard`.
 * [maintenance](maintenance.md) - maintenance tasks only for the people who maintain ai1 in the repo (`maintainers`): drift and bundle health hints, periodic checks gated on days and sessions; `ai1 maintain off|snooze`.
 * [watches](watches.md) - (deprecated, retired in v0.69.0) follow what was shipped to production: offered after a release, health or counts of successes and failures since it, the person's confirmation, one line at session start; `/ai1:watches-follow-release`, `ai1 watch`.
 * [routines](routines.md) - (deprecated, retired in v0.69.0) the person's own periodic tasks (a skill or a prompt, every hours/days or a weekday) reminded at session start and offered here or in a new conversation; ai1's periodic maintenance as built-in routines; `ai1 routine`, `/ai1:routines-set-routine`.

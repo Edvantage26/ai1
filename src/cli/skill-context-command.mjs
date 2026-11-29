@@ -5,10 +5,13 @@
 // Loading a skill never fails: a non-zero exit or an error there would stop the skill from loading, so anything
 // unexpected prints nothing and exits 0.
 
-import { listPluginSkills, AI1_REPOSITORY_ROOT } from '../core/plugin-skills.mjs';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { listSkillCustomizations, renderSkillContext, repoHasAi1, resolveSkillCustomizations, writeSkillPersonState } from '../core/skill-customization.mjs';
 
 export const SKILL_CONTEXT_USAGE = 'ai1 skill-context <skill> | ai1 skill-context --list [--json] | ai1 skill-context quiet <skill> [--off]';
+
+const PLUGIN_SKILLS_DIRECTORY = fileURLToPath(new URL('../../skills/', import.meta.url));
 
 function describeSkillCustomization(skillCustomization) {
   if (!skillCustomization.customizable) return `${skillCustomization.skill}: not customizable (${skillCustomization.reason})`;
@@ -50,11 +53,11 @@ function runQuietCommand(quietArguments, customizationOptions, writeOutput) {
   return 0;
 }
 
-export function runSkillContextCommand(commandArguments, { workingDirectory = process.cwd(), environment = process.env, homeDirectory, repositoryRoot = AI1_REPOSITORY_ROOT, writeOutput = console.log } = {}) {
+export function runSkillContextCommand(commandArguments, { workingDirectory = process.cwd(), environment = process.env, homeDirectory, skillsDirectory = PLUGIN_SKILLS_DIRECTORY, writeOutput = console.log } = {}) {
   const customizationOptions = { workingDirectory, environment, ...(homeDirectory ? { homeDirectory } : {}) };
   try {
     if (commandArguments.includes('--list')) {
-      const skillFolders = listPluginSkills(repositoryRoot).map((pluginSkill) => pluginSkill.skillFolder);
+      const skillFolders = readdirSync(skillsDirectory, { withFileTypes: true }).filter((directoryEntry) => directoryEntry.isDirectory()).map((directoryEntry) => directoryEntry.name).sort();
       const skillCustomizations = listSkillCustomizations(skillFolders, customizationOptions);
       const pluginsUnreadable = skillCustomizations.some((skillCustomization) => skillCustomization.pluginsStatus === 'unreadable');
       const unreadableNote = pluginsUnreadable ? ['note: could not read ~/.claude/plugins/installed_plugins.json, so customizations shipped by other plugins are not applied'] : [];

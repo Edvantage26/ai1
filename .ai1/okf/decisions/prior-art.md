@@ -330,7 +330,7 @@ Asked by the person: a skill that checks a UI is intuitive for its user profile,
 | [awesome-ux-skills](https://github.com/tommyjepsen/awesome-ux-skills) (316 stars, no license) | Loose UX skills: Nielsen review, cognitive load, WCAG, persona building | Nothing new | No cognitive walkthrough, no persona testing |
 
 Gap found: none tests a multi-step flow by task completion with an agent built from the project's own
-profile. Built as [/ai1-design:design-review-usability](/features/design.md#usability-review-ai1design-review-usability-since-v0370).
+profile. Built as [/ai1:design-review-usability](/features/design.md#usability-review-ai1design-review-usability-since-v0370).
 Directory listings (mcpmarket, skillsdirectory...) were all "Nielsen + severity" variants.
 
 # Detecting repeated work to encapsulate it (2026-11-13)

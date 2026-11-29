@@ -44,9 +44,7 @@ shows them all on and asks only whether to switch any off.
 Look at the repo yourself too (README, CLAUDE.md, the main folders) next to each `recommendation`
 (the CLI only reads cheap signals). Show the person, in one message, a table with one row per
 feature: what it does in one line and, only where the repo gives a reason, why they might switch it
-off ("design: no frontend found, it stays quiet anyway"). With a frontend, say that the design and
-storyboard skills come in the `ai1-design` plugin and offer `ai1 plugin enable design` (installed once
-for the person, on in this repo only). When the repo already has
+off ("design: no frontend found, it stays quiet anyway"). When the repo already has
 `.ai1/config.json`, show what is off now. Add the verify commands you propose
 (`detectedVerifyCommands`, or what you found).
 
@@ -145,7 +143,7 @@ that applies, one at a time, in this order, and do it only after a yes (the pers
   what it owns; fields in /ai1:okf-maintain-knowledge). Only the ones they pick.
 - `design` and the bundle has no concept of type `Product` or `DesignSystem`: capture who uses the
   product (under `## Users` of `Product`, one `### <name>` per profile: who they are, what they already
-  know, device, what they come to do; /ai1-design:design-review-usability reads them) and its tone; palette,
+  know, device, what they come to do; /ai1:design-review-usability reads them) and its tone; palette,
   typefaces, type scale, spacing and radii (read from the code first, ask only what it does not say).
 
 ## 7. Close

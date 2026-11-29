@@ -10,7 +10,6 @@ import { MODULE_INDEX, KNOWN_MODULE_IDS, modulesForEvent } from './module-index.
 import { hasLegacyLayout } from './legacy-layout.mjs';
 import { appendDecisionLog, decisionCharacters, errorSignature } from './decision-log.mjs';
 import { recordPendingErrors } from './pending-errors.mjs';
-import { isModulePluginEnabled } from './child-plugins.mjs';
 
 // Permission modes where the person chose not to be asked (bypass, auto): only the asks that guard
 // against losing work or data for good (danger) and the repo's own rules (repo-rules) still reach
@@ -52,10 +51,7 @@ export function dispatchHookEvent(eventName, hookInput, { environment = process.
   }
 
   const { config } = loadedConfig;
-  // A module of a child plugin (`plugin`) runs only where that child is enabled and installed.
-  const pluginGateCache = new Map();
-  const enabledModules = moduleDefinitions.filter((moduleDefinition) => isModuleEnabled(moduleDefinition, config)
-    && isModulePluginEnabled(moduleDefinition, projectRoot, { environment, homeDirectory }, pluginGateCache));
+  const enabledModules = moduleDefinitions.filter((moduleDefinition) => isModuleEnabled(moduleDefinition, config));
   const runnableById = new Map(runnableModules.map((runnableModule) => [runnableModule.id, runnableModule]));
   const dispatchedModules = [...enabledModules, ...moduleDefinitions.filter((moduleDefinition) => (moduleDefinition.decidedByTarget || moduleDefinition.personScoped) && !enabledModules.includes(moduleDefinition))];
   const eventModules = modulesForEvent(eventName, hookInput.tool_name, dispatchedModules)

@@ -55,7 +55,6 @@ import { runIssueCommand, ISSUE_USAGE } from '../src/cli/issue-command.mjs';
 import { runLogCommand } from '../src/cli/log-command.mjs';
 import { runPapersCommand, PAPERS_USAGE } from '../src/ideas/papers-search.mjs';
 import { runSkillContextCommand, SKILL_CONTEXT_USAGE } from '../src/cli/skill-context-command.mjs';
-import { runPluginCommand, PLUGIN_USAGE } from '../src/cli/plugin-command.mjs';
 import { describeOverlap } from '../src/core/plugin-overlaps.mjs';
 import { resolveBundleDirectory, readBundleIndex } from '../src/okf/okf-bundle.mjs';
 import { buildFileMap } from '../src/okf/okf-file-map.mjs';
@@ -244,10 +243,6 @@ try {
     const cliResult = await runPapersCommand(commandArguments);
     console.log(cliResult.output);
     process.exitCode = cliResult.exitCode;
-  } else if (commandName === 'plugin') {
-    const cliResult = runPluginCommand(repoRoot, commandArguments);
-    console.log(cliResult.output);
-    process.exitCode = cliResult.exitCode;
   } else if (commandName === 'maintain') {
     const cliResult = runMaintainCommand(repoRoot, commandArguments);
     console.log(cliResult.output);
@@ -266,7 +261,6 @@ try {
     console.log(OKF_USAGE);
     console.log(CONFIG_USAGE);
     console.log(PAPERS_USAGE);
-    console.log(PLUGIN_USAGE);
     process.exitCode = commandName ? 1 : 0;
   }
 } catch (commandError) {

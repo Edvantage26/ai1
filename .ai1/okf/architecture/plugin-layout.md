@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-29T05:33:05Z'
 ---
 
 # Layout
@@ -106,11 +106,12 @@ child, `CLAUDE_CONFIG_DIR` pointing at a scratch folder and `claude -p` sessions
   symlinks out as plain text files unless `core.symlinks` is on, so a child carrying the runtime through
   a symlink would break there. Without it, a child either runs the parent's installed runtime (found in
   the cache by version) or keeps its hooks in the parent, gated by the child's `enabledPlugins` value
-  (built that way: [child plugins](../decisions/child-plugins.md)).
+  (the pilot's design, built and then reverted: see below).
 How to repeat it: a bare repo served by `git http-backend` behind a small Node HTTP server (`file://`
 and `git://` marketplace sources are refused, dumb HTTP fails on shallow clone), the session launched
 with the token in the environment (`CLAUDE_CODE_OAUTH_TOKEN`), since a scratch config holds no login.
-Children discussed: `ai1-design` (built in v0.70.0, see [child plugins](../decisions/child-plugins.md)) and `ai1-multirepo` (delegate skill, `delegate-report`,
+Children discussed: `ai1-design` (design and storyboard skills and hooks; enabled per repo, offered
+when a frontend is detected) and `ai1-multirepo` (delegate skill, `delegate-report`,
 `foreign-repo-context`/`-upkeep`, later cross-repo planning; enabled at user level, since working
 across repos is the person's way of working, offered on `related` entries or the first read of a file
 of another repository). `foreign-repo` stays in the parent: the target repository decides it and
@@ -122,6 +123,24 @@ another repository with ai1 and no `ai1-multirepo` active: refuse, offering to i
 `/reload-plugins`, or to work from a session there); with the child active the parent steps aside and
 the child decides (delegation, hot edits with the target's guards, its bundle, cross-repo planning).
 A child installed mid-session loads its hooks only after `/reload-plugins` (docs; not tried).
+
+**Pilot built, then reverted (2026-11-28/29, not released).** `ai1-design` was built that way: the three
+design and storyboard skills in `plugins/ai1-design/` (`/ai1-design:<skill>`), their hooks kept in ai1
+and run only where the child is enabled and installed, a launcher written into the child's data folder
+for its skills' `skill-context` injection, `child-plugin-offer` at session start in repos with a frontend,
+`ai1 plugin enable|disable design`, migration 6 for the renamed skills. Tests green and verified end to
+end in a scratch marketplace (served over local smart HTTP git, `CLAUDE_CONFIG_DIR` scratch, `claude -p`
+sessions). Reverted with the person before the release because the gain is small (3 of 23 skills, about
+450 tokens per session in repos without a UI; the hooks were already silent there) against a second
+plugin, a gate, a second launcher, an offer, a CLI, a migration, renamed skills and an install step per
+person; and because the child is not independent: its hooks and skills run half of `src/` (config,
+session state and base, the bundle, worktrees, `ai1 storyboard`, `ai1 brand`), so splitting hides
+skills without separating code. Prior art the same day: in Claude Code's official marketplace every
+plugin is self-contained (own `hooks/hooks.json`, no code shared between plugins; the docs offer no
+shared library besides symlinks), and other ecosystems bundle what an extension needs. The whole work,
+with its tests and the decision text, is kept in the branch `archive/child-plugin-design` to resume it
+if optional skills grow (more groups, or third-party packs). Cheaper meanwhile: shorter skill
+descriptions.
 
 `skillOverrides` (read in the Claude Code 2.1.319 source on 2026-11-13; for plugin skills it has no
 effect, see above): a settings field, values `on`, `name-only` (listed without description),

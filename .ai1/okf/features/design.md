@@ -5,7 +5,7 @@ description: UI rules at session start and deterministic design checks on every 
 tags: [design, frontend, ui, hooks, context, impeccable, hallmark]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-20T08:24:18Z'
 sources:
   - id: design-rules
     resource: src/design/design-rules.mjs
@@ -20,11 +20,9 @@ sources:
     resource: src/design/brand-find.mjs
     title: ai1 brand find
   - id: gather-brand
-    resource: plugins/ai1-design/skills/design-gather-brand/SKILL.md
-    title: /ai1-design:design-gather-brand
+    resource: skills/design-gather-brand/SKILL.md
+    title: /ai1:design-gather-brand
 ---
-
-> Its skills ship in the child plugin `ai1-design` (`/ai1-design:<skill>`) and its hooks run only where that plugin is enabled for the repo: see [child plugins](../decisions/child-plugins.md).
 
 # Why
 
@@ -60,7 +58,7 @@ The user profiles live in a `## Users` section of the `Product` concept, one `##
 (who they are, what they already know, device, what they come to do): the same heading Impeccable
 uses in `PRODUCT.md`, so both read one context.
 
-# Client brand (/ai1-design:design-gather-brand, ai1 brand find, since v0.52.0)
+# Client brand (/ai1:design-gather-brand, ai1 brand find, since v0.52.0)
 
 Asked by the person on 2026-11-19: designing a client's web, the agent neither looked at the client's
 colours, logo or images nor asked for them, nor reused them from other projects with that client, and
@@ -70,7 +68,7 @@ frontend-design made up a style from scratch.
   and a `## Brand` section, one short line each for Logo, Colours (hex + role), Typefaces and Imagery,
   each with its source (this repo, another repo, a URL, the person). Without a bundle, `DESIGN.md`.
   Assets are copied into the repo's static folder.
-- **Brief** (`design-brief`): with no `## Brand` recorded, one line sends to /ai1-design:design-gather-brand
+- **Brief** (`design-brief`): with no `## Brand` recorded, one line sends to /ai1:design-gather-brand
   before designing a client's UI; with one, it names the file and says to design with its colours, logo
   and typefaces. The frontend-design line says to set the direction within the brand.
 - **Skill** (customizable, project + person): who the client is (`Product`, `ai1 contacts`, else ask),
@@ -90,7 +88,7 @@ frontend-design made up a style from scratch.
 - Finding: the worst-case session start was at 9497 of 9500 characters before this line (9406 after the later/sizing briefs were tightened on 2026-11-19); the brief
   wording was tightened to fit (the session-start budget test caught it).
 
-# Usability review (/ai1-design:design-review-usability, since v0.37.0)
+# Usability review (/ai1:design-review-usability, since v0.37.0)
 
 The rules above check how the UI looks; this checks whether *its* user understands the flow. Asked by
 the person on 2026-11-14 ("que lo que se haga sea intuitivo para el perfil de usuario que lo tenga que
@@ -103,7 +101,7 @@ ver"); prior art reviewed the same day ([prior art](/decisions/prior-art.md#usab
   The idea comes from UXAgent; the agent that built the UI cannot judge it alone.
 - **Walk**: the four cognitive-walkthrough questions on every step (Wharton et al.), plus vocabulary,
   states, undo, mobile and the cognitive load checklist copied from Impeccable
-  (`plugins/ai1-design/skills/design-review-usability/reference/cognitive-load.md`, Apache 2.0, THIRD-PARTY.md).
+  (`skills/design-review-usability/reference/cognitive-load.md`, Apache 2.0, THIRD-PARTY.md).
 - **Findings**: P0 cannot finish, P1 hesitates or errs and recovers, P2 extra effort, P3 polish (the
   scale Impeccable uses); each with step, profile, observed or judged, one fix. Labelled synthetic
   everywhere. On the storyboard through `ai1 storyboard note` ([storyboard](storyboard.md)); in the

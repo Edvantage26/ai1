@@ -9,12 +9,11 @@
 //   npm run readme-tables            # rewrites both tables
 //   npm run readme-tables -- --check # exit 1 when a table is out of date
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitFrontmatter } from '../src/core/frontmatter.mjs';
 import { MODULE_INDEX } from '../src/core/module-index.mjs';
-import { listPluginSkills } from '../src/core/plugin-skills.mjs';
 import { HOOK_README_INDEX, FEATURE_GROUP_INDEX, SKILL_ORIGIN_INDEX } from '../src/core/readme-index.mjs';
 import { featureOfSkill } from '../src/core/skill-customization-index.mjs';
 import { loadOkfYaml } from '../src/okf/okf-yaml.mjs';
@@ -26,9 +25,11 @@ export function tableMarkers(tableName) {
   };
 }
 
-// Every skill folder, the parent's and its child plugins' (src/core/plugin-skills.mjs).
 export function listSkillFolders(repositoryRoot) {
-  return listPluginSkills(repositoryRoot).map((pluginSkill) => pluginSkill.skillFolder);
+  return readdirSync(join(repositoryRoot, 'skills'), { withFileTypes: true })
+    .filter((directoryEntry) => directoryEntry.isDirectory())
+    .map((directoryEntry) => directoryEntry.name)
+    .sort();
 }
 
 // "Later — Note down ... (called by number). Use when ..." -> "Note down ... (called by number)."
@@ -76,10 +77,9 @@ export function groupSkillFolders(skillFolders) {
 function renderSkillRow(repositoryRoot, skillFolder) {
   const skillOrigin = SKILL_ORIGIN_INDEX[skillFolder];
   if (!skillOrigin) throw new Error(`skills/${skillFolder} has no entry in src/core/readme-index.mjs`);
-  const pluginSkill = listPluginSkills(repositoryRoot).find((candidateSkill) => candidateSkill.skillFolder === skillFolder);
-  const { frontmatterText } = splitFrontmatter(readFileSync(join(pluginSkill.skillDirectory, 'SKILL.md'), 'utf8'));
+  const { frontmatterText } = splitFrontmatter(readFileSync(join(repositoryRoot, 'skills', skillFolder, 'SKILL.md'), 'utf8'));
   const skillSummary = summarizeSkillDescription(String(loadOkfYaml(frontmatterText).description || ''));
-  return renderTableRow([`\`/${pluginSkill.pluginName}:${skillFolder}\``, skillSummary, renderOrigin(skillOrigin)]);
+  return renderTableRow([`\`/ai1:${skillFolder}\``, skillSummary, renderOrigin(skillOrigin)]);
 }
 
 export function renderSkillsTable(repositoryRoot) {

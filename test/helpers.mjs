@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeWireString } from '../src/core/ssh-keys.mjs';
@@ -83,22 +83,4 @@ export function writeTranscript(configDirectory, sessionId) {
   const projectDirectory = join(configDirectory, 'projects', '-repo');
   mkdirSync(projectDirectory, { recursive: true });
   writeFileSync(join(projectDirectory, `${sessionId}.jsonl`), `${transcriptEntries.map((transcriptEntry) => JSON.stringify(transcriptEntry)).join('\n')}\n{"type":"user","uui`);
-}
-
-// Switches a child plugin on for every repo in a throwaway home: `true` in its user settings and a user
-// entry in installed_plugins.json, keeping what both files already hold. `otherInstalledPlugins` adds
-// more installed plugins ({ id: entries }).
-export function enableChildPlugin(homeDirectory, childName = 'ai1-design', otherInstalledPlugins = {}) {
-  const claudeDirectory = join(homeDirectory, '.claude');
-  mkdirSync(join(claudeDirectory, 'plugins'), { recursive: true });
-  const readJson = (filePath, fallback) => (existsSync(filePath) ? JSON.parse(readFileSync(filePath, 'utf8')) : fallback);
-  const settingsPath = join(claudeDirectory, 'settings.json');
-  const settings = readJson(settingsPath, {});
-  settings.enabledPlugins = { ...settings.enabledPlugins, [`${childName}@ai1`]: true };
-  writeFileSync(settingsPath, JSON.stringify(settings));
-  const installedPath = join(claudeDirectory, 'plugins', 'installed_plugins.json');
-  const installed = readJson(installedPath, { version: 2, plugins: {} });
-  installed.plugins = { ...installed.plugins, ...otherInstalledPlugins, [`${childName}@ai1`]: [{ scope: 'user', installPath: join(claudeDirectory, 'plugins', 'cache', 'ai1', childName, '0.0.0') }] };
-  writeFileSync(installedPath, JSON.stringify(installed));
-  return homeDirectory;
 }

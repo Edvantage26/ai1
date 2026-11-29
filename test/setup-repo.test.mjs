@@ -216,7 +216,7 @@ test('init --disable writes exactly those features false, keeps them on a later 
   const runInit = (...initArguments) => spawnSync(process.execPath, [AI1_CLI, 'init', ...initArguments, '--json'], { cwd: repoRoot, encoding: 'utf8', env: environment });
   assert.equal(runInit('--disable', 'design,storyboard').status, 0);
   assert.deepEqual(readJson(join(repoRoot, '.ai1', 'config.json')).features, { design: false, storyboard: false });
-  assert.equal(readJson(join(repoRoot, '.claude', 'settings.json')).skillOverrides['ai1-design:storyboard-record-flow'], 'user-invocable-only');
+  assert.equal(readJson(join(repoRoot, '.claude', 'settings.json')).skillOverrides['ai1:storyboard-record-flow'], 'user-invocable-only');
   assert.equal(runInit().status, 0);
   assert.deepEqual(readJson(join(repoRoot, '.ai1', 'config.json')).features, { design: false, storyboard: false }, 'a plain init keeps the opt-outs');
   assert.equal(loadHarnessConfig(repoRoot).config.features.storyboard, false);

@@ -113,17 +113,17 @@ test('customization-check: once per skill and session, after 3 tool calls follow
   const projectRoot = createTemporaryProject(ONLY_CORE_STOP_MODULES);
   const options = hookOptions();
   const transcriptPath = join(options.homeDirectory, 'transcript.jsonl');
-  appendTranscriptLines(transcriptPath, [toolUseLine('Bash', { command: 'ls' }), toolUseLine('Skill', { skill: 'ai1-design:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Read')]);
+  appendTranscriptLines(transcriptPath, [toolUseLine('Bash', { command: 'ls' }), toolUseLine('Skill', { skill: 'ai1:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Read')]);
   assert.equal(stopReason(projectRoot, transcriptPath, options), '', 'two tool calls after the load: not yet');
   appendTranscriptLines(transcriptPath, [toolUseLine('Bash')]);
   const reasonText = stopReason(projectRoot, transcriptPath, options);
-  assert.match(reasonText, /Customization: \/ai1-design:storyboard-record-flow ran in this session\. Judge silently/);
+  assert.match(reasonText, /Customization: \/ai1:storyboard-record-flow ran in this session\. Judge silently/);
   assert.match(reasonText, /a step redone or worked around; something you had to ask that will be the same next time; the person corrected the result; a rule of its customization made it worse/);
   assert.match(reasonText, /If none: finish without writing anything about it\./);
   assert.match(reasonText, /\/ai1:core-customize-skill/);
   assert.match(reasonText, /ai1 skill-context quiet <skill>/);
   assert.match(reasonText, /reuse proposal \(its own line, never merged with this one\)/);
-  appendTranscriptLines(transcriptPath, [toolUseLine('Skill', { skill: 'ai1-design:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Bash'), toolUseLine('Bash')]);
+  appendTranscriptLines(transcriptPath, [toolUseLine('Skill', { skill: 'ai1:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Bash'), toolUseLine('Bash')]);
   assert.equal(stopReason(projectRoot, transcriptPath, options), '', 'asked once per skill and session');
   appendTranscriptLines(transcriptPath, [typedSkillLine('later-write'), toolUseLine('Skill', { skill: 'ai1:core-report-issue' }), toolUseLine('Bash'), toolUseLine('Bash'), toolUseLine('Bash')]);
   const typedReason = stopReason(projectRoot, transcriptPath, options);
@@ -136,7 +136,7 @@ test('customization-check: a quiet skill is not asked about [customization-upkee
   skillContext(['quiet', 'storyboard-record-flow'], projectRoot);
   const options = hookOptions();
   const transcriptPath = join(options.homeDirectory, 'transcript.jsonl');
-  appendTranscriptLines(transcriptPath, [toolUseLine('Skill', { skill: 'ai1-design:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Bash'), toolUseLine('Bash')]);
+  appendTranscriptLines(transcriptPath, [toolUseLine('Skill', { skill: 'ai1:storyboard-record-flow' }), toolUseLine('Bash'), toolUseLine('Bash'), toolUseLine('Bash')]);
   assert.equal(stopReason(projectRoot, transcriptPath, options), '');
 });
 

@@ -1,4 +1,4 @@
-// /ai1-design:design-review-usability is instructions for the agent: these tests pin the parts of its text
+// /ai1:design-review-usability is instructions for the agent: these tests pin the parts of its text
 // that carry each approved behaviour, as the other skill tests of ai1 do.
 
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { applySkillVisibility } from '../src/core/skill-visibility.mjs';
 
 const readRepoFile = (relativePath) => readFileSync(fileURLToPath(new URL(`../${relativePath}`, import.meta.url)), 'utf8');
-const SKILL_TEXT = readRepoFile('plugins/ai1-design/skills/design-review-usability/SKILL.md');
+const SKILL_TEXT = readRepoFile('skills/design-review-usability/SKILL.md');
 
 test('a user-agent that knows only the profile and the goal tries the task, every step is walked, findings by severity and synthetic [usability-review:S1]', () => {
   assert.match(SKILL_TEXT, /## 3\. The user-agent[\s\S]*with only this brief[\s\S]*no code, no repo paths, no step captions, no hints/);
@@ -19,7 +19,7 @@ test('a user-agent that knows only the profile and the goal tries the task, ever
   assert.match(SKILL_TEXT, /## Fixed rules[\s\S]*- Every finding is labelled synthetic/);
   assert.match(SKILL_TEXT, /- The user-agent never sees the code, the repo, the storyboard captions or hints/);
   assert.match(SKILL_TEXT, /`reference\/cognitive-load\.md`/);
-  assert.ok(existsSync(fileURLToPath(new URL('../plugins/ai1-design/skills/design-review-usability/reference/cognitive-load.md', import.meta.url))));
+  assert.ok(existsSync(fileURLToPath(new URL('../skills/design-review-usability/reference/cognitive-load.md', import.meta.url))));
 });
 
 test('without a profile the skill asks who uses the flow and records it in the Product concept first [usability-review:S2]', () => {
@@ -34,12 +34,12 @@ test('fixes are proposed, never applied before the person says which [usability-
 });
 
 test('after showing a storyboard, its skill offers the usability review in one line, run only after a yes [usability-review:S4]', () => {
-  const storyboardSkillText = readRepoFile('plugins/ai1-design/skills/storyboard-record-flow/SKILL.md');
-  assert.match(storyboardSkillText, /## 4\. Build and show it[\s\S]*If \/ai1-design:design-review-usability is available, offer it in one more line[\s\S]*Run it only after a yes\.[\s\S]*## 5\. Publish/);
+  const storyboardSkillText = readRepoFile('skills/storyboard-record-flow/SKILL.md');
+  assert.match(storyboardSkillText, /## 4\. Build and show it[\s\S]*If \/ai1:design-review-usability is available, offer it in one more line[\s\S]*Run it only after a yes\.[\s\S]*## 5\. Publish/);
 });
 
 test('the copied Impeccable text keeps its origin, commit and license', () => {
-  const referenceText = readRepoFile('plugins/ai1-design/skills/design-review-usability/reference/cognitive-load.md');
+  const referenceText = readRepoFile('skills/design-review-usability/reference/cognitive-load.md');
   assert.match(referenceText, /^<!--\nCopied from Impeccable by Paul Bakaus[\s\S]*1995764b4936f2bfbf4eb719cb37b384a45ceacb[\s\S]*Apache License 2\.0: licenses\/impeccable-LICENSE/);
   assert.match(readRepoFile('licenses/impeccable-LICENSE'), /Apache License\s+Version 2\.0/);
   assert.match(readRepoFile('THIRD-PARTY.md'), /\| Cognitive load checklist[^\n]*skills\/design-review-usability\/reference\/cognitive-load\.md[^\n]*pbakaus\/impeccable[^\n]*Apache 2\.0/);
@@ -47,5 +47,5 @@ test('the copied Impeccable text keeps its origin, commit and license', () => {
 
 test('with design off the skill leaves the agent list like the other skills of a disabled feature', () => {
   const { skillOverrides } = applySkillVisibility({}, { version: 2, trunk: 'main', verify: [], features: { design: false } });
-  assert.equal(skillOverrides['ai1-design:design-review-usability'], 'user-invocable-only');
+  assert.equal(skillOverrides['ai1:design-review-usability'], 'user-invocable-only');
 });

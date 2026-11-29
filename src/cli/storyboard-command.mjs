@@ -3,7 +3,7 @@
 //   file --step "<caption>" --file <path> --role input|output [--contains ...] [--use ...] [--check ...] [--preview <image>] [--mask] [--section ...] [--id ...]
 //                                a file the flow takes in or gives out, as evidence on the step
 //   note --step <id> --severity P0|P1|P2|P3 --text "..." [--profile <name>] [--fix "..."] [--viewport desktop|mobile] | note --clear
-//                                findings on a step (from /ai1-design:design-review-usability); --clear removes them all
+//                                findings on a step (from /ai1:design-review-usability); --clear removes them all
 //   build [--pdf]                index.html + SUMMARY.md (+ storyboard.pdf)
 //   serve [--host <h>] [--port <n>] [--ttl <hours>] | stop | list
 //   clean                        delete the screenshots `add` copied from (worktree finish/drop do it too)

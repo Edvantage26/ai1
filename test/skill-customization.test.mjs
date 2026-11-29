@@ -142,7 +142,7 @@ test('--list names every skill with its status; a broken skills directory still 
   const tidyEntry = skillCustomizations.find((skillCustomization) => skillCustomization.skill === 'okf-tidy-claude-md');
   assert.equal(tidyEntry.project, '.ai1/skills/okf/customization.md');
   assert.equal(skillCustomizations.find((skillCustomization) => skillCustomization.skill === 'core-report-issue').customizable, false);
-  const broken = skillContextOutput(['--list'], { workingDirectory: projectRoot, environment: noEnvironment, repositoryRoot: join(projectRoot, 'missing') });
+  const broken = skillContextOutput(['--list'], { workingDirectory: projectRoot, environment: noEnvironment, skillsDirectory: join(projectRoot, 'missing') });
   assert.equal(broken.exitCode, 0);
   assert.equal(broken.printedText, '');
 });
@@ -155,16 +155,14 @@ test('the CLI entry point prints the context and exits 0', () => {
 });
 
 test('every skill folder is in the customization index, and each SKILL.md matches its entry', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readdirSync, readFileSync } = await import('node:fs');
   const { SKILL_CUSTOMIZATION_INDEX } = await import('../src/core/skill-customization-index.mjs');
-  const { listPluginSkills } = await import('../src/core/plugin-skills.mjs');
-  const pluginSkills = listPluginSkills(REPO_ROOT);
-  const skillFolders = pluginSkills.map((pluginSkill) => pluginSkill.skillFolder);
-  const skillDirectoryOf = (skillFolder) => pluginSkills.find((pluginSkill) => pluginSkill.skillFolder === skillFolder).skillDirectory;
+  const skillsDirectory = join(REPO_ROOT, 'skills');
+  const skillFolders = readdirSync(skillsDirectory, { withFileTypes: true }).filter((directoryEntry) => directoryEntry.isDirectory()).map((directoryEntry) => directoryEntry.name);
   assert.deepEqual(skillFolders.filter((skillFolder) => !SKILL_CUSTOMIZATION_INDEX[skillFolder]), [], 'skills missing from src/core/skill-customization-index.mjs (decide: customizable, or not and why)');
   assert.deepEqual(Object.keys(SKILL_CUSTOMIZATION_INDEX).filter((skillFolder) => !skillFolders.includes(skillFolder)), [], 'index entries without a skill folder');
   for (const skillFolder of skillFolders) {
-    const skillText = readFileSync(join(skillDirectoryOf(skillFolder), 'SKILL.md'), 'utf8');
+    const skillText = readFileSync(join(skillsDirectory, skillFolder, 'SKILL.md'), 'utf8');
     const frontmatterText = /^---\n([\s\S]*?)\n---/.exec(skillText)?.[1] ?? '';
     const allowedToolsLine = /^allowed-tools:(.*)$/m.exec(frontmatterText)?.[1] ?? '';
     const injectionLine = `!\`"\${CLAUDE_PLUGIN_DATA}/bin/ai1" skill-context ${skillFolder}\``;

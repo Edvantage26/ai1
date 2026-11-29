@@ -165,7 +165,6 @@ export const HOOK_README_INDEX = {
     importedFrom: [],
     basedOn: [{ ...SUPERPOWERS, what: 'fix-loop counters in a hook' }],
   },
-  'child-plugin-offer': { description: 'in a repo with a frontend, offers the `ai1-design` plugin (`ai1 plugin enable design`) until it is switched on or declined there', ...NO_ORIGIN },
   'llm-brief': { description: 'in repos that depend on an LLM SDK, points to `/ai1:verify-evaluate-llm-prompts` at session start', ...NO_ORIGIN },
   'tool-loop': {
     description: 'when the last 5 tool calls are the same call with the same input, tells the agent once to stop polling or retrying by hand (`modules.tool-loop.repeat_threshold`)',

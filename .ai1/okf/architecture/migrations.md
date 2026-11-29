@@ -5,7 +5,7 @@ description: Numbered, idempotent migrations that bring a repo and the person's 
 tags: [migrations, runtime, config, renames]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-14T20:38:40Z'
 sources:
   - id: migrations
     resource: src/core/migrations.mjs
@@ -58,7 +58,6 @@ updates are applied like database migrations, by themselves, the first time the 
 | 4 | `all-features-on` | v0.36.0 | only on a config of `version` 1 (or none): drops every `features.<id>: false`, writes `version: 2` (so a clone or worktree without the ledger never drops a later opt-out), shows again the skills ai1 hid in `.claude/settings.json`; the report names the features switched on and `ai1 init --disable` ([all features on](/decisions/all-features-on.md)). Reports carry `notes` for such lines | nothing |
 | 3 | `skill-visibility` | v0.34.0 | `skillOverrides` in `.claude/settings.json`: the skills of the features the repo has off become `user-invocable-only` ([which skills the agent sees](plugin-layout.md#which-skills-the-agent-sees)); only when the file exists | nothing |
 | 5 | `overlay-to-customization` | v0.38.0 | every `.ai1/skills/<feature>/overlay.md` -> `customization.md` in the same folder (left alone, and reported, when `customization.md` already exists); the loader still reads `overlay.md` with a note until then ([skill customization](skill-customization.md)) | the same in `~/.config/ai1/skills/` |
-| 6 | `design-child-plugin` | v0.70.0 | `/ai1:<skill>` -> `/ai1-design:<skill>` for the design and storyboard skills in ai1's texts and in `.claude/settings.json` / `settings.local.json` (permission entries, skill overrides); root docs naming them are listed ([child plugins](../decisions/child-plugins.md)) | the same in `~/.config/ai1/skills/` customizations |
 
 Shared helpers keep each migration short: `renameFeatureInConfig`, `moveFolderUnlessTaken`,
 `rewriteAi1Texts`, `listRootDocsNaming`, `migrateUserCustomizations`, `renameCustomizationFiles`. A concept that documents a rename writes

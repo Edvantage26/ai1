@@ -5,7 +5,7 @@ description: Storyboard of the user flow after a visual change - numbered steps 
 tags: [storyboard, ui, screenshots, pdf, worktrees]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T23:53:51Z'
+  at: '2026-11-22T15:35:26Z'
 sources:
   - id: storyboard
     resource: src/storyboard/storyboard-steps.mjs
@@ -29,11 +29,9 @@ sources:
     resource: src/storyboard/storyboard-reminder.mjs
     title: Stop reminder
   - id: skill
-    resource: plugins/ai1-design/skills/storyboard-record-flow/SKILL.md
-    title: /ai1-design:storyboard-record-flow
+    resource: skills/storyboard-record-flow/SKILL.md
+    title: /ai1:storyboard-record-flow
 ---
-
-> Its skills ship in the child plugin `ai1-design` (`/ai1-design:<skill>`) and its hooks run only where that plugin is enabled for the repo: see [child plugins](../decisions/child-plugins.md).
 
 # Name (since v0.33.0)
 
@@ -55,7 +53,7 @@ ai1 never drives the browser: the agent captures with its own tool and hands the
 
 # How it works
 
-- **Skill** `/ai1-design:storyboard-record-flow` (customizable, project and person): the flow as 3-10 steps
+- **Skill** `/ai1:storyboard-record-flow` (customizable, project and person): the flow as 3-10 steps
   in the user's words; desktop 1440x900 and mobile 375x812; `scripts/highlight.js` frames what is
   clicked; the agent looks at every screenshot before adding it; base captured in a
   `<name>-before` worktree (its captures land in `<name>`'s storyboard); build with `--pdf`, serve,
@@ -98,7 +96,7 @@ ai1 never drives the browser: the agent captures with its own tool and hands the
 - **`steps.json`** (contract for publishers, with `SUMMARY.md`): steps keyed by id (from the caption or
   `--id`), captures by variant (before/after) and viewport (desktop/mobile), each with its `source`
   (path, size, mtime) until cleaned. Same step+variant+viewport replaces the image.
-- **Notes** (since v0.37.0, from [/ai1-design:design-review-usability](design.md#usability-review-ai1design-review-usability-since-v0370)):
+- **Notes** (since v0.37.0, from [/ai1:design-review-usability](design.md#usability-review-ai1design-review-usability-since-v0370)):
   `ai1 storyboard note --step <id> --severity P0..P3 --text ... [--profile] [--fix] [--viewport]` adds
   `{ id, severity, text, profile?, fix?, viewport? }` to the step's `notes`; `note --clear` removes all
   (a new review replaces the last). Additive, so `version` stays 1. Rendered under the step header

@@ -143,8 +143,8 @@ test('the module index agrees with each module file, and an event loads only its
   for (const [moduleIndexPosition, moduleEntry] of MODULE_INDEX.entries()) {
     const loadedModule = ALL_MODULES[moduleIndexPosition];
     assert.deepEqual(
-      { id: loadedModule.id, event: loadedModule.event, feature: loadedModule.feature, toolNames: loadedModule.toolNames, plugin: loadedModule.plugin },
-      { id: moduleEntry.id, event: moduleEntry.event, feature: moduleEntry.feature, toolNames: moduleEntry.toolNames, plugin: moduleEntry.plugin },
+      { id: loadedModule.id, event: loadedModule.event, feature: loadedModule.feature, toolNames: loadedModule.toolNames },
+      { id: moduleEntry.id, event: moduleEntry.event, feature: moduleEntry.feature, toolNames: moduleEntry.toolNames },
       moduleEntry.modulePath,
     );
   }

@@ -19,18 +19,18 @@ function readProjectSettings(projectRoot) {
 test('skill visibility: skills of disabled features leave the agent list, core and session skills stay', () => {
   const { skillOverrides } = applySkillVisibility({}, LATER_OFF_CONFIG);
   assert.equal(skillOverrides['ai1:later-write'], 'user-invocable-only');
-  assert.equal(skillOverrides['ai1-design:storyboard-record-flow'], 'user-invocable-only');
+  assert.equal(skillOverrides['ai1:storyboard-record-flow'], 'user-invocable-only');
   assert.equal(skillOverrides['ai1:okf-maintain-knowledge'], undefined, 'okf is on');
   assert.equal(skillOverrides['ai1:core-setup-repo'], undefined, 'core is always on');
   assert.equal(skillOverrides['ai1:session-fork-conversation'], undefined, 'session is not a feature');
 });
 
 test('skill visibility: turning a feature back on removes only what ai1 wrote; other overrides are kept', () => {
-  const projectSettings = { skillOverrides: { 'ai1:later-write': 'user-invocable-only', 'ai1-design:storyboard-record-flow': 'off', 'other:skill': 'name-only' } };
+  const projectSettings = { skillOverrides: { 'ai1:later-write': 'user-invocable-only', 'ai1:storyboard-record-flow': 'off', 'other:skill': 'name-only' } };
   const allOnConfig = { ...LATER_OFF_CONFIG, features: Object.fromEntries(KNOWN_FEATURE_IDS.map((featureId) => [featureId, true])) };
-  assert.deepEqual(applySkillVisibility(projectSettings, allOnConfig).skillOverrides, { 'ai1-design:storyboard-record-flow': 'off', 'other:skill': 'name-only' });
+  assert.deepEqual(applySkillVisibility(projectSettings, allOnConfig).skillOverrides, { 'ai1:storyboard-record-flow': 'off', 'other:skill': 'name-only' });
   assert.deepEqual(applySkillVisibility({ skillOverrides: { 'ai1:later-write': 'user-invocable-only' } }, allOnConfig), {}, 'an emptied skillOverrides goes away');
-  assert.equal(applySkillVisibility(projectSettings, LATER_OFF_CONFIG).skillOverrides['ai1-design:storyboard-record-flow'], 'off', 'the person\'s stronger choice stays');
+  assert.equal(applySkillVisibility(projectSettings, LATER_OFF_CONFIG).skillOverrides['ai1:storyboard-record-flow'], 'off', 'the person\'s stronger choice stays');
 });
 
 test('skill visibility: drift lists skills shown though their feature is off, or hidden though it is on', () => {
@@ -51,7 +51,7 @@ test('skill visibility: ai1 init writes skillOverrides for the features left off
   const userSettingsPath = join(mkdtempSync(join(tmpdir(), 'ai1-home-')), 'settings.json');
   setupRepo(projectRoot, { enabledFeatureIds: ['okf', 'later'], userSettingsPath });
   const projectSettings = readProjectSettings(projectRoot);
-  assert.equal(projectSettings.skillOverrides['ai1-design:storyboard-record-flow'], 'user-invocable-only');
+  assert.equal(projectSettings.skillOverrides['ai1:storyboard-record-flow'], 'user-invocable-only');
   assert.equal(projectSettings.skillOverrides['ai1:later-write'], undefined);
   assert.equal(projectSettings.enabledPlugins['ai1@ai1'], true);
 });
