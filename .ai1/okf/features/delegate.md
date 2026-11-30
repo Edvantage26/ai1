@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T14:44:46Z'
+  at: '2026-11-30T15:17:01Z'
 ---
 
 # What it does
@@ -101,6 +101,16 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   mode a `claude -p` run uses the default mode, where tools outside the repo's allow list are denied.
   Such a run carries a `warning` in its result; `--resume ... --permission-mode <mode>` resumes it with a
   mode (before v0.42.2 the option was ignored on resume, another blocked run).
+- **Claude Code's auto-mode classifier** (seen 2026-11-30 in a chain of real sessions across four repos,
+  all in auto): it, not ai1, caused most stops. It trusts only the repo the session started in, so a push
+  or commit into another repo is denied; it does not believe an approval written in a brief or a tool
+  description ("user approved" was denied twice); it denied `ai1 worktree finish` (a local merge) and a
+  commit chained with it in a delegated run, which then ended `done` with `denied` and its question
+  climbed every layer back to the person. ai1 cannot change it at runtime: the person's `autoMode`
+  settings can (`claude auto-mode config|critique|defaults`; `"$defaults"` as the first item keeps the
+  built-in rules and appends, without it a section replaces them), and a child run's command line
+  (`--allowedTools`). To find it in transcripts: tool results starting "Permission for this action was
+  denied by the Claude Code auto mode classifier".
 - **Status:** `done` / `needs-input` from the status line; `blocked` when `permission_denials` is not
   empty and the agent did not finish (in `claude -p` a hook `ask` counts as a denial in every mode,
   checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no status line.
