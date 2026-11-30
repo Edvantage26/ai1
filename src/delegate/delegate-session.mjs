@@ -11,18 +11,20 @@
 // `runCommand` so tests fake `claude`.
 
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { describeOwningRepository } from '../core/owning-repo.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 import { resolveClaudeCommand } from '../session/claude-command.mjs';
+import { findTranscriptPath } from '../session/conversation-turns.mjs';
 import { resolveStateDirectory } from '../core/session-state.mjs';
 import { delegationRecordPath, delegationReportPath, grantOneTimeAllow, readRememberedPermissionMode } from './delegate-state.mjs';
 import { findMainCheckout } from '../core/project-roots.mjs';
 import { WORK_DIRECTORY } from '../core/config.mjs';
 import { canonicalPlanPath, hashContractSection } from '../sizing/joint-plans.mjs';
+import { grantsForRepository, readActiveGrants, toAllowedToolRules } from '../sizing/plan-grants.mjs';
 
-const DEFAULT_TIMEOUT_MINUTES = 60;
+export const DEFAULT_TIMEOUT_MINUTES = 60;
 const STATUS_LINE_PATTERN = /^\s*AI1-DELEGATE:\s*(done|needs-input)\s*(?::\s*(.*))?$/gim;
 const MAX_TAIL_CHARACTERS = 600;
 // The delegated session's report is its whole last message; a design report runs to several thousand
@@ -41,9 +43,44 @@ export const DELEGATE_PROTOCOL = [
   '`.ai1/work/` is local scratch, ignored by git: files there are not committed. If the task asks to commit one, leave it there and say so.',
   'If you need a decision only the person can take, do not guess: stop and end your last message with the line `AI1-DELEGATE: needs-input: <the question>`.',
   'If a guard of this repository refuses or asks to confirm an action, do not reach the same result another way: stop and say what you wanted to run and why.',
+  'Run the task through to the end without stopping between steps: stop only for a decision only the person can take, a check that fails, or something the task does not cover.',
   'When the change is done and checked, end your last message with the line `AI1-DELEGATE: done`.',
   'Your last message is the only thing the caller receives: make it the complete report (what changed, what was left out and why, open points), never a reference to an earlier message.',
 ].join('\n');
+
+// The change protocol with what the person approved up front in the plan: the pushes and commands of
+// this repository it grants, run without asking (the push only after the checks pass).
+export function buildChangeProtocol(repositoryGrants = []) {
+  const pushGrants = repositoryGrants.filter((grant) => grant.kind === 'push');
+  const runGrants = repositoryGrants.filter((grant) => grant.kind === 'run');
+  if (!pushGrants.length && !runGrants.length) return DELEGATE_PROTOCOL;
+  const grantLines = [
+    ...pushGrants.map((grant) => `- push \`${grant.branch}\`: once your checks pass, run exactly \`git push origin ${grant.branch}\` yourself and name the pushed commit in your report`),
+    ...runGrants.map((grant) => `- run \`${grant.prefixWords.join(' ')}\` when the task reaches it`),
+  ];
+  return DELEGATE_PROTOCOL.replace('Do not push.', [
+    'Do not push, except what the person approved up front in the plan for this repository:',
+    ...grantLines,
+    'Nothing else beyond the task: no forced push, no other branch. If a granted action is refused, stop with the needs-input line naming it.',
+  ].join('\n'));
+}
+
+// Allow rules on the delegated run's command line, placed before an option that takes one value, so
+// the variadic `--allowedTools` never swallows the prompt.
+function allowedToolArguments(allowRules) {
+  return allowRules.length ? ['--allowedTools', ...allowRules] : [];
+}
+
+// The grants of `planPath` for the repository, or an error saying why there are none to carry.
+function readPlanGrantsFor(planPath, repoRoot, environment) {
+  const activeGrants = readActiveGrants(planPath, environment);
+  if (!activeGrants.active) throw new Error(`--plan ${planPath}: ${activeGrants.reason}`);
+  return { repositoryGrants: grantsForRepository(activeGrants.grants, repoRoot, planPath), planPermissionMode: activeGrants.permissionMode };
+}
+
+// Said before starting when no mode is known: in `claude -p` the default mode denies every tool the
+// repository does not allow, so a run without one usually stops at its first write (issue #12).
+export const NO_PERMISSION_MODE_REFUSAL = 'no permission mode: this session\'s mode was not found and none was given. Run it again with --permission-mode auto (recommended: the delegated session works unattended and Claude Code\'s classifier still checks each action), default (only the repository\'s allow list plus what the plan grants) or bypassPermissions (no checks but ai1\'s guards; only if the person chose it). A plan\'s `permission_mode` counts as given.';
 
 // The protocol of a design session (`ai1 delegate --design --joint <plan>`): this repository's part of a
 // joint plan, written as its sub-plan in its main checkout, linked back and pinned to the contract hash.
@@ -204,6 +241,7 @@ function finishRun({ baseRecord, commandResult, runCommand, environment }) {
     cost_usd: runOutcome.costUsd,
     runs: (baseRecord.runs || 0) + 1,
     warning: baseRecord.permission_mode ? undefined : NO_PERMISSION_MODE_WARNING,
+    grants_used: sessionReport?.grants_used ?? [],
     updated_at: new Date().toISOString(),
   };
   delegationRecord.record_path = saveRecord(delegationRecord, environment);
@@ -211,7 +249,7 @@ function finishRun({ baseRecord, commandResult, runCommand, environment }) {
 }
 
 // Starts a delegated session in `targetDirectory` with the brief (a file) or an inline task.
-export function startDelegation({ targetDirectory, briefPath, taskText, jointPlanPath, permissionMode, maxTurns, timeoutMinutes, claudeCommand, callerSessionId, environment = process.env, runCommand = runExternalCommand }) {
+export function startDelegation({ targetDirectory, briefPath, taskText, jointPlanPath, planPath, permissionMode, maxTurns, timeoutMinutes, claudeCommand, callerSessionId, environment = process.env, runCommand = runExternalCommand }) {
   const repoRoot = describeOwningRepository(resolve(targetDirectory), resolve(targetDirectory))?.repoRoot;
   if (!repoRoot) throw new Error(`${targetDirectory} is not inside a git repository`);
   let briefText = taskText ? String(taskText).trim() : '';
@@ -221,21 +259,31 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
   }
   if (!briefText) throw new Error('nothing to delegate: give --brief <file> or the task as text');
   if (jointPlanPath && !existsSync(jointPlanPath)) throw new Error(`no joint plan at ${jointPlanPath}`);
-  const finishProtocol = jointPlanPath ? buildDesignProtocol({ jointPlanPath, repoRoot }) : DELEGATE_PROTOCOL;
-  const effectivePermissionMode = permissionMode || readRememberedPermissionMode(callerSessionId, environment) || null;
+  // Grants go to build runs only: a design session changes no code and pushes nothing.
+  const { repositoryGrants, planPermissionMode } = planPath && !jointPlanPath ? readPlanGrantsFor(planPath, repoRoot, environment) : { repositoryGrants: [], planPermissionMode: null };
+  const finishProtocol = jointPlanPath ? buildDesignProtocol({ jointPlanPath, repoRoot }) : buildChangeProtocol(repositoryGrants);
+  const effectivePermissionMode = permissionMode || planPermissionMode || readRememberedPermissionMode(callerSessionId, environment) || null;
+  if (!effectivePermissionMode) throw new Error(NO_PERMISSION_MODE_REFUSAL);
   const sessionId = randomUUID();
   const startedAt = new Date().toISOString();
   const startSnapshot = snapshotRepository(repoRoot, runCommand);
+  const baseRecord = {
+    session_id: sessionId, repo: repoRoot, brief_path: briefPath || null, ...(jointPlanPath ? { design_for: canonicalPlanPath(jointPlanPath) } : {}),
+    ...(planPath ? { plan_path: resolve(planPath), grants: repositoryGrants.map((grant) => grant.text) } : {}),
+    permission_mode: effectivePermissionMode, claude_command: claudeCommand || null, timeout_minutes: Number(timeoutMinutes) || DEFAULT_TIMEOUT_MINUTES,
+    start_snapshot: startSnapshot, started_at: startedAt,
+  };
+  // Saved before the run: `ai1 delegate list` shows it while it works, and its ai1 reads the plan from it.
+  saveRecord({ ...baseRecord, status: 'running', runs: 0, updated_at: startedAt }, environment);
   const commandResult = runClaude({
     repoRoot,
     sessionId,
-    claudeArguments: ['-p', '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), `${briefText}\n\n${finishProtocol}`],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), `${briefText}\n\n${finishProtocol}`],
     claudeCommand,
     environment,
     runCommand,
     timeoutMinutes,
   });
-  const baseRecord = { session_id: sessionId, repo: repoRoot, brief_path: briefPath || null, ...(jointPlanPath ? { design_for: canonicalPlanPath(jointPlanPath) } : {}), permission_mode: effectivePermissionMode, claude_command: claudeCommand || null, start_snapshot: startSnapshot, started_at: startedAt };
   return finishRun({ baseRecord, commandResult, runCommand, environment });
 }
 
@@ -251,6 +299,9 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   if (!answerText || !String(answerText).trim()) throw new Error('give the person\'s answer to resume with');
   if (allowOnceSubject) grantOneTimeAllow(sessionId, baseRecord.repo, allowOnceSubject, environment);
   if (permissionMode) baseRecord.permission_mode = permissionMode;
+  // The plan's grants as they are now: approved and open, or none (expired, changed after the yes).
+  const repositoryGrants = baseRecord.plan_path && readActiveGrants(baseRecord.plan_path, environment).active ? readPlanGrantsFor(baseRecord.plan_path, baseRecord.repo, environment).repositoryGrants : [];
+  saveRecord({ ...baseRecord, status: 'running', updated_at: new Date().toISOString() }, environment);
   const resumeText = [
     `The person answered: ${String(answerText).trim()}`,
     ...(allowOnceSubject ? [`They confirmed this action once; run it exactly as written: ${allowOnceSubject}`] : []),
@@ -259,11 +310,42 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   const commandResult = runClaude({
     repoRoot: baseRecord.repo,
     sessionId,
-    claudeArguments: ['-p', '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), resumeText],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), resumeText],
     claudeCommand: claudeCommand || baseRecord.claude_command,
     environment,
     runCommand,
     timeoutMinutes,
   });
   return finishRun({ baseRecord, commandResult, runCommand, environment });
+}
+
+// The delegations recorded on this machine, newest first: repo, status (`running` while it works), plan,
+// and minutes since its transcript last changed, so the person sees work that has no window.
+export function listDelegations({ environment = process.env, now = Date.now(), limit = 20 } = {}) {
+  const directoryPath = delegationDirectory(environment);
+  if (!existsSync(directoryPath)) return [];
+  const delegationRecords = [];
+  for (const fileName of readdirSync(directoryPath)) {
+    if (!fileName.endsWith('.json') || fileName.endsWith('.report.json')) continue;
+    try {
+      delegationRecords.push(JSON.parse(readFileSync(join(directoryPath, fileName), 'utf8')));
+    } catch {
+      // A record being written: skip it this time.
+    }
+  }
+  return delegationRecords
+    .sort((firstRecord, secondRecord) => String(secondRecord.updated_at || secondRecord.started_at).localeCompare(String(firstRecord.updated_at || firstRecord.started_at)))
+    .slice(0, limit)
+    .map((delegationRecord) => {
+      const transcriptPath = findTranscriptPath(delegationRecord.session_id, environment);
+      const lastActivityMilliseconds = transcriptPath ? statSync(transcriptPath).mtimeMs : Date.parse(delegationRecord.updated_at || delegationRecord.started_at);
+      return {
+        session_id: delegationRecord.session_id,
+        repo: delegationRecord.repo,
+        status: delegationRecord.status,
+        plan: delegationRecord.plan_path || delegationRecord.design_for || null,
+        minutes_since_activity: Number.isFinite(lastActivityMilliseconds) ? Math.round((now - lastActivityMilliseconds) / 60_000) : null,
+        started_at: delegationRecord.started_at,
+      };
+    });
 }

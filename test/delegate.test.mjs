@@ -36,6 +36,7 @@ function createWorkspace() {
   const launchRoot = createRepository(workspaceRoot, 'launch', { features: {} });
   const targetRoot = createRepository(workspaceRoot, 'target', { features: {} });
   const environment = { AI1_DECISION_LOG: '0', CLAUDE_PLUGIN_DATA: join(workspaceRoot, '.plugin-data'), CLAUDE_PROJECT_DIR: launchRoot, CLAUDE_CODE_SESSION_ID: 'caller-session' };
+  rememberPermissionMode('caller-session', 'auto', environment);
   return { workspaceRoot, launchRoot, targetRoot, environment };
 }
 
@@ -275,12 +276,13 @@ test('from a Bash call (no CLAUDE_PROJECT_DIR, another folder) the mode the hook
   assert.equal(JSON.parse(outputs[0]).status, 'done', 'resumed from another folder');
 });
 
-test('resume takes --permission-mode, and a run without any mode says so in the result [foreign-repo-delegation:S3]', () => {
+test('without any mode a delegation refuses before starting and recommends auto; resume takes --permission-mode [conductor-grants:S4]', () => {
   const { targetRoot, environment } = createWorkspace();
   const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), result: 'Blocked.', permission_denials: claudeCalls.length === 1 ? [{ tool_name: 'Write', tool_input: { file_path: '/x' } }] : [] }));
-  const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'unknown-session', environment, runCommand });
-  assert.equal(firstRecord.permission_mode, null);
-  assert.match(firstRecord.warning, /no permission mode/);
+  assert.throws(() => startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'unknown-session', environment, runCommand }), /--permission-mode auto \(recommended/);
+  assert.equal(claudeCalls.length, 0, 'nothing was started');
+  const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'unknown-session', permissionMode: 'default', environment, runCommand });
+  assert.equal(firstRecord.permission_mode, 'default', 'an explicit default runs');
   const secondRecord = resumeDelegation({ sessionId: firstRecord.session_id, answerText: 'sigue', permissionMode: 'bypassPermissions', environment, runCommand });
   const resumeArguments = claudeCalls[1].programArguments;
   assert.equal(resumeArguments[resumeArguments.indexOf('--permission-mode') + 1], 'bypassPermissions');

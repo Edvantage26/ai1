@@ -18,6 +18,7 @@ import { applyForkOpener, detectForkHost } from '../session/fork-host.mjs';
 import { readFileSync } from 'node:fs';
 import { readPersonTurns } from '../session/conversation-turns.mjs';
 import { describeSplitSeed, forkFullConversation, startBriefConversation, resolveHandoffPath, runExternalCommand } from '../session/fork-session.mjs';
+import { ONE_LEVEL_REFUSAL } from './delegate-command.mjs';
 
 export const FORK_USAGE = 'usage: ai1 fork full [--title "<t>"] [--task "<first instruction>"] [--claude-command "<cmd>"] | brief --file <brief.md> [--title "<t>"] [--cwd <dir>] | turns [--last <n>] | split --at <turn> --side "<side task>" --slug <slug> [--title "<t>"] [--note-file <f>] [--claude-command "<cmd>"] | brief-path <slug> | host  (full, split and brief take --open-command "<cmd>"; all take --opener <auto|vscode|desktop|terminal> and --json)';
 
@@ -42,6 +43,7 @@ function requireSessionId(environment) {
 }
 
 export function runForkCommand(repoRoot, commandArguments, { readOption, environment = process.env, runCommand = runExternalCommand, platformName = process.platform, writeOutput = console.log }) {
+  if (environment.AI1_DELEGATION) throw new Error(ONE_LEVEL_REFUSAL);
   const [subcommandName, firstArgument] = commandArguments;
   const wantsJson = commandArguments.includes('--json');
   const { host, notice: openerNotice } = applyForkOpener(detectForkHost(environment, platformName), readOption('--opener'));

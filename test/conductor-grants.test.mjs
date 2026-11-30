@@ -1,0 +1,128 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { listDelegations, startDelegation } from '../src/delegate/delegate-session.mjs';
+import { rememberPermissionMode } from '../src/delegate/delegate-state.mjs';
+import { ONE_LEVEL_REFUSAL, runDelegateCommand } from '../src/cli/delegate-command.mjs';
+import { runForkCommand } from '../src/cli/fork-command.mjs';
+import { listGrantsUsed } from '../src/delegate/delegate-report.mjs';
+import { recordGrantApproval } from '../src/sizing/plan-grants.mjs';
+
+function createRepository(parentDirectory, repoName) {
+  const repoRoot = join(parentDirectory, repoName);
+  mkdirSync(join(repoRoot, '.ai1'), { recursive: true });
+  writeFileSync(join(repoRoot, '.ai1', 'config.json'), JSON.stringify({ features: {} }));
+  writeFileSync(join(repoRoot, '.gitignore'), '.ai1/work/\n');
+  execFileSync('git', ['init', '-q', '-b', 'main', repoRoot]);
+  execFileSync('git', ['-C', repoRoot, '-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.']);
+  execFileSync('git', ['-C', repoRoot, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init']);
+  return repoRoot;
+}
+
+const PLAN_TEXT = `---
+title: Engine change
+status: approved
+permission_mode: auto
+---
+
+# Grants
+- engine: push main
+- engine: run "./scripts/deploy.sh production"
+`;
+
+function createWorkspace() {
+  const workspaceRoot = realpathSync(mkdtempSync(join(tmpdir(), 'ai1-conductor-')));
+  const conductorRoot = createRepository(workspaceRoot, 'conductor');
+  const engineRoot = createRepository(workspaceRoot, 'engine');
+  const planPath = join(conductorRoot, '.ai1', 'work', 'engine-change', 'plan.md');
+  mkdirSync(join(planPath, '..'), { recursive: true });
+  writeFileSync(planPath, PLAN_TEXT);
+  const environment = { AI1_DECISION_LOG: '0', CLAUDE_PLUGIN_DATA: join(workspaceRoot, '.plugin-data'), CLAUDE_PROJECT_DIR: conductorRoot, CLAUDE_CODE_SESSION_ID: 'conductor-session' };
+  return { workspaceRoot, conductorRoot, engineRoot, planPath, environment };
+}
+
+function fakeRunner(respond) {
+  const claudeCalls = [];
+  const runCommand = (programName, programArguments, commandOptions = {}) => {
+    if (programName === 'claude') {
+      claudeCalls.push({ programArguments, commandOptions });
+      return respond(programArguments);
+    }
+    const commandResult = spawnSync(programName, programArguments, { cwd: commandOptions.cwd, encoding: 'utf8' });
+    return { status: commandResult.status ?? 1, stdout: commandResult.stdout || '', stderr: commandResult.stderr || '' };
+  };
+  return { runCommand, claudeCalls };
+}
+
+function claudeDone(programArguments) {
+  const sessionId = programArguments[programArguments.indexOf('--session-id') + 1];
+  return { status: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, permission_denials: [], session_id: sessionId, result: 'Pushed.\nAI1-DELEGATE: done' }), stderr: '' };
+}
+
+test('a delegation started with an approved plan carries its grants: allow rules for the classifier, the push in its protocol, the plan mode [conductor-grants:S1] [conductor-grants:S8]', () => {
+  const { engineRoot, planPath, environment } = createWorkspace();
+  const { runCommand, claudeCalls } = fakeRunner(claudeDone);
+  assert.throws(() => startDelegation({ targetDirectory: engineRoot, taskText: 'Change it', planPath, environment, runCommand }), /not approved this plan/);
+  recordGrantApproval(planPath, environment);
+  const delegationRecord = startDelegation({ targetDirectory: engineRoot, taskText: 'Change it', planPath, environment, runCommand });
+  const programArguments = claudeCalls[0].programArguments;
+  const allowedIndex = programArguments.indexOf('--allowedTools');
+  assert.deepEqual(programArguments.slice(allowedIndex + 1, allowedIndex + 6), ['Bash(git push origin main)', 'Bash(git push -u origin main)', 'Bash(git push origin HEAD:main)', 'Bash(./scripts/deploy.sh production)', 'Bash(./scripts/deploy.sh production *)']);
+  assert.equal(programArguments[allowedIndex + 6], '--output-format', 'an option with one value follows, so the prompt is not taken as a rule');
+  assert.equal(programArguments[programArguments.indexOf('--permission-mode') + 1], 'auto', 'the plan mode');
+  const promptText = programArguments.at(-1);
+  assert.match(promptText, /run exactly `git push origin main` yourself/);
+  assert.doesNotMatch(promptText, /Do not push\.\n/);
+  assert.match(promptText, /Run the task through to the end without stopping between steps/);
+  assert.deepEqual(delegationRecord.grants, ['engine: push main', 'engine: run "./scripts/deploy.sh production"']);
+});
+
+test('the delegated session reports which grants its commands used [conductor-grants:S1]', () => {
+  const { workspaceRoot } = createWorkspace();
+  const transcriptPath = join(workspaceRoot, 'child.jsonl');
+  const toolUse = (commandText) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: commandText } }] } });
+  writeFileSync(transcriptPath, [toolUse('npm test'), toolUse('git push origin main'), toolUse('git push --force origin main')].join('\n') + '\n');
+  const sessionGrants = [{ kind: 'push', branch: 'main', text: 'engine: push main' }, { kind: 'run', prefixWords: ['./deploy.sh', 'prod'], text: 'engine: run "./deploy.sh prod"' }];
+  assert.deepEqual(listGrantsUsed(transcriptPath, sessionGrants), ['engine: push main']);
+});
+
+test('a delegated session cannot delegate or fork again; it hands the need back to the conversation in charge [conductor-grants:S5]', () => {
+  const { conductorRoot, engineRoot, environment } = createWorkspace();
+  const delegatedEnvironment = { ...environment, AI1_DELEGATION: 'child-1' };
+  const readOption = (optionName) => (optionName === '--cwd' ? engineRoot : undefined);
+  assert.throws(() => runDelegateCommand(conductorRoot, ['--cwd', engineRoot, 'Do it'], { readOption, environment: delegatedEnvironment, writeOutput: () => {}, writeNotice: () => {} }), /AI1-DELEGATE: needs-input: <repo> needs <the change>/);
+  assert.throws(() => runForkCommand(conductorRoot, ['brief', 'x'], { readOption: () => undefined, environment: delegatedEnvironment, writeOutput: () => {} }), (thrownError) => thrownError.message === ONE_LEVEL_REFUSAL);
+});
+
+test('ai1 delegate says how long the run may take, so the tool call that runs it is not cut first [conductor-grants:S9]', () => {
+  const { conductorRoot, engineRoot, environment } = createWorkspace();
+  rememberPermissionMode('conductor-session', 'auto', environment);
+  const { runCommand } = fakeRunner(claudeDone);
+  const notices = [];
+  const readOption = (optionName) => ({ '--cwd': engineRoot, '--timeout': '90' })[optionName];
+  runDelegateCommand(conductorRoot, ['--cwd', engineRoot, '--timeout', '90', 'Do it'], { readOption, environment, runCommand, writeOutput: () => {}, writeNotice: (noticeText) => notices.push(noticeText) });
+  assert.match(notices.join('\n'), /up to 90 minutes; give the tool call that runs it a longer timeout \(5700000 ms\)/);
+});
+
+test('ai1 delegate list shows the delegations of this machine, a running one included [conductor-grants:S10]', () => {
+  const { engineRoot, environment } = createWorkspace();
+  rememberPermissionMode('conductor-session', 'auto', environment);
+  let listedWhileRunning = null;
+  const { runCommand } = fakeRunner((programArguments) => {
+    listedWhileRunning = listDelegations({ environment });
+    return claudeDone(programArguments);
+  });
+  const delegationRecord = startDelegation({ targetDirectory: engineRoot, taskText: 'Do it', callerSessionId: 'conductor-session', environment, runCommand });
+  assert.equal(listedWhileRunning[0].status, 'running');
+  assert.equal(listedWhileRunning[0].repo, engineRoot);
+  const outputs = [];
+  runDelegateCommand(engineRoot, ['list'], { readOption: () => undefined, environment, writeOutput: (outputText) => outputs.push(outputText) });
+  const listed = JSON.parse(outputs[0]);
+  assert.equal(listed[0].session_id, delegationRecord.session_id);
+  assert.equal(listed[0].status, 'done');
+  assert.equal(typeof listed[0].minutes_since_activity, 'number');
+  assert.ok(readFileSync(delegationRecord.record_path, 'utf8').includes('"timeout_minutes": 60'));
+});
