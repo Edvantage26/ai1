@@ -71,6 +71,12 @@ function allowedToolArguments(allowRules) {
   return allowRules.length ? ['--allowedTools', ...allowRules] : [];
 }
 
+// The prompt after `--`: a brief that starts with a dash (a plan.md with its `---` frontmatter) would be
+// read by `claude` as an unknown option and exit 1 (issue #13); `--` also ends `--allowedTools`.
+function promptArguments(promptText) {
+  return ['--', promptText];
+}
+
 // The grants of `planPath` for the repository, or an error saying why there are none to carry.
 function readPlanGrantsFor(planPath, repoRoot, environment) {
   const activeGrants = readActiveGrants(planPath, environment);
@@ -278,7 +284,7 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
   const commandResult = runClaude({
     repoRoot,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), `${briefText}\n\n${finishProtocol}`],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), ...promptArguments(`${briefText}\n\n${finishProtocol}`)],
     claudeCommand,
     environment,
     runCommand,
@@ -310,7 +316,7 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   const commandResult = runClaude({
     repoRoot: baseRecord.repo,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), resumeText],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
     claudeCommand: claudeCommand || baseRecord.claude_command,
     environment,
     runCommand,

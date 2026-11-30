@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T15:58:22Z'
+  at: '2026-11-30T22:29:54Z'
 ---
 
 # What it does
@@ -130,6 +130,11 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   (`~/.claude/plugins/data/ai1-inline`), so the CLI and the child share state. Result: the child pushed
   `main` by itself (`grants_used: ["engine: push main"]`), `git push origin HEAD:dev` came back in
   `denied` (the repo rule's ask), status `done`, ~2 minutes.
+- **The prompt goes after `--`** (issue #13, 2026-11-30): a brief that is a plan.md starts with its `---`
+  frontmatter, and `claude` read it as an option (`error: unknown option '---...'`, exit 1, "claude exited 1
+  without a JSON result"). It looked like `--plan` failing because that is when the brief was the sub-plan
+  file. `--` also ends the variadic `--allowedTools`. A session started on an older ai1 runs its own CLI
+  version (the launcher prefers `AI1_PLUGIN_ROOT`), which ignores options it does not know, such as `--plan`.
 - **Status:** `done` / `needs-input` from the status line; `blocked` when `permission_denials` is not
   empty and the agent did not finish (in `claude -p` a hook `ask` counts as a denial in every mode,
   checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no status line.

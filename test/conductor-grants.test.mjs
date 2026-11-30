@@ -80,6 +80,19 @@ test('a delegation started with an approved plan carries its grants: allow rules
   assert.deepEqual(delegationRecord.grants, ['engine: push main', 'engine: run "./scripts/deploy.sh production"']);
 });
 
+test('a brief that starts with frontmatter dashes reaches claude as the prompt, after --, never as an option (issue #13)', () => {
+  const { engineRoot, planPath, environment } = createWorkspace();
+  recordGrantApproval(planPath, environment);
+  const { runCommand, claudeCalls } = fakeRunner(claudeDone);
+  const briefPath = join(engineRoot, '.ai1', 'work', 'part', 'plan.md');
+  mkdirSync(join(briefPath, '..'), { recursive: true });
+  writeFileSync(briefPath, '---\ntitle: engine part\nstatus: ready\n---\n# Steps\n- [ ] 1. build it\n');
+  startDelegation({ targetDirectory: engineRoot, briefPath, planPath, environment, runCommand });
+  const programArguments = claudeCalls[0].programArguments;
+  assert.equal(programArguments.at(-2), '--');
+  assert.match(programArguments.at(-1), /^---\ntitle: engine part/);
+});
+
 test('the delegated session reports which grants its commands used [conductor-grants:S1]', () => {
   const { workspaceRoot } = createWorkspace();
   const transcriptPath = join(workspaceRoot, 'child.jsonl');
