@@ -243,6 +243,18 @@ test('Claude is started with the given command, from --claude-command or AI1_CLA
   ]);
 });
 
+test('a delegation decided without touching the other repository inherits the mode the hook saw on the `ai1 delegate` call itself [foreign-repo-delegation:S3]', async () => {
+  const { launchRoot, targetRoot, environment } = createWorkspace();
+  const foreignRepoModule = (await import('../src/delegate/foreign-repo.mjs')).default;
+  // no edit of targetRoot before: the only call the hook sees is the one that runs `ai1 delegate`, by its full path
+  foreignRepoModule.run({ hookInput: { session_id: 'caller-session', cwd: launchRoot, tool_name: 'Bash', tool_input: { command: `/opt/ai1/bin/ai1 delegate --cwd ${targetRoot} --brief brief.md 2>&1 | tail -40` }, permission_mode: 'auto' }, projectRoot: launchRoot, config: { features: {} }, environment });
+  const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), result: 'Done.\nAI1-DELEGATE: done' }));
+  const delegationRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'caller-session', environment, runCommand });
+  assert.equal(delegationRecord.permission_mode, 'auto');
+  assert.equal(delegationRecord.warning, undefined, 'no "no permission mode" warning');
+  assert.equal(claudeCalls[0].programArguments[claudeCalls[0].programArguments.indexOf('--permission-mode') + 1], 'auto');
+});
+
 test('from a Bash call (no CLAUDE_PROJECT_DIR, another folder) the mode the hook saw is inherited and the run can be resumed [foreign-repo-delegation:S3]', async () => {
   const { launchRoot, targetRoot, environment, workspaceRoot } = createWorkspace();
   const foreignRepoModule = (await import('../src/delegate/foreign-repo.mjs')).default;

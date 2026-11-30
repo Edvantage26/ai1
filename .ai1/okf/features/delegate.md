@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:54:53Z'
+  at: '2026-11-30T14:44:46Z'
 ---
 
 # What it does
@@ -90,7 +90,10 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   expired"); the command a machine needs (a wrapper that logs in its account) goes in the person's skill
   customization, never in the plugin ([host tooling stays out](../decisions/host-tooling-out-of-plugin.md)).
 - The permission mode is inherited from the calling session (recorded by `foreign-repo` from the hook
-  input), `--permission-mode` overrides it. Hooks run in every mode, so the repo's guards always apply.
+  input on any edit of another repo with ai1 and on the Bash call that runs `ai1 delegate` itself, by
+  name or full path), `--permission-mode` overrides it. Recording it only on edits left a delegation
+  decided up front (the change needs the other repo's skills, nothing touched there first) in the
+  default mode, with the "no permission mode" warning (issue #12, 2026-11-30). Hooks run in every mode, so the repo's guards always apply.
   The mode and the "do it here" allows are keyed by the **session id only**: the CLI runs from a Bash
   call, where `CLAUDE_PROJECT_DIR` is not set and the folder may differ from the launch root the hook saw.
   Keyed by launch root (v0.40-v0.41) the CLI never found the mode, and a delegated run started without

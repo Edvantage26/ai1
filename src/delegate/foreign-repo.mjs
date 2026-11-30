@@ -24,6 +24,9 @@ const MODULE_FEATURE = 'delegate';
 // Files of another repository a session may change from here before it must delegate, when that
 // repository says nothing: on by default (decided by the person on 2026-11-28, "algo por defecto").
 const DEFAULT_HOT_MAX_FILES = 3;
+// A shell call that runs `ai1 delegate` (also by its full path): the session's mode is remembered just
+// before it runs, so a delegation decided without touching the other repository inherits it too (#12).
+const DELEGATE_INVOCATION = /\bai1\s+delegate\b/;
 
 // The repository's own decision: its config (or its main checkout's) enables this module.
 function delegateEnabledIn(repoRoot) {
@@ -149,8 +152,9 @@ export default {
   run({ hookInput, projectRoot, config, environment, enabledModules = [] }) {
     const { delegatedRepositories, plainRepositories, allowedTargets, hotTargets } = describeForeignEdits(hookInput, projectRoot, Boolean(config), environment);
     // Any edit of another repository with ai1 may end in a delegation (now, past the hot-edit cap, or
-    // from its main checkout): the delegated run inherits this session's mode.
-    if (delegatedRepositories.size || hotTargets.size) rememberPermissionMode(hookInput.session_id, hookInput.permission_mode, environment);
+    // from its main checkout), and so does running `ai1 delegate`: the delegated run inherits this session's mode.
+    const invokesDelegate = hookInput.tool_name === 'Bash' && DELEGATE_INVOCATION.test(hookInput.tool_input?.command || '');
+    if (delegatedRepositories.size || hotTargets.size || invokesDelegate) rememberPermissionMode(hookInput.session_id, hookInput.permission_mode, environment);
     if (delegatedRepositories.size) {
       const [repoRoot, rawPath] = [...delegatedRepositories][0];
       return denyDecision(MODULE_ID, [
