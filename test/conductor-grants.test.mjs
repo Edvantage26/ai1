@@ -97,6 +97,17 @@ test('a delegated session cannot delegate or fork again; it hands the need back 
   assert.throws(() => runForkCommand(conductorRoot, ['brief', 'x'], { readOption: () => undefined, environment: delegatedEnvironment, writeOutput: () => {} }), (thrownError) => thrownError.message === ONE_LEVEL_REFUSAL);
 });
 
+test('an approved plan with "<repo>: edit here" lets the conversation in charge edit that repo directly, under its guards [conductor-grants:S6]', async () => {
+  const foreignRepoModule = (await import('../src/delegate/foreign-repo.mjs')).default;
+  const { conductorRoot, engineRoot, planPath, environment } = createWorkspace();
+  writeFileSync(join(engineRoot, '.ai1', 'config.json'), JSON.stringify({ features: {}, modules: { 'foreign-repo': { hot_max_files: 0 } } }));
+  writeFileSync(planPath, PLAN_TEXT.replace('- engine: push main', '- engine: push main\n- engine: edit here'));
+  const editEngine = () => foreignRepoModule.run({ hookInput: { session_id: 'conductor-session', cwd: conductorRoot, tool_name: 'Edit', tool_input: { file_path: join(engineRoot, 'app.py'), old_string: 'a', new_string: 'b' }, permission_mode: 'auto' }, projectRoot: conductorRoot, config: { features: {} }, environment });
+  assert.equal(editEngine().kind, 'deny', 'not approved yet: delegate it');
+  recordGrantApproval(planPath, environment);
+  assert.notEqual(editEngine().kind, 'deny', 'the approved plan says to edit it here');
+});
+
 test('ai1 delegate says how long the run may take, so the tool call that runs it is not cut first [conductor-grants:S9]', () => {
   const { conductorRoot, engineRoot, environment } = createWorkspace();
   rememberPermissionMode('conductor-session', 'auto', environment);

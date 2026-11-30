@@ -174,7 +174,9 @@ export function listGrantsUsedBy(commandLine, repositoryGrants) {
 
 // The grants that apply to commands run in `projectRoot` from this session: in a delegated session, those
 // of the plan it was started with; otherwise those of this repo's approved plans (the conversation in charge).
-export function readSessionGrants({ projectRoot, sharedRoot = projectRoot, environment = process.env }) {
+// The approved, open plans this session works under, each { planPath, grants }: in a delegated session the
+// plan it was started with; otherwise this repo's own plans (the conversation in charge).
+function readSessionPlans({ projectRoot, sharedRoot = projectRoot, environment = process.env }) {
   const planPaths = [];
   if (environment.AI1_DELEGATION) {
     const delegationRecord = readStateJson(delegationRecordPath(environment.AI1_DELEGATION, environment), null);
@@ -184,12 +186,24 @@ export function readSessionGrants({ projectRoot, sharedRoot = projectRoot, envir
       if (!CLOSED_STATUSES.has(workPlan.status)) planPaths.push(workPlan.planPath);
     }
   }
-  const sessionGrants = [];
-  for (const planPath of planPaths) {
-    const activeGrants = readActiveGrants(planPath, environment);
-    if (activeGrants.active) sessionGrants.push(...grantsForRepository(activeGrants.grants, projectRoot, planPath));
+  return planPaths
+    .map((planPath) => ({ planPath, activeGrants: readActiveGrants(planPath, environment) }))
+    .filter(({ activeGrants }) => activeGrants.active)
+    .map(({ planPath, activeGrants }) => ({ planPath, grants: activeGrants.grants }));
+}
+
+// The grants that apply to commands run in `projectRoot` from this session.
+export function readSessionGrants({ projectRoot, sharedRoot = projectRoot, environment = process.env }) {
+  return readSessionPlans({ projectRoot, sharedRoot, environment }).flatMap(({ planPath, grants }) => grantsForRepository(grants, projectRoot, planPath));
+}
+
+// The main checkouts the session's plans let it edit directly (`<repo>: edit here`), as `delegate allow` does.
+export function listEditHereRepositories({ projectRoot, sharedRoot = projectRoot, environment = process.env }) {
+  const editableCheckouts = new Set();
+  for (const { planPath, grants } of readSessionPlans({ projectRoot, sharedRoot, environment })) {
+    for (const grant of grants) if (grant.kind === 'edit-here') editableCheckouts.add(resolveGrantRepository(grant.repo, planPath));
   }
-  return sessionGrants;
+  return editableCheckouts;
 }
 
 // Whether every simple command of a shell line that `isFlagged` picks is covered by one of the grants.

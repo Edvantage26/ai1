@@ -17,6 +17,7 @@ import { findMainCheckout } from '../core/project-roots.mjs';
 import { listToolCallChanges } from '../core/tool-call-paths.mjs';
 import { checkTargetGuards, listCommandDirectories, loadMainCheckoutConfig } from './target-guards.mjs';
 import { isKnowledgeBundleFile } from './target-knowledge.mjs';
+import { listEditHereRepositories } from '../sizing/plan-grants.mjs';
 import { noteRepositoryOnce, readAllowedRepositories, readHotEditedFiles, recordHotEditedFiles, rememberPermissionMode } from './delegate-state.mjs';
 
 const MODULE_ID = 'foreign-repo';
@@ -63,6 +64,8 @@ export function describeForeignEdits(hookInput, projectRoot, launchHasAi1, envir
   const workingDirectory = hookInput.cwd || projectRoot;
   const { changes } = listToolCallChanges(hookInput, workingDirectory);
   const allowedMainCheckouts = new Set(Object.keys(readAllowedRepositories(hookInput.session_id, environment)).map((allowedRoot) => findMainCheckout(allowedRoot)));
+  // A repo the person's approved plan says to edit from here (`<repo>: edit here`) counts as allowed.
+  for (const editableCheckout of listEditHereRepositories({ projectRoot, environment })) allowedMainCheckouts.add(editableCheckout);
   const delegatedRepositories = new Map();
   const plainRepositories = new Map();
   const allowedTargets = new Map();
