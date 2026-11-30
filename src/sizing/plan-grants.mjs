@@ -18,7 +18,8 @@ import { findMainCheckout, findWorkingTreeTop } from '../core/project-roots.mjs'
 import { readStateJson, resolveStateDirectory, shortHash, writeStateText } from '../core/session-state.mjs';
 import { splitSimpleCommands } from '../core/shell-parse.mjs';
 import { canonicalPlanPath, readScalar } from './joint-plans.mjs';
-import { readPlanStatus } from './sizing-work.mjs';
+import { listPlanRoots, listWorkPlans, readPlanStatus } from './sizing-work.mjs';
+import { delegationRecordPath } from '../delegate/delegate-state.mjs';
 
 export const PLAN_PERMISSION_MODES = new Set(['auto', 'default', 'bypassPermissions']);
 const CLOSED_STATUSES = new Set(['done', 'abandoned']);
@@ -169,4 +170,30 @@ export function listGrantsUsedBy(commandLine, repositoryGrants) {
     for (const grant of repositoryGrants) if (isCommandGranted(simpleCommand.words, grant)) usedGrants.add(grant.text);
   }
   return [...usedGrants];
+}
+
+// The grants that apply to commands run in `projectRoot` from this session: in a delegated session, those
+// of the plan it was started with; otherwise those of this repo's approved plans (the conversation in charge).
+export function readSessionGrants({ projectRoot, sharedRoot = projectRoot, environment = process.env }) {
+  const planPaths = [];
+  if (environment.AI1_DELEGATION) {
+    const delegationRecord = readStateJson(delegationRecordPath(environment.AI1_DELEGATION, environment), null);
+    if (delegationRecord?.plan_path) planPaths.push(delegationRecord.plan_path);
+  } else {
+    for (const workPlan of listWorkPlans(listPlanRoots(projectRoot, sharedRoot))) {
+      if (!CLOSED_STATUSES.has(workPlan.status)) planPaths.push(workPlan.planPath);
+    }
+  }
+  const sessionGrants = [];
+  for (const planPath of planPaths) {
+    const activeGrants = readActiveGrants(planPath, environment);
+    if (activeGrants.active) sessionGrants.push(...grantsForRepository(activeGrants.grants, projectRoot, planPath));
+  }
+  return sessionGrants;
+}
+
+// Whether every simple command of a shell line that `isFlagged` picks is covered by one of the grants.
+export function areFlaggedCommandsGranted(commandLine, sessionGrants, isFlagged) {
+  const flaggedCommands = splitSimpleCommands(String(commandLine || '')).filter(isFlagged);
+  return flaggedCommands.length > 0 && flaggedCommands.every((simpleCommand) => sessionGrants.some((grant) => isCommandGranted(simpleCommand.words, grant)));
 }

@@ -10,6 +10,7 @@ import { allowDecision, askDecision, denyDecision } from '../core/hook-io.mjs';
 import { matchesAnyGlob } from '../core/path-glob.mjs';
 import { splitSimpleCommands } from '../core/shell-parse.mjs';
 import { consumeOneTimeAllow, oneTimeAllowSubject } from '../delegate/delegate-state.mjs';
+import { areFlaggedCommandsGranted, readSessionGrants } from '../sizing/plan-grants.mjs';
 
 const MODULE_ID = 'repo-rules';
 const MAX_TESTED_CHARACTERS = 20000;
@@ -61,7 +62,7 @@ export default {
   toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'mcp__*'],
   feature: 'danger',
   description: 'Applies the repo\'s own rules (`rules` in .ai1/config.json): ask or refuse matching commands and edits.',
-  run({ hookInput, projectRoot, config, environment }) {
+  run({ hookInput, projectRoot, sharedRoot, config, environment }) {
     const matchedRules = findRepoRuleMatches(hookInput, projectRoot, config.rules);
     if (matchedRules.length === 0) return allowDecision();
     const ruleLines = matchedRules.map((repoRule) => `[${repoRule.id}] ${repoRule.message}`).join(' ');
@@ -70,6 +71,12 @@ export default {
     }
     // The person confirmed this exact call once for a delegated session (ai1 delegate --allow-once).
     if (consumeOneTimeAllow(hookInput.session_id, projectRoot, oneTimeAllowSubject(hookInput.tool_input), environment)) return allowDecision();
+    // Or approved it up front in a plan's `# Grants`: every command the asking rules flag is granted.
+    if (hookInput.tool_name === 'Bash') {
+      const askingPatterns = matchedRules.map((repoRule) => ruleRegExp(repoRule, repoRule.pattern));
+      const isFlagged = (simpleCommand) => askingPatterns.some((rulePattern) => rulePattern.test(simpleCommand.text.slice(0, MAX_TESTED_CHARACTERS)));
+      if (areFlaggedCommandsGranted(hookInput.tool_input?.command, readSessionGrants({ projectRoot, sharedRoot, environment }), isFlagged)) return allowDecision();
+    }
     return askDecision(MODULE_ID, `${ruleLines} (a rule of this repo). The person confirms.`, matchedRules.map((repoRule) => repoRule.id));
   },
 };

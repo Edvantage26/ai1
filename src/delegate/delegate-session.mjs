@@ -17,7 +17,7 @@ import { describeOwningRepository } from '../core/owning-repo.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 import { resolveClaudeCommand } from '../session/claude-command.mjs';
 import { resolveStateDirectory } from '../core/session-state.mjs';
-import { delegationReportPath, grantOneTimeAllow, readRememberedPermissionMode } from './delegate-state.mjs';
+import { delegationRecordPath, delegationReportPath, grantOneTimeAllow, readRememberedPermissionMode } from './delegate-state.mjs';
 import { findMainCheckout } from '../core/project-roots.mjs';
 import { WORK_DIRECTORY } from '../core/config.mjs';
 import { canonicalPlanPath, hashContractSection } from '../sizing/joint-plans.mjs';
@@ -143,7 +143,7 @@ function delegationDirectory(environment) {
 }
 
 function recordPath(sessionId, environment) {
-  return join(delegationDirectory(environment), `${sessionId}.json`);
+  return delegationRecordPath(sessionId, environment);
 }
 
 function saveRecord(delegationRecord, environment) {

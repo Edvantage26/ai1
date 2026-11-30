@@ -86,3 +86,20 @@ test('grants count only once approved, and stop counting when changed afterwards
   assert.match(readActiveGrants(planPath, environment).reason, /expired/);
   assert.equal(hashGrants('---\ntitle: x\n---\n# Steps\n'), '', 'a plan without grants has nothing to pin');
 });
+
+test('a repo rule that asks is lifted by a granted command, in the conversation in charge and in a delegated session [conductor-grants:S1]', async () => {
+  const repoRulesModule = (await import('../src/guards/repo-rules.mjs')).default;
+  const { conductorRoot, engineRoot, planPath, environment } = createWorkspace(PLAN_TEXT.replace('- engine: push main', '- engine: push main\n- conductor: run "./scripts/deploy.sh production"'));
+  const config = { rules: [{ id: 'confirm-deploys', on: 'bash', pattern: 'deploy\\.sh|git push', action: 'ask', message: 'deploys are confirmed' }] };
+  const runRule = (commandLine, projectRoot, ruleEnvironment) => repoRulesModule.run({ hookInput: { session_id: 's1', tool_name: 'Bash', tool_input: { command: commandLine } }, projectRoot, sharedRoot: projectRoot, config, environment: ruleEnvironment });
+  assert.equal(runRule('./scripts/deploy.sh production', conductorRoot, environment).kind, 'ask', 'not approved yet');
+  recordGrantApproval(planPath, environment);
+  assert.equal(runRule('./scripts/deploy.sh production', conductorRoot, environment).kind, 'allow', 'the conversation in charge runs what the plan grants');
+  assert.equal(runRule('./scripts/deploy.sh staging', conductorRoot, environment).kind, 'ask', 'outside the grant');
+  // a delegated session in the engine repo, started with that plan
+  const delegatedEnvironment = { ...environment, AI1_DELEGATION: 'child-1' };
+  mkdirSync(join(environment.CLAUDE_PLUGIN_DATA, 'state', 'delegations'), { recursive: true });
+  writeFileSync(join(environment.CLAUDE_PLUGIN_DATA, 'state', 'delegations', 'child-1.json'), JSON.stringify({ session_id: 'child-1', plan_path: planPath }));
+  assert.equal(runRule('npm test && git push origin main', engineRoot, delegatedEnvironment).kind, 'allow');
+  assert.equal(runRule('git push --force origin main', engineRoot, delegatedEnvironment).kind, 'ask', 'never a forced push');
+});

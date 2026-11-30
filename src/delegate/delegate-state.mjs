@@ -43,6 +43,11 @@ export function recordHotEditedFiles(sessionId, mainCheckout, editedPaths, envir
   writeStateText(hotPath, JSON.stringify(hotEditedFiles));
 }
 
+// Where `ai1 delegate` keeps the record of a delegated session (status, plan, grants...).
+export function delegationRecordPath(delegatedSessionId, environment = process.env) {
+  return join(resolveStateDirectory(environment), 'delegations', `${delegatedSessionId}.json`);
+}
+
 // What a delegated session's ai1 reports when it stops (delegate-report), read and merged into the
 // delegation record by `ai1 delegate` once the run ends (a separate file, so neither overwrites the other).
 export function delegationReportPath(delegatedSessionId, environment = process.env) {
