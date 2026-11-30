@@ -91,7 +91,8 @@ Method:
    |---|---|---|---|---|---|---|
    | leader wins at least | 6 | 8 | 9 | 10 | 12 | 15 |
 
-   With 5 or fewer disagreements nobody is dropped: it stays one more round.
+   With 5 or fewer disagreements nobody is dropped: it stays one more round. If the reference came
+   from one candidate's outputs, the disagreements are judged by a blind pairwise audit (§5).
 6. **Cost**: among the candidates you cannot tell apart from the best, keep the cheapest.
 7. **Stop** when one is left, the rest cannot be told apart (take the cheapest) or the budget runs out.
    Close finalists get 2 or 3 format variants of the prompt before one is dropped: formatting alone
@@ -107,6 +108,19 @@ Method:
   source for each label and marks the doubtful ones. Not the candidates' model; better, two labellers
   from different families, their disagreements to the person. The person checks 10 to 20 at random
   plus every doubtful one before use; conclusions say "against agent labels, N checked by a person".
+- **A reference born from one candidate favours it**: labels made by reviewing or correcting one
+  candidate's outputs reward that candidate and its model family (another model can score half as
+  much and still be the better one). To choose between model families or multi-model flows, a
+  **blind pairwise audit** decides, not the score against that reference: cases are only the units
+  where the two differ (source unit + the concept extracted), ~30 drawn at random with a seed; each
+  shows the two outputs as "reading 1" and "reading 2" in drawn order, the key (who is who) in a
+  separate file the judge never sees. The judge (a fresh-context subagent of another family if
+  possible, or a person) sees only the source and the two readings and decides from the source alone:
+  `1` / `2` / both (faithful, differ in form) / neither, plus the severity of the failure - high
+  (changes the outcome) or low (form, name, duplicate) - with a quote. Unblind with the key: wins and
+  high-severity errors of each; apply the sign-test table of §4 to the wins. Trap: an empty reading
+  may be the same thing taken under another name; the judge says so and marks it low unless it is
+  clearly lost.
 - **Judges**: a check in code wherever one works. Otherwise one judge per failure mode, validated
   against checked labels and reported by how many real failures it catches (TPR) and how many good
   outputs it passes (TNR), not by agreement, which looks high when failures are rare. Judges favour
@@ -138,6 +152,8 @@ analysis of Hamel Husain and Shreya Shankar; the tournament is successive halvin
 - The same cases and setup for every candidate; the test set only confirms, never chooses.
 - Labels and judges are checked before they are trusted: agent labels blind and sampled by the person,
   judges against checked labels.
+- A reference built from one candidate's outputs never chooses between model families or flows: a
+  blind pairwise audit does.
 - Test runs use a testing key and a stated budget, never a production key.
 
 ## Customization

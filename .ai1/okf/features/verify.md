@@ -5,7 +5,7 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T18:28:49Z'
+  at: '2026-11-30T11:32:17Z'
 sources:
   - id: verify-gate
     resource: src/verify/verify-gate.mjs
@@ -135,9 +135,16 @@ the leader wins enough of their disagreements by an exact sign test, given as a 
 with 5 or fewer; cheapest among the indistinguishable; close finalists retried with 2-3 prompt
 formats), and labels and judges (expert labels, or a fresh-context subagent labelling blind, ideally
 two model families, sampled by the person - decided 2026-11-11; code checks first, one judge per
-failure mode by TPR/TNR; position, length and self-family biases). Five fixed rules: start simple,
-causes before a model change, same cases for every candidate with test only confirming, labels and
-judges checked, testing key and budget. Description kept short on purpose: every skill description
+failure mode by TPR/TNR; position, length and self-family biases). Added 2026-11-30, from a real
+case where a reference born from reviewing model A's extraction made another model score half as
+much as A, yet that model won 20-3 with fewer severe errors in a blind audit: a reference built from
+one candidate's outputs favours it and its family, so a choice between model families or multi-model
+flows is decided by a blind pairwise audit (only the differing units, ~30 at random with a seed,
+readings 1/2 in drawn order with the key apart, a fresh-context judge of another family deciding
+from the source alone with verdict and severity, unblinded and tested with the sign-test table).
+Six fixed rules: start simple, causes before a model change, same cases for every candidate with
+test only confirming, labels and judges checked, a candidate-born reference never chooses between
+families, testing key and budget. Description kept short on purpose: every skill description
 loads in every session.
 In `verify` and not a feature of its own because it is the same rule as debugging (cause before
 change); the cost is a shared customization: `.ai1/skills/verify/customization.md` reaches both skills.
