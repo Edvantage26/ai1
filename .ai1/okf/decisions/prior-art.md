@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T06:53:55Z'
+  at: '2026-11-30T12:16:32Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -625,3 +625,23 @@ Free paper APIs: OpenAlex (no key, all fields; $0.10/day shared per IP without a
 (paper-search-mcp, arxiv-mcp-server) but cost a process per session; ai1 calls OpenAlex and Semantic
 Scholar from the CLI instead. Not taken: BMAD's 100-idea target, a 108-technique catalog (a short
 one per kind instead), forced brainstorming.
+
+# Production deploys by project phase, active users, maintenance page (2026-11-30)
+
+Reviewed for the design of a phase-aware deploy guard (plan `production-phase`, not decided yet), from
+docs and issues; no post-mortems read.
+
+- Phase gating: no tool reads a project's stage. [GitHub Environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+  (required reviewers, wait timer; reviewers only on public repos in Free/Pro/Team; admins bypass by
+  default) and [GitLab deploy freezes](https://docs.gitlab.com/ci/environments/deployment_safety)
+  (cron windows, `$CI_DEPLOY_FREEZE` fixed at pipeline creation) are rules a person tightens when going live.
+- Active users: analytics realtime ([Umami](https://umami.is/docs/api/website-stats-api) `/api/websites/:id/active`,
+  [Plausible](https://plausible.io/docs/stats-api)) counts pageviews in the last 5 minutes and misses
+  idle users and tracker blockers; an app heartbeat (last-seen per user) or a websocket count is the
+  reliable signal; reverse-proxy connection metrics are noise (Traefik v3 has no per-service gauge).
+- Maintenance page: zero downtime first (health check + rolling start-first update + rollback;
+  [Dokploy](https://docs.dokploy.com/docs/core/applications/zero-downtime) gives 502s without a health
+  check, [Coolify](https://coolify.io/docs/applications/deployments/rolling-updates) says it is not
+  guaranteed); a page only for deploys that cannot overlap versions: [Kamal](https://kamal-deploy.org/docs/commands/app)
+  `app maintenance` / `app live`, Traefik v3.8 `failover` service (file provider only), Laravel
+  `artisan down`; a banner minutes before (GitLab broadcast messages).
