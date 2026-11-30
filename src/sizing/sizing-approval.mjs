@@ -12,6 +12,7 @@ import { allowDecision, contextDecision } from '../core/hook-io.mjs';
 import { checkSubplans, describeSubplanProblem, isJointPlan } from './joint-plans.mjs';
 import { eventContentBlocks, readLastAgentTurnEvents } from '../core/transcript-scan.mjs';
 import { listPlanRoots, listPlanSlugsWrittenBy, listWorkPlans, readSessionPlanSlugs, recordApproval, writePlanStatus } from './sizing-work.mjs';
+import { recordGrantApproval } from './plan-grants.mjs';
 
 const MODULE_ID = 'sizing-approval';
 const MAX_APPROVAL_CHARACTERS = 120;
@@ -72,6 +73,8 @@ export default {
       ].join('\n'));
     }
     recordApproval(sharedRoot, environment, readyPlan.relativePath);
+    // The grants the plan has now are the ones the person approved: a later change voids them (plan-grants).
+    recordGrantApproval(readyPlan.planPath, environment);
     writePlanStatus(readyPlan.planPath, 'approved');
     return contextDecision(MODULE_ID, [
       `The person approved the design \`${readyPlan.relativePath}\` ("${readyPlan.title}"); code edits are open now.`,

@@ -37,9 +37,9 @@
         "bin/**",
         "schema/**"
       ],
-      "pattern": "Bash\\(\\s*git\\s+(?:commit|push)",
+      "pattern": "Bash\\(\\s*git\\s+(?:commit|push(?![^)]*\\$\\{grant\\.branch\\}))",
       "action": "deny",
-      "message": "the plugin never grants git commit/push permissions (CLAUDE.md): the person commits; the danger guard and worktree finish ask instead."
+      "message": "the plugin never grants git commit/push permissions on its own (CLAUDE.md): the person commits; the danger guard and worktree finish ask instead. The one exception is a push rule built from a grant the person approved in a plan (`${grant.branch}`, src/sizing/plan-grants.mjs)."
     }
   ]
 }

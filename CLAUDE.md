@@ -23,7 +23,7 @@ OKF validator in `--strict` mode (`node bin/ai1 okf validate .ai1/okf --strict`)
   Skill scripts are Node too (`ai1` subcommands), dependencies vendored in `vendor/`; no second
   language. Fail open on internal errors; fail closed only on matched production writes. See
   `.ai1/okf/decisions/principles.md`.
-- **Never grant the agent git permissions** (commit/push) from the plugin.
+- **Never grant the agent git permissions** (commit/push) from the plugin on its own: it only carries a push the person approved in a plan's `# Grants`, scoped to a repo and branch and expiring with the plan (`src/sizing/plan-grants.mjs`, the one exception the `no-git-permission-grants` rule lets through).
 - Every module ships with tests; run `npm test` and `claude plugin validate .` before committing.
 - Adding a module: one file (with its `feature`), one line in `src/core/module-index.mjs`, its entry in the schema, its description and origin in `src/core/readme-index.mjs` (then `npm run readme-tables` for the Hooks tables of `docs/reference.md`).
 - Skills live in `skills/<module>-<action>/`: Claude Code names a plugin skill by its folder. The OKF toolkit (`skills/okf-*`, `src/okf/okf-{validate,init,visualize}.mjs`, `vendor/`) is ours now (see `.ai1/okf/packs/okf-pack.md`); keep `THIRD-PARTY.md` in sync.

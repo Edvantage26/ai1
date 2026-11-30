@@ -33,7 +33,7 @@ export function readFrontmatterList(frontmatterText, fieldName) {
   return blockItems;
 }
 
-function readScalar(frontmatterText, fieldName) {
+export function readScalar(frontmatterText, fieldName) {
   const fieldMatch = new RegExp(`^${fieldName}:[ \\t]*(.+)$`, 'm').exec(frontmatterText || '');
   return fieldMatch ? unquote(fieldMatch[1]) : '';
 }
