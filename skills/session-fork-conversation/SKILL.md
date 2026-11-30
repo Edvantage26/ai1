@@ -18,6 +18,11 @@ the new conversation the native way; you decide the mode, write the brief and co
 A change to another repository is not a fork: a session started there must make it, with that
 repository's own rules (/ai1:session-delegate-change).
 
+A fork or a split is a second conversation the person talks to. When they will not talk to it (a part of
+the same work they already approved), keep this conversation in charge and delegate the part instead:
+two conversations to follow, with answers relayed between them, is what makes the person lose the
+thread (seen 2026-11-30). Say so in one line when you propose the mode.
+
 If the person did not say which, propose one in a line with the reason and let them correct it.
 Prefer `brief` when this conversation is long and the new task is narrow: it starts focused and
 cheaper. A `full` fork runs one short turn over the whole context to create the copy.

@@ -108,6 +108,16 @@ test('an approved plan with "<repo>: edit here" lets the conversation in charge 
   assert.notEqual(editEngine().kind, 'deny', 'the approved plan says to edit it here');
 });
 
+test('an approved plan runs through: the design skill and the delegated protocol stop only at consent steps, failures or off-plan needs [conductor-grants:S7]', () => {
+  const designSkillText = readFileSync(new URL('../skills/sizing-design-before-code/SKILL.md', import.meta.url), 'utf8');
+  assert.match(designSkillText, /run the plan through without the person pushing it/);
+  assert.match(designSkillText, /Stop and ask only at a `\(consent\)` step, when a check fails/);
+  assert.match(designSkillText, /"step N of M"/);
+  assert.match(designSkillText, /--plan <this joint plan> --brief <its sub-plan path>/);
+  const delegateSkillText = readFileSync(new URL('../skills/session-delegate-change/SKILL.md', import.meta.url), 'utf8');
+  assert.match(delegateSkillText, /only `--plan`\ncarries an approval/);
+});
+
 test('ai1 delegate says how long the run may take, so the tool call that runs it is not cut first [conductor-grants:S9]', () => {
   const { conductorRoot, engineRoot, environment } = createWorkspace();
   rememberPermissionMode('conductor-session', 'auto', environment);

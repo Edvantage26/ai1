@@ -51,17 +51,28 @@ joint plan.md>` (see "Plans across repositories" in /ai1:sizing-design-before-co
 ## 2. Run it
 
 ```bash
-ai1 delegate --cwd <repo> --brief <path>
+ai1 delegate --cwd <repo> --brief <path> [--plan <approved plan.md>]
 ```
 
-It can take minutes: run it in the background (Bash `run_in_background`) and read the result when it
-ends. The result is JSON (also saved; `ai1 delegate show <session-id>` prints it again):
+When the work belongs to an approved plan, pass it with `--plan`: the grants the person approved for
+that repository (push, a deploy command) go with the run, which then does them itself; without them the
+delegated run never pushes. Never write in the brief that the person approved something: only `--plan`
+carries an approval.
+
+It can take minutes: run it in the background (Bash `run_in_background`) with a timeout longer than the
+run's (it prints it; 60 minutes by default, so 3900000 ms), or the tool call cuts it first. The
+person does not see a delegated run anywhere: `ai1 delegate list` shows the running ones, and you say
+what each is doing. The result is JSON (also saved; `ai1 delegate show <session-id>` prints it again):
 `status`, `question`, `summary`, `session_id`, `commits`, `changed_files`, `new_worktrees`, `denied`,
 and what that repository's ai1 recorded when the session stopped: `verify` (`passed`, `failed`,
 `not-run`, `none`) and `open_plans` (a plan waiting for approval comes back as `needs-input`).
 The delegated run inherits this session's permission mode (`--permission-mode` overrides it).
 Claude Code is started with `claude`; where a plain `claude` is not logged in, pass how to start it
 (`--claude-command "<cmd>"`, or `AI1_CLAUDE_COMMAND`): the person's customization below says which, if any.
+Without any mode it refuses before starting and recommends `--permission-mode auto`.
+
+One level only: a delegated session cannot delegate or fork. When it needs a change in a third
+repository it stops with `needs-input` naming it, and you (the conversation in charge) delegate it.
 
 ## 3. Act on the status
 
@@ -72,8 +83,9 @@ Claude Code is started with `claude`; where a plain `claude` is not logged in, p
 | `blocked` | A guard of that repository refused or asked to confirm `denied`. Tell the person what it wanted to run and why. Only if they say yes to that exact command: `ai1 delegate --resume <session_id> --allow-once "<command>" "<their answer>"`. A refusal (deny) cannot be lifted this way. |
 | `failed` | Tell the person what is known (`summary`, `exit_code`); do not retry blindly. |
 
-A result with `warning` (no permission mode) usually ends `blocked` at the first write: resume it with
-`--permission-mode <this session's mode>` instead of answering the question it asks about permissions.
+A result with `warning` (no permission mode, an older run) usually ends `blocked` at the first write:
+resume it with `--permission-mode <this session's mode>` instead of answering the question it asks about
+permissions.
 
 Resume as many times as needed: it is the same delegated session, with its context.
 

@@ -66,6 +66,17 @@ talk).
 
 Keep it proportional: a page for most tasks, more only when the task truly needs it.
 
+The plan covers the work **from beginning to end**: build, integrate, push, deploy and any production
+setting it needs, in every repository. Mark `(consent)` the steps the person wants to decide when they
+come (a production deploy, a setting that changes what clients see). List under **Grants** the delicate
+actions the work runs without asking once approved: `push <branch>`, `run "<command prefix>"` (two words
+at least; a deploy command, for instance) and `edit here` (change that repository from this session
+instead of delegating). The yes pins them: if the section or `permission_mode` changes afterwards, no
+grant counts until a new yes; they expire when the plan is done or abandoned. A grant lifts a guard's
+ask and goes to delegated runs as allow rules; it never lifts a deny, a `danger` rule or a forced push.
+Frontmatter `permission_mode: auto | default | bypassPermissions` sets the mode of the plan's
+delegated runs (auto unless the person chose otherwise).
+
 ```markdown
 # Request
 > The person's original request, copied word for word.
@@ -89,6 +100,12 @@ the most common.
 # Steps
 - [ ] 1. <smallest change with its own check> - verify: <command or observation>
 - [ ] 2. ...
+- [ ] 3. (consent) <a step the person decides when it comes, e.g. the production deploy>
+
+# Grants
+- <repo>: push <branch>
+- <repo>: run "<command prefix>"
+- <repo>: edit here
 
 # Risks and open points
 What could go wrong and how it would show; rulings you made.
@@ -121,7 +138,7 @@ message). One round only: do not send the revised plan back to the critic and do
 
 ## 6. Ask for approval
 
-Set `status: ready` and show the person a short summary: goal, behaviour scenarios, chosen approach, steps, risks,
+Set `status: ready` and show the person a short summary: goal, behaviour scenarios, chosen approach, steps (the `(consent)` ones marked), the grants, risks,
 the critic's objections with what you did with each, and the rulings you made. End it with a bullet
 summary of what will be done, then a `Data model:` line saying how tables, fields, migrations or
 stored formats change, or `no changes`. Ask them to approve or to say what to change. A plain yes from them
@@ -132,6 +149,10 @@ ready or update it. If they ask for changes or question the design, update the p
 approves nothing.
 
 ## 7. Build step by step
+
+Once approved, run the plan through without the person pushing it: do not ask between steps or to go
+on. Stop and ask only at a `(consent)` step, when a check fails (tests red, a deploy not healthy), or
+when the next action is not in the plan. Each report says "step N of M" and what comes next.
 
 - One step at a time, in plan order. Close each step with `ai1 step-done <slug> "<step>: <files or
   commit>"`: it runs the repo's verify commands and logs the step in `progress.md` only if they
@@ -181,7 +202,8 @@ each repository designs and builds its own part under its own rules.
    the current contract; otherwise you are told which one fails.
 6. **Build by dependency order**, providers before consumers. A small part: hot edits from here when that
    repository allows them, then `ai1 plan-done --cwd <repo> <slug>`. Otherwise `ai1 delegate --cwd <repo>
-   --brief <its sub-plan path>`, which builds and closes it there. Your own part is this plan's steps.
+   --plan <this joint plan> --brief <its sub-plan path>`, which builds and closes it there with the grants
+   the plan gives that repository (a push to its branch once its checks pass, for instance). Your own part is this plan's steps.
 7. **Close** this plan last: `ai1 plan-done <slug>` refuses while a sub-plan is not done and checks only
    the scenarios this repository owns.
 
