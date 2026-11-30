@@ -5,7 +5,7 @@ description: Rules every ai1 component must follow.
 tags: [decision, principles, security]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T08:19:29Z'
+  at: '2026-11-30T15:55:31Z'
 ---
 
 - **Mechanisms over prompts.** A rule that matters is enforced by a hook.
@@ -14,7 +14,10 @@ generated:
 - **Evidence before claims.** Done means a command showed it.
 - **No surprises on the user's machine.** Hooks are readable Node or POSIX shell with no installed
   dependencies (no npm packages); no network calls in hooks, no auto-update, no git permissions
-  granted by the plugin. A system tool (`git`, another CLI) may be called when it is
+  granted by the plugin on its own: it only carries a push the person approved in a plan's `# Grants`,
+  scoped to a repo and branch and expiring with the plan (decided 2026-11-30, see
+  [conductor and grants](../features/sizing.md#conductor-plans-and-grants-since-2026-11-30); the repo rule
+  `no-git-permission-grants` lets only `src/sizing/plan-grants.mjs` build such a rule). A system tool (`git`, another CLI) may be called when it is
   optional: with a timeout, and failing open when it is missing. When a missing tool turns a check off, the
   person is told once per session (a `notice`), not only stderr. The CLI may use the network when the
   person asks for it (`ai1 issue`).

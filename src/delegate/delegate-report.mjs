@@ -43,7 +43,7 @@ export default {
   id: MODULE_ID,
   event: 'Stop',
   feature: 'delegate',
-  description: 'In a session started by `ai1 delegate`, records for the caller whether the verify commands passed and the plans left open.',
+  description: 'In a session started by `ai1 delegate`, records for the caller whether the verify commands passed, the plans left open and the plan grants it used.',
   run({ hookInput, config, projectRoot, sharedRoot, environment }) {
     const delegatedSessionId = environment.AI1_DELEGATION;
     if (!delegatedSessionId) return allowDecision();

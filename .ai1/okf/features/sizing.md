@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T15:37:11Z'
+  at: '2026-11-30T15:55:31Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -183,6 +183,32 @@ modified since the session started). Before: that rule was the only one, and on 
 session was refused every code edit by another session's new draft (`prod-guard`), with "mark it
 `abandoned`" as the only way out offered - which would have broken the other session's work; a yes
 could also have approved the other session's `ready` plan.
+
+# Conductor plans and grants (since 2026-11-30)
+
+Asked by the person on 2026-11-30 after a day where a chain of four conversations across three repos kept
+stopping for confirmations ("que no me haga ir empujándolo que directamente se haga todo"). One
+conversation is in charge: its plan covers the work from beginning to end, in every repo; the person
+approves it once and it runs through.
+- **`(consent)` steps** are decided by the person when they come (a production deploy); everything else
+  runs without asking. It stops only at those, at a failed check or at something off the plan, and
+  reports "step N of M" (skill text, `/ai1:sizing-design-before-code` section 7).
+- **`# Grants`** (`src/sizing/plan-grants.mjs`): `<repo>: push <branch>`, `<repo>: run "<prefix>"` (two
+  words at least; wide starts like `rm`, `git push`, `curl`, `bash` refused), `<repo>: edit here`;
+  frontmatter `permission_mode: auto | default | bypassPermissions`. `<repo>` is a path or a folder next
+  to the plan repo's main checkout, matched against the main checkout a command runs in.
+- **Pinned at the yes:** `sizing-approval` stores the hash of the section and the mode
+  (`state/grant-approvals.json`, by canonical plan path); a later change voids them until a new yes; a
+  done or abandoned plan's grants expire. Reasoned by the critic: otherwise the agent could add grants
+  after approval.
+- **Where they act:** `repo-rules` lifts an ask when every flagged simple command is granted (in the
+  conversation in charge, from this repo's approved plans; in a delegated run, from the plan in its
+  delegation record); `foreign-repo` treats `edit here` as `delegate allow`; `ai1 delegate --plan`
+  passes them to the child as `--allowedTools` (narrow rules: auto mode resolves a matching allow rule
+  without its classifier, per the Claude Code permission-modes docs, checked 2026-11-30) and in its
+  protocol ("push only after your checks pass"). Never a deny, a `danger` rule or a forced push.
+- **Not reached:** the classifier of the conversation in charge itself; its pushes to other repos depend
+  on the person's `autoMode` settings.
 
 # Joint plans across repositories (since 2026-11-28)
 

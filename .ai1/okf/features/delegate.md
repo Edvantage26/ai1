@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T15:17:01Z'
+  at: '2026-11-30T15:55:31Z'
 ---
 
 # What it does
@@ -111,6 +111,17 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   built-in rules and appends, without it a section replaces them), and a child run's command line
   (`--allowedTools`). To find it in transcripts: tool results starting "Permission for this action was
   denied by the Claude Code auto mode classifier".
+- **Plan grants, mode and one level** (2026-11-30, [conductor plans](sizing.md#conductor-plans-and-grants-since-2026-11-30)):
+  `--plan <approved plan>` carries the grants of that plan for the target repo (`--allowedTools` before
+  `--output-format`, so the variadic option never swallows the prompt; the push in the protocol instead of
+  "Do not push"); the plan's `permission_mode` counts as given. With no mode at all `ai1 delegate`
+  refuses before starting (`NO_PERMISSION_MODE_REFUSAL`, auto recommended); the after-the-fact warning
+  stays only for resumed older records. The record is saved as `running` before the run (`plan_path`,
+  `grants`, `timeout_minutes`), `delegate-report` adds `grants_used` from the child's transcript, and
+  `ai1 delegate list` shows the machine's delegations with minutes since their last activity. The CLI
+  prints the run's timeout to stderr: a background Bash call (30 minutes by default) killed a 60-minute
+  run on 2026-11-30 (exit 137). Under `AI1_DELEGATION`, `ai1 delegate` and `ai1 fork` refuse
+  (`ONE_LEVEL_REFUSAL`): the child hands the need back with `needs-input`.
 - **Status:** `done` / `needs-input` from the status line; `blocked` when `permission_denials` is not
   empty and the agent did not finish (in `claude -p` a hook `ask` counts as a denial in every mode,
   checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no status line.
