@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T15:55:31Z'
+  at: '2026-11-30T15:58:22Z'
 ---
 
 # What it does
@@ -122,6 +122,14 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   prints the run's timeout to stderr: a background Bash call (30 minutes by default) killed a 60-minute
   run on 2026-11-30 (exit 137). Under `AI1_DELEGATION`, `ai1 delegate` and `ai1 fork` refuse
   (`ONE_LEVEL_REFUSAL`): the child hands the need back with `needs-input`.
+- **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
+  remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
+  `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with
+  `--claude-command "<wrapper> --plugin-dir <worktree>"`, the repos' `.claude/settings.json` disabling
+  the installed `ai1@ai1` and `CLAUDE_PLUGIN_DATA` set to the `--plugin-dir` copy's data folder
+  (`~/.claude/plugins/data/ai1-inline`), so the CLI and the child share state. Result: the child pushed
+  `main` by itself (`grants_used: ["engine: push main"]`), `git push origin HEAD:dev` came back in
+  `denied` (the repo rule's ask), status `done`, ~2 minutes.
 - **Status:** `done` / `needs-input` from the status line; `blocked` when `permission_denials` is not
   empty and the agent did not finish (in `claude -p` a hook `ask` counts as a denial in every mode,
   checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no status line.
