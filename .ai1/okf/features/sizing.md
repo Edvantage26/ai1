@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T21:22:45Z'
+  at: '2026-11-30T15:37:11Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -239,3 +239,10 @@ contract first, each repo designs and builds its part under its own rules, one a
   open, no scenarios, coverage line), 2 in `test/lanes.test.mjs` (now `test/sizing.test.mjs`) (gate on Edit/Write/MultiEdit,
   dropped scenarios). Not yet tried on a real plan with scenarios.
 - Not yet tried in a live Claude Code session.
+
+# This repo's own customization of the design skill
+
+`.ai1/skills/sizing/customization.md` (2026-11-30): before asking approval, check the design against
+`.ai1/config.json` `rules` and the CLAUDE.md principles; a clash goes into the plan and the approval
+question. Why: the approved `conductor-grants` design hit the `no-git-permission-grants` deny rule at its
+first code edit, after approval.
