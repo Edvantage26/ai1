@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T12:16:32Z'
+  at: '2026-12-01T00:32:52Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -645,3 +645,30 @@ docs and issues; no post-mortems read.
   guaranteed); a page only for deploys that cannot overlap versions: [Kamal](https://kamal-deploy.org/docs/commands/app)
   `app maintenance` / `app live`, Traefik v3.8 `failover` service (file provider only), Laravel
   `artisan down`; a banner minutes before (GitLab broadcast messages).
+
+# One conversation driving work across several repositories (2026-12-01)
+
+Asked after the [conductor plans](../features/sizing.md#conductor-plans-and-grants-since-2026-11-30) shipped,
+whether a session should rather load the other repo's rules and edit it directly. Read in the Claude Code
+docs (code.claude.com, 2026-12-01, CLI 2.1.319) and engineering write-ups:
+- **`--add-dir` + `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`** loads the added repo's CLAUDE.md and
+  `.claude/rules`, and flag-added folders bring skills and commands; but "additional directories grant file
+  access, not configuration": its hooks, `.mcp.json`, permission rules and env do not load. Editing another
+  repo that way silently skips its hooks, so ai1 keeps `foreign-repo` and does not inject the other repo's
+  context into the session (decided 2026-12-01: two rule sets in one context, a half emulation, and a lead
+  context that grows with the other repo's code). Useful at most for reading and planning.
+- **`/cd`** applies the new directory's whole config, one directory at a time. **Subagents** run in the
+  launch directory with its config. **Agent teams** are experimental and not available under `-p`.
+  **Background sessions** report to the person, not to the session that started them.
+- **Only a session started in the repo** (`claude -p` there) loads its hooks, MCP servers and permission
+  rules: the `ai1 delegate` model stays. Worth adding: `--permission-prompts none` (2.1.259+, denies instead
+  of hanging), `--json-schema` for a structured result, results by reference (branch, path), dependent steps
+  run one after another with the decisions so far in each brief.
+- Anthropic, "How we built our multi-agent research system" (2025-06-13): detailed briefs, isolated
+  worker contexts, results by reference, ~15x the tokens of chat, coding parallelizes poorly. Cognition,
+  "Don't Build Multi-Agents" (2025-06-12): parallel workers make conflicting hidden decisions; share
+  context, prefer one thread. Anthropic, "Effective harnesses for long-running agents" (2025-11-26):
+  progress file, commits as checkpoints, verify before done. mabl (2026-04-08, 79 repos): dependency
+  graph for merge order, worktree per repo, hooks against edits in the wrong worktree, one human approval
+  before merge. GitHub Copilot coding agent: one repository per run.
+
