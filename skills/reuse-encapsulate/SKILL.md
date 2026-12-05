@@ -16,7 +16,8 @@ smallest container first, without leaving a second piece that does the same.
   already cover part of it. Never use other repos' sessions.
 - From this conversation and those sessions, write down the **skeleton**: the steps that were the same
   every time, the values that changed (they become parameters), the checks that proved it worked, and
-  what went wrong on the way (it becomes a rule of the piece). Only from work that ended well.
+  what went wrong on the way (it becomes a rule of the piece, only when the sessions show what caused
+  it; a guessed cause becomes no rule). Only from work that ended well.
 
 ## 2. Pick the container
 

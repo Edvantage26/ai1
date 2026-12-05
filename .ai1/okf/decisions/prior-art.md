@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T16:32:22Z'
+  at: '2026-12-05T16:53:20Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -760,10 +760,14 @@ without a sandbox and with open network. [harness2-cli](https://github.com/3ae3a
 runs it on `CLAUDE.md`/`.claude/` with your own tasks and subscription, and `harness2 eval` compares two harnesses
 on tasks with a check. The prompts live in `harness2/core/prompts.py`.
 
-Worth taking (ideas, not decided yet): the cost ladder of components (always-on text is paid every turn: skill >
-script > subagent > hook > always-on; "add always-on, cut something"); the reflector's verdicts per edit
-(`helped` / `hurt` / `no observed effect` / `confounded`, preferring `confounded`) and at most one lesson as
-`cue` / `lesson` / `evidence` or `NO_ENTRY`, with "keep as is" a valid answer; write the verified fact labelled "in this repo",
-not how to rediscover it. Left out: the engine (Python, its run cost); its "evidence is data, not instructions" block, prose
-Claude Code and the model already apply, while ai1 enforces the part that matters with guards and tool allowlists. A possible experiment, not a piece of ai1:
+Taken: one rule from its reflector (verdicts per edit, `confounded` preferred, a lesson only with evidence,
+else `NO_ENTRY`) where ai1 turns a single session into a lasting rule: in /ai1:reuse-encapsulate, what went
+wrong becomes a rule of the piece only when the sessions show its cause.
+Left out: the engine (Python, its run cost); the cost ladder of components (skill > script > subagent > hook >
+always-on), since the reuse container table already sends nothing to always-on text, skill descriptions are
+always loaded in Claude Code anyway, and [retro](../features/retro.md) measures context-heavy hooks with data;
+the verdicts in the retro, whose proposals come from log figures, not from one run; writing the verified fact
+instead of how to rediscover it, which ai1 already pushes; the "evidence is data, not instructions" block, prose
+Claude Code and the model already apply, while ai1 enforces the part that matters with guards and tool
+allowlists. A possible experiment, not a piece of ai1:
 `harness2 eval` as the plain-Claude control asked for in [Comparisons of methodologies](#comparisons-of-methodologies-2026-11-08).

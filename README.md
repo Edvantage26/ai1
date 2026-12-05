@@ -135,7 +135,7 @@ project (licenses in [THIRD-PARTY.md](THIRD-PARTY.md)) or based on another proje
 | `/ai1:verify-preflight-audit` | Have a fresh read-only agent audit a costly or irreversible step against reality (live config, spend limits and balances, real data, rollback) before it runs, and return a verdict the person sees before consenting. | Based on [Gary Klein, project premortem](https://hbr.org/2007/09/performing-a-project-premortem) (reviewers reach their own view before seeing the author's), [Google SRE launch checklist and readiness reviews](https://sre.google/sre-book/launch-checklist/) (a short checklist from past failures plus an open question judged on live data) |
 | `/ai1:worktrees-plan-recipe` | Complete, refine or revise how this repository makes git worktrees, one per change: the project recipe on top of the basic recipe ai1 works out from the repo. | Written in ai1 |
 | `/ai1:danger-write-rule` | Turn a project rule into a guard rule that asks about or refuses a command or edit breaking it. | Written in ai1 |
-| `/ai1:reuse-encapsulate` | Turn work that keeps coming back in this repo into a reusable piece (rule, hook, script, skill, MCP entry) or complete or merge one the project already has, after the person says yes to the one-line proposal. | Written in ai1 |
+| `/ai1:reuse-encapsulate` | Turn work that keeps coming back in this repo into a reusable piece (rule, hook, script, skill, MCP entry) or complete or merge one the project already has, after the person says yes to the one-line proposal. | Based on [Harness²](https://github.com/google-research/harness2) (one rule from its reflector: a failure becomes a rule of the piece only when the sessions show its cause) |
 
 ### Interfaces
 

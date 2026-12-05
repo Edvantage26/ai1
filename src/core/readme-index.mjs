@@ -75,7 +75,12 @@ export const SKILL_ORIGIN_INDEX = {
   'okf-tidy-claude-md': NO_ORIGIN,
   'okf-validate-bundle': { importedFrom: [{ ...OKF_SKILLS, what: 'the skill; its validator rewritten in Node' }], basedOn: [] },
   'okf-visualize-bundle': { importedFrom: [{ ...OKF_SKILLS, what: 'the skill and its viewer page' }], basedOn: [] },
-  'reuse-encapsulate': NO_ORIGIN,
+  'reuse-encapsulate': {
+    importedFrom: [],
+    basedOn: [
+      { name: 'Harness²', url: 'https://github.com/google-research/harness2', what: 'one rule from its reflector: a failure becomes a rule of the piece only when the sessions show its cause' },
+    ],
+  },
   'session-delegate-change': NO_ORIGIN,
   'session-fork-conversation': NO_ORIGIN,
   'sizing-design-before-code': {
