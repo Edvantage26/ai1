@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-29T05:33:05Z'
+  at: '2026-12-05T10:11:23Z'
 ---
 
 # Layout
@@ -234,9 +234,11 @@ cannot redirect them. Tests: `test/stable-launcher.test.mjs`.
 `plugin.json` and `marketplace.json` versions move together; releases are git tags. Validate with
 `claude plugin validate .` before tagging.
 
-Release steps: bump the version in `plugin.json`, `marketplace.json`, `package.json` and the
+Release steps (the project skill `release`, `.claude/skills/release/SKILL.md`, walks them; since
+2026-12-05 `npm run release -- X.Y.Z` (`scripts/release.mjs`) does the bump and `npm run release -- --scan`
+the private-text scan below): bump the version in `plugin.json`, `marketplace.json`, `package.json` and the
 [overview](../overview.md) status (the README shows the latest tag through its release badge); `npm test`, `claude plugin validate .` and the
-OKF validator; commit, annotated tag `vX.Y.Z`, push `main` and the tag. Then
+OKF validator; commit, lightweight tag `vX.Y.Z` (every tag so far is lightweight, no GitHub release), push `main` and the tag. Then
 `claude plugin marketplace update ai1` and `claude plugin update ai1@ai1 --scope user` (and
 `--scope project` per repo that installs it), and restart Claude Code: a running session keeps the
 hooks it started with.
@@ -244,7 +246,7 @@ Run from inside this repo, `claude plugin update ai1@ai1` without `--scope` upda
 install of this repo; the user install, used by every other repo, stays on the old version (seen on
 2026-11-09 with v0.26.0). Check with `claude plugin list`.
 
-Before tagging, check that nothing private reached the public repo (rule in CLAUDE.md): `git grep -n -i -E`
+Before tagging, check that nothing private reached the public repo (rule in CLAUDE.md; `npm run release -- --scan` runs the generic patterns plus the person's own in the ignored `.ai1/local/release-private-patterns.txt`): `git grep -n -i -E`
 over machine paths (`/home/`), personal tooling (sync mounts, password managers, task trackers), internal
 hostnames, IPs and client names, plus a read of every hit outside `THIRD-PARTY.md`. Expected hits are
 generic: a product named as an example, the retired `paseo` fork opener value (only a note), the author in
