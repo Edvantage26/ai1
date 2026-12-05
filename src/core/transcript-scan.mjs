@@ -62,6 +62,19 @@ export function isPersonPromptEvent(transcriptEvent) {
     && !messageContent.some((contentBlock) => contentBlock?.type === 'tool_result');
 }
 
+// How many tokens the context holds now: the input of the last model call (fresh, cached and written to
+// cache), read from the usage of the last assistant event near the end of the transcript. Null when
+// there is no transcript or no usage in the tail.
+export function readContextTokens(transcriptPath, tailBytes = 1024 * 1024) {
+  if (!transcriptPath || !existsSync(transcriptPath)) return null;
+  const scanState = { offset: Math.max(0, statSync(transcriptPath).size - tailBytes) };
+  const usageEvents = (readNewTranscriptEvents(transcriptPath, scanState, ['"usage"'])?.events ?? [])
+    .filter((transcriptEvent) => transcriptEvent?.type === 'assistant' && transcriptEvent.message?.usage);
+  const lastUsage = usageEvents.at(-1)?.message.usage;
+  if (!lastUsage) return null;
+  return (lastUsage.input_tokens || 0) + (lastUsage.cache_read_input_tokens || 0) + (lastUsage.cache_creation_input_tokens || 0);
+}
+
 // The events of the agent's last turn: what follows the person's last prompt, read from the end of
 // the transcript. The prompt being submitted may already be written: a prompt with nothing after it
 // is skipped. A turn longer than the tail read is cut at its start. Null without a transcript.

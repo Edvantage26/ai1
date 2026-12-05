@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T08:18:52Z'
+  at: '2026-12-05T09:14:50Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -700,3 +700,31 @@ Ideas for ai1: the exit must not be the agent saying "done" (use the plan's own 
 `plan-done`); a separate, deterministic "blocked" exit; scope to the session; a stall cap counting blocks
 with no tool call, not long steps. Ruled out for now: a fresh session per step (headless, no consent in
 the conversation), `/goal` (a judge model, typed by the person, no checkpoints).
+
+# Subagents and context while running plans (2026-12-05)
+
+Reviewed for "do plans use subagents, should they, what is best for context"; built as
+[subagents while planning and building](../features/sizing.md#subagents-while-planning-and-building-since-2026-12-05).
+Sources read by a subagent on 2026-12-05 (no source measures a subagent per plan step against inline work):
+- **Cognition**, [Don't build multi-agents](https://cognition.ai/blog/dont-build-multi-agents) (2025-06) and
+  [Multi-agents: what's actually working](https://cognition.com/blog/multi-agents-working) (2026-04-22): what works
+  is read-only search subagents and clean-context reviewers of the diff (Devin Review ~2 bugs per PR, 58% severe);
+  parallel writers fail; "writes stay single-threaded".
+- **Anthropic**, [multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)
+  (2025-06-13): ~15x the tokens of a chat (agents ~4x); coding has few parallel subtasks. Subagents return a
+  condensed 1-2k-token summary, large output as files. Claude Code docs: stay in the main conversation when
+  phases share a lot of context; agent teams ~7x tokens.
+- **OpenAI Codex** subagent docs: start with read-heavy work, be careful with parallel writes.
+- **Superpowers** subagent-driven development: a fresh context per task and per review; only for independent
+  tasks; no quality benchmark (see [Community view](#community-view-2026-11-08)).
+- **Context rot**: [Chroma](https://research.trychroma.com/context-rot) (2025-07, 18 models degrade as input
+  grows) and [NoLiMa](https://arxiv.org/abs/2502.05167) (ICML 2025: at 32K, 11 of 13 models under half their
+  short-context score). HumanLayer's 40-60% utilisation is a heuristic, not a measure.
+- **Alternatives**: Anthropic context editing (-84% tokens on a 100-turn eval, vendor-measured); fresh session
+  per feature with a progress file ([long-running harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents),
+  compaction alone "doesn't always pass clear instructions forward"); HumanLayer's progress compacted into
+  the plan file; Manus' file system as memory.
+
+Taken: reads to an Explore subagent, writes in the main session; one diff-only reviewer per phase (deep);
+a `Learned:` line per phase and an offer to `/compact` at phase-end consent stops with a large context.
+Left out: a subagent per step, parallel implementers, `/clear` between phases (a new session loses the run).

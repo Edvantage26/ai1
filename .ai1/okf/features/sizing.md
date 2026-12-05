@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T08:48:20Z'
+  at: '2026-12-05T09:14:50Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -127,6 +127,24 @@ gate is a hook block; plans live in a local ignored folder.
   deep line's "(a design the person approves before code)" (the skill name says it) and wording of
   the unfinished-plans note; the worst case sits at 9489 of 9500 characters.
 
+# Subagents while planning and building (since 2026-12-05)
+
+Asked by the person on 2026-12-05 ("cuando se hacen planes le sacamos partido a subagentes? ... lo mejor
+para el uso optimizado de contexto"); evidence in
+[prior art](../decisions/prior-art.md#subagents-and-context-while-running-plans-2026-12-05).
+- **Reads go to subagents, writes stay in the main session.** The recipe's plan line says "Wide reading:
+  one Explore subagent"; the deep skill's "Look before you ask" hands reading of more than a few files to
+  one read-only Explore subagent that answers with file and line. Building steps stay in the main session,
+  one after another, never parallel writers; a read-heavy step (running and reading long output) may go
+  to a subagent with the plan path and `S<n>`, answering in a few lines.
+- **Phase-end review (deep):** before a `(consent)` step, or `plan-done` in a plan without phases, one
+  fresh subagent on the main model reviews only the phase's diff with the plan path (at most 5 bugs, each
+  with its breaking case); real ones fixed, rejected ones as `Ruling:`. Per phase, not per step: the
+  cost of a fresh context per step buys nothing measured.
+- **`Learned:` line per phase:** what the phase taught the next one, written in the plan before the stop,
+  so a `/compact` there (offered by `plan-runner`, above) loses nothing that matters.
+- Not taken: a subagent per step (Superpowers' SDD), parallel implementers, `/clear` between phases.
+
 # Behaviour scenarios (since 2026-11-09)
 
 A deep plan carries a `# Behaviour` section: 2-5 scenarios the person approves with the design,
@@ -161,7 +179,7 @@ done while an agreed behaviour has no test - the verify gate alone only knows th
 | `sizing-approval` | UserPromptSubmit | When a plan of this session has `status: ready` and the person sends a short plain yes (`aprobado`, `adelante`, `ok`, `acepto`, `go ahead`, `accept`... with no `pero`/`but`/`no`, at most 120 chars, no `?`; `si` counts only as the first word of the message or of a line, after an item number when answering by points (`1 si`; on 2026-11-28 "1 si\n2 todos de momento" approved nothing), since inside a sentence it is the conditional "if" - on 2026-11-09 "o que si hay un error..., eso cuadraría?" approved a design), records the approval in ai1's state dir (outside the repo) and sets `status: approved`. The yes must follow a turn in which the agent wrote that plan (per the transcript tail: Write/Edit or a writing shell command on its `plan.md`, named in full or as a bare `plan.md` after a `cd` into its folder - issue #5; a background task's `<task-notification>` does not start a new turn: on 2026-11-22 one cut the turn that presented the plan and the yes to it approved nothing); otherwise it approves nothing and tells the agent to re-present the plan in the turn where it asks, with Write/Edit or its full path if a Bash write was not recognised. On 2026-11-15 a "Si" to "shall I change the design and present it again?" approved the old design; whether the agent wrote the plan does not depend on its wording. Without a transcript the ready plan alone decides. |
 | `sizing-gate` | PreToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash) | While a deep plan of this session is `draft`/`ready`, or not approved by the person, refuses writes to project files outside `.ai1/work/`, the knowledge bundle and, with the [later feature](later.md), `.ai1/later/`. Shell writes come from `src/core/shell-writes.mjs`; an inline interpreter script (`python3 - <<EOF`, `node -e`), whose writes it cannot tell, asks the person instead. Always (any plan, approved or not): refuses closing a plan with behaviour scenarios by hand or dropping its approved scenarios (see above). |
 | `sizing-escalate` | PreToolUse (same tools) | With no active plan, once per session, tells the person (a notice, not a permission prompt; it asked until 2026-11-09) when the session's changes pass `max_files` (6) or `max_lines` (300), options under `modules.sizing-escalate`. |
-| `plan-runner` | Stop | Holds an approved `run: through` deep plan of this session to the end: blocks the stop with the next step; lets it through at a `(consent)` step, after `ai1 plan-pause`, in a turn the person started with no progress, or after 3 stalled blocks (notice). See [Run-through plans](#run-through-plans-since-2026-12-05). |
+| `plan-runner` | Stop | Holds an approved `run: through` deep plan of this session to the end: blocks the stop with the next step; lets it through at a `(consent)` step (offering `/compact` once when the context holds 100k+ tokens), after `ai1 plan-pause`, in a turn the person started with no progress, or after 3 stalled blocks (notice). See [Run-through plans](#run-through-plans-since-2026-12-05). |
 
 Plans of plan tasks (`size: plan`; `lane: plan` before v0.32.0 is still read): `active` -> `done` (via `ai1 plan-done`, which then needs only a green
 verify) or `abandoned`. Deep plan statuses: `draft` -> `ready` (agent asks) -> `approved` (only via the person) -> `done` (via
@@ -214,6 +232,15 @@ through, stop only at `(consent)`" was skill prose since 2026-11-30 and nothing 
   `CLAUDE_CODE_SESSION_ID` and the main checkout (fails without the id: a silent pause would be worse),
   consumed by the next Stop; appends `paused: <why>` to `progress.md`.
 - After a compaction the restored plan carries "Runs through: go on with the next unticked step".
+- **Compact offer at phase ends (since 2026-12-05):** at a `(consent)` stop, when the context holds
+  `COMPACT_OFFER_TOKENS` (100k) or more, the person gets a notice, once per consent step (state
+  `compactOfferedStep`), that `/compact` is safe there. The size is the input of the last model call
+  (`readContextTokens` in `src/core/transcript-scan.mjs`: fresh + cache read + cache written, from the
+  transcript tail). `/compact` and not `/clear`: compaction keeps the session id, so the plan comes back
+  (post-compaction restore) and `plan-runner` still owns it; `/clear` starts a new session that neither
+  restores the plan nor runs it. 100k is half the usual window and already deep into a 1M one: the
+  long-context studies see answers degrade well before the window fills. The person decides; the agent
+  cannot compact itself.
 - Why a Stop hook on the plan's own checklist and not ralph-loop's promise word, a fresh `claude -p` per
   step, or `/goal`: see [prior art](../decisions/prior-art.md#running-a-long-plan-through-to-the-end-2026-12-05).
   Fresh-session-per-phase is left until a real run shows compaction losing the thread.

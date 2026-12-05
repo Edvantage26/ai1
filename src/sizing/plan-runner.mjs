@@ -11,17 +11,22 @@
 // - in turns continued by this hook, 3 blocks in a row with no progress and no tool call are a stall: the
 //   agent may stop and the person is told. A long step with tool calls never counts as a stall.
 // Progress is a step ticked or `progress.md` written (`ai1 step-done`) since the previous Stop.
+// At a `(consent)` stop with a large context, the person is told once per step that `/compact` is safe
+// there: the session keeps its id, so the plan and its progress come back and the run goes on. Not
+// `/clear`: a new session loses the run. A long context degrades the model before it fills the window.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { allowDecision, blockDecision, noticeDecision } from '../core/hook-io.mjs';
 import { resolveStateDirectory, sessionStatePath, readStateJson, writeStateText } from '../core/session-state.mjs';
-import { readNewTranscriptEvents, eventContentBlocks, TOOL_USE_MARKER } from '../core/transcript-scan.mjs';
+import { readNewTranscriptEvents, readContextTokens, eventContentBlocks, TOOL_USE_MARKER } from '../core/transcript-scan.mjs';
 import { listPlanRoots, listWorkPlans, readApprovals, isPlanApproved, readSessionPlanSlugs } from './sizing-work.mjs';
 import { readPlanSteps, findNextStep, isRunThroughPlan } from './plan-steps.mjs';
 
 const MODULE_ID = 'plan-runner';
 export const MAX_STALLED_BLOCKS = 3;
+// Half of the usual 200k window, and already deep into a 1M one: where long-context studies see answers degrade.
+export const COMPACT_OFFER_TOKENS = 100_000;
 
 function pauseStatePath(sessionId, sharedRoot, environment) {
   return sessionStatePath(resolveStateDirectory(environment), sessionId, sharedRoot, 'plan-pause');
@@ -66,7 +71,7 @@ export function buildRunReason(planSlug, stepNumber, stepCount, stepText) {
 }
 
 // The decision for one plan, updating its entry of the runner state.
-export function decideForPlan({ planSlug, planText, progressMilliseconds, planState, isContinuation, newToolCalls, pause }) {
+export function decideForPlan({ planSlug, planText, progressMilliseconds, planState, isContinuation, newToolCalls, pause, contextTokens = null }) {
   const planSteps = readPlanSteps(planText);
   const tickedCount = planSteps.filter((planStep) => planStep.isDone).length;
   const hasSnapshot = planState.tickedCount !== undefined;
@@ -81,7 +86,13 @@ export function decideForPlan({ planSlug, planText, progressMilliseconds, planSt
     planState.finishAsked = true;
     return blockDecision(MODULE_ID, `Every step of plan \`${planSlug}\` is ticked: close it with \`ai1 plan-done ${planSlug}\` (scenarios and verify), then report to the person.`);
   }
-  if (nextStep.step.isConsent) { planState.stalls = 0; return allowDecision(); }
+  if (nextStep.step.isConsent) {
+    planState.stalls = 0;
+    if (contextTokens === null || contextTokens < COMPACT_OFFER_TOKENS || planState.compactOfferedStep === nextStep.stepNumber) return allowDecision();
+    planState.compactOfferedStep = nextStep.stepNumber;
+    return noticeDecision(MODULE_ID, `plan \`${planSlug}\` waits for your consent at step ${nextStep.stepNumber} of ${planSteps.length} and the context holds about ${Math.round(contextTokens / 1000)}k tokens: `
+      + 'a good moment to run `/compact` before going on; the plan and its progress come back after it (not `/clear`: it starts a new session and loses the run).');
+  }
   if (!isContinuation && !madeProgress) return allowDecision();
   if (isContinuation && !madeProgress && newToolCalls === 0) {
     planState.stalls = (planState.stalls || 0) + 1;
@@ -111,6 +122,7 @@ export default {
     const statePath = sessionStatePath(resolveStateDirectory(environment), hookInput.session_id, sharedRoot, 'plan-runner');
     const runnerState = { plans: {}, ...readStateJson(statePath) };
     const newToolCalls = countNewToolCalls(hookInput.transcript_path, runnerState);
+    const contextTokens = readContextTokens(hookInput.transcript_path);
     let decision = allowDecision();
     for (const workPlan of runningPlans) {
       runnerState.plans[workPlan.slug] ||= {};
@@ -122,6 +134,7 @@ export default {
         isContinuation: Boolean(hookInput.stop_hook_active),
         newToolCalls,
         pause: takePlanPause(hookInput.session_id, sharedRoot, workPlan.slug, environment),
+        contextTokens,
       });
       if (decision.kind === 'allow' || planDecision.kind === 'block') decision = planDecision;
     }

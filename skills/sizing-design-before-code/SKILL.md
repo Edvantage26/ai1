@@ -28,6 +28,9 @@ status: draft
 
 Read the code, the knowledge bundle and recent history that the task touches. Never ask what
 they already answer. Note in the plan what you learned that shapes the design.
+When that reading spans more than a few files, hand it to one read-only subagent (Explore) with the
+questions to answer and the paths to start from, and ask for the answers with file and line, not
+file dumps: the main session keeps the conclusions and its context stays for the build.
 If the task builds an accepted later entry from `.ai1/later/`, read it first, reuse its decisions
 instead of reopening them, and add `later: <number>` to the plan frontmatter.
 If the task comes from a brainstorm (`.ai1/work/brainstorm-*/`, from `/ai1:ideas-brainstorm-topic`),
@@ -166,8 +169,20 @@ goes on once you tick the next step. When the person says to stop the run, remov
   commit>"`: it runs the repo's verify commands and logs the step in `progress.md` only if they
   pass, and says how many scenarios have a tagged test so far. Tick the step in the plan. If it
   fails, fix it before the next step.
-- A subagent you hand a step to gets the plan path, the step and its `S<n>`, never your own
-  summary of the request.
+- Build the steps yourself, one after another; never hand writing steps to parallel subagents (they
+  take conflicting decisions). A subagent you hand a read-heavy step to (exploring, running and
+  reading long test or log output) gets the plan path, the step and its `S<n>`, never your own
+  summary of the request, and returns its answer in a few lines.
+- **End of a phase** (the last step before a `(consent)` step, or before `ai1 plan-done` in a plan
+  without phases): first, dispatch one fresh subagent, on the same model as you, with only the plan
+  path and the phase's diff (`git diff <commit before the phase>..HEAD`): "Review this diff alone,
+  without the conversation that wrote it. Return at most 5 bugs, each with the concrete input or
+  state that breaks it; no style or taste; say 'nothing important' if none." Fix the real ones
+  before going on; record the rejected ones as `Ruling:` lines. Then add to the plan, under the
+  phase, a `Learned:` line with what the phase taught that the next one needs (decisions, surprises,
+  changes to the design): the plan carries it across a compaction. In a `run: through` plan, the
+  `plan-runner` hook tells the person at that stop when the context is large, so they can `/compact`
+  with nothing lost.
 - When the person corrects the request, add it word for word to **Request**, then update only the
   affected scenarios and steps.
 - When reality contradicts the design, stop: update the plan, set `status: ready`, ask again.

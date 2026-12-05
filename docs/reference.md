@@ -113,7 +113,12 @@ it names the next one. It stops only at a `(consent)` step (by default one at th
 the agent runs `ai1 plan-pause <slug> "<why>"` (a check it cannot fix, an action not in the plan), or at the
 end (`ai1 plan-done`). A question of yours mid-run is answered and the turn ends; the run goes on once the
 agent ticks the next step. Three stops in a row with no progress and no tool call count as a stall: the
-agent stops and you are told. To end a run, tell it; it removes `run: through`.
+agent stops and you are told. To end a run, tell it; it removes `run: through`. At a `(consent)` stop with
+the context over about 100k tokens you are told once that `/compact` is safe there: the plan and its
+progress come back after it and the run goes on (`/clear` would start a new session and lose the run).
+Before each such stop the agent has the phase's diff reviewed by a fresh subagent that never saw the
+conversation, and writes in the plan what the phase taught (`Learned:`). Wide reading of code (planning,
+exploring) goes to a read-only Explore subagent; writing steps stay in the main session, one at a time.
 
 ## Customize a skill
 

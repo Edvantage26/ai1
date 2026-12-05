@@ -7,6 +7,7 @@ import { runHookEvent } from '../src/core/dispatcher.mjs';
 import { recordApproval } from '../src/sizing/sizing-work.mjs';
 import { readPlanSteps, findNextStep, isRunThroughPlan } from '../src/sizing/plan-steps.mjs';
 import { pausePlan } from '../src/cli/verify-run.mjs';
+import { readContextTokens } from '../src/core/transcript-scan.mjs';
 import { createTemporaryProject } from './helpers.mjs';
 
 const SLUG = 'billing-export';
@@ -68,6 +69,32 @@ test('plan-runner: lets the agent stop when the next step is a consent step [pla
   const run = createRun({ consentStep: 2 });
   run.tick(1);
   assert.notEqual(run.stop()?.decision, 'block');
+});
+
+test('plan-runner: at a consent stop with a large context, offers /compact to the person once per step', () => {
+  const run = createRun({ consentStep: 2 });
+  run.tick(1);
+  const transcriptPath = join(run.options.homeDirectory, 'session-1.jsonl');
+  const addUsage = (cachedTokens) => appendFileSync(transcriptPath, `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'done' }], usage: { input_tokens: 10, cache_read_input_tokens: cachedTokens, cache_creation_input_tokens: 500, output_tokens: 40 } } })}\n`);
+  addUsage(20_000);
+  const smallContextOutput = run.stop();
+  assert.notEqual(smallContextOutput?.decision, 'block');
+  assert.doesNotMatch(smallContextOutput?.systemMessage || '', /compact/);
+  addUsage(140_000);
+  const largeContextOutput = run.stop();
+  assert.notEqual(largeContextOutput?.decision, 'block');
+  assert.match(largeContextOutput.systemMessage, /step 2 of 4.*about 141k tokens.*`\/compact`.*not `\/clear`/s);
+  assert.doesNotMatch(run.stop()?.systemMessage || '', /compact/, 'once per consent step');
+});
+
+test('transcript-scan: reads the context size from the last model call, null without usage', () => {
+  const transcriptPath = join(mkdtempSync(join(tmpdir(), 'ai1-usage-')), 'session.jsonl');
+  writeFileSync(transcriptPath, `${JSON.stringify({ type: 'user', message: { content: 'hi' } })}\n`);
+  assert.equal(readContextTokens(transcriptPath), null);
+  assert.equal(readContextTokens(join(tmpdir(), 'no-such-transcript.jsonl')), null);
+  appendFileSync(transcriptPath, `${JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 5, cache_read_input_tokens: 1000, cache_creation_input_tokens: 200 } } })}\n`);
+  appendFileSync(transcriptPath, `${JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 7, cache_read_input_tokens: 3000 } } })}\n`);
+  assert.equal(readContextTokens(transcriptPath), 3007);
 });
 
 test('plan-runner: ai1 plan-pause lets one stop through, then the run is enforced again [plan-run-through:S3]', () => {
