@@ -5,7 +5,7 @@ description: /ai1:ideas-brainstorm-topic runs a brainstorm on demand (problem, i
 tags: [ideas, brainstorming, research, papers, skills, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T07:21:22Z'
+  at: '2026-12-05T17:33:26Z'
 sources:
   - id: skill
     resource: skills/ideas-brainstorm-topic/SKILL.md
@@ -33,7 +33,8 @@ innovar o diseños de arquitectura de software".
 - **Flow.** Frame (one question at a time, goals before options, the kind named) -> research (one
   subagent, primary sources, analogies that share the constraint; papers only for scientific topics)
   -> diverge (several angles from `techniques.md`, ideas asked with their likelihood for diversity)
-  -> converge (merge duplicates, a reason for every rejection, novelty check for scientific ideas,
+  -> converge (merge duplicates, a reason for every rejection, novelty check for scientific ideas
+  with `--limit 3`,
   pairwise comparison, top 3 with evidence) -> the person chooses; hand-off to the design skill or to
   the bundle as a decision, on a yes. The chosen direction is sized like any task: a clear, contained
   one becomes a `size: plan` plan naming the brainstorm folder; one with design choices or risk goes to
@@ -42,6 +43,13 @@ innovar o diseños de arquitectura de software".
 - **State.** `.ai1/work/brainstorm-<topic>/plan.md` with `size: plan`, `status: active`, so the
   sizing brief lists it and re-injects it after a compaction with no new hook; `ideas.md` next to it
   holds every idea with its angle, source and kept/rejected reason.
+- **Research stays out of the main conversation** (2026-12-05). The papers searches go in the same
+  brief as the web research, not to the conversation: one search prints ~6.6 KB (~10 abstracts, about
+  1,700 tokens) and in the first real use 2 of 10 were relevant. The subagent copies title, year and
+  DOI from the CLI output, which keeps the reason the CLI exists; new angles later go to a subagent
+  too. Only the converge novelty check stays inline, with `--limit 3`, because it decides whether an
+  idea is already published. The skill's `allowed-tools` does not cover the subagent's shell, so the
+  brief carries the binary's full path and the subagent may ask for permission.
 - **`ai1 papers search "<q>" [--source openalex|semantic-scholar] [--limit 10] [--json]`.** Web fetch
   passes pages through a summarizing model, so DOIs and abstracts can be lost or invented; the CLI
   prints the API's fields as they are (title, year, authors, venue, DOI/URL, citations, 400-char

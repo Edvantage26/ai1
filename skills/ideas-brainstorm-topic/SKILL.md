@@ -66,19 +66,23 @@ Return the approaches, who uses each, what went well or wrong; no page dumps." I
 tool is available, say so and mark what follows as not checked.
 
 When the kind is scientific, or the topic rests on research results (an algorithm, a model, a
-measurable effect), also run
+measurable effect), add the papers to that same brief, not to this conversation (each search prints
+~10 abstracts, most of them noise here). Give the subagent the commands with the binary's full
+path written out (its shell calls are not covered by this skill's permission, so it may ask):
 
 ```bash
 "${CLAUDE_PLUGIN_DATA}/bin/ai1" papers search "<query in English>"            # OpenAlex, all fields
 "${CLAUDE_PLUGIN_DATA}/bin/ai1" papers search "<query>" --source semantic-scholar   # CS and biomedicine
 ```
 
-and cite papers only from its output (title, year, DOI or URL), never from memory. A 429 means the
-free shared budget ran out: say so, and that a free key in `OPENALEX_API_KEY` /
-`SEMANTIC_SCHOLAR_API_KEY` lifts it.
+and ask it: "Return only the papers that bear on the topic, each with title, year and DOI or URL
+copied from the command output, and one line on what it found; cite no paper from memory or from a
+web page. A 429 means the free shared budget ran out: say so." Pass a 429 on to the person, with
+that a free key in `OPENALEX_API_KEY` / `SEMANTIC_SCHOLAR_API_KEY` lifts it.
 
-Bring back in a few lines what was found, with links, and **one finding the conversation has not
-touched yet**. Do the same later whenever a new angle appears: research it before answering.
+You only merge and order what comes back: bring back in a few lines what was found, with links, and
+**one finding the conversation has not touched yet**. Do the same later whenever a new angle
+appears: hand it to a subagent with the same brief before answering, unless it is one quick lookup.
 
 ## 4. Diverge
 
@@ -94,8 +98,8 @@ When the person asks to choose, or ideas stop being new:
 
 1. Merge duplicates (same mechanism, different words) and say how many were merged.
 2. Check every idea against the constraints; reject with a one-line reason each, kept in `ideas.md`.
-3. For scientific ideas, check novelty with `ai1 papers search`: an idea already published is
-   reported as such, with the paper.
+3. For scientific ideas, check novelty yourself with `ai1 papers search "<idea>" --limit 3`
+   (few results, read first-hand): an idea already published is reported as such, with the paper.
 4. Rank the rest by the kind's criteria comparing them in pairs (is A better than B for this goal?),
    not with absolute scores.
 5. Show the top 3: what it is, why it fits, the main risk, the evidence (links), and what would test

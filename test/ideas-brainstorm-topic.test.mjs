@@ -23,7 +23,10 @@ test('brainstorm: answers problems, innovation and architecture; frames, researc
   assert.match(SKILL_TEXT, /## 1\. Open the brainstorm[\s\S]*`\.ai1\/work\/<slug>\/plan\.md`[\s\S]*size: plan\nstatus: active[\s\S]*`ideas\.md` next to it/);
   assert.match(SKILL_TEXT, /## 2\. Frame \(one question at a time\)[\s\S]*Goals before options/);
   assert.match(SKILL_TEXT, /## 3\. Research before generating[\s\S]*hand them to one subagent[\s\S]*ai1" papers search "<query in English>"/);
-  assert.match(SKILL_TEXT, /cite papers only from its output[\s\S]*never from memory/);
+  assert.match(SKILL_TEXT, /add the papers to that same brief, not to this conversation[\s\S]*binary's full\s+path written out/);
+  assert.match(SKILL_TEXT, /copied from the command output[\s\S]*cite no paper from memory/);
+  assert.match(SKILL_TEXT, /You only merge and order what comes back[\s\S]*hand it to a subagent with the same brief/);
+  assert.match(SKILL_TEXT, /check novelty yourself with `ai1 papers search "<idea>" --limit 3`/);
   assert.match(SKILL_TEXT, /one finding the conversation has not\s+touched yet/);
   assert.match(SKILL_TEXT, /## 4\. Diverge[\s\S]*several of them, never one[\s\S]*how likely you think a typical answer is/);
   assert.match(SKILL_TEXT, /## 5\. Converge[\s\S]*Merge duplicates[\s\S]*reject with a one-line reason each[\s\S]*comparing them in pairs[\s\S]*top 3[\s\S]*the person chooses/);
