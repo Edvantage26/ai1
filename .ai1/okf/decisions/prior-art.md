@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T05:54:36Z'
+  at: '2026-12-05T07:50:00Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -674,3 +674,28 @@ docs (code.claude.com, 2026-12-01, CLI 2.1.319) and engineering write-ups:
   graph for merge order, worktree per repo, hooks against edits in the wrong worktree, one human approval
   before merge. GitHub Copilot coding agent: one repository per run.
 
+
+# Running a long plan through to the end (2026-12-05)
+
+Reviewed for "run a long approved plan without stopping, only at agreed points" (design in progress,
+`.ai1/work/plan-run-through/`, not built yet). Sources read by a subagent on 2026-12-05:
+- **ralph-loop** ([anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop), v1.0.1, 2026-10):
+  state file `.claude/ralph-loop.local.md` (iteration, cap, promise, `session_id`); the Stop hook re-feeds the
+  prompt until `<promise>…</promise>` in the last message or the cap. Unlimited by default; no "blocked" exit;
+  early versions without `session_id` blocked other sessions on the same project.
+- **Huntley's Ralph** ([ghuntley.com/ralph](https://ghuntley.com/ralph/), 2025-07-14): bash loop, fresh
+  context per iteration, `specs/` + `fix_plan.md`, backpressure from tests/types. Failures: duplicated code,
+  placeholders, broken trees rescued with `git reset`; a human watches and tunes.
+- **Claude Code Stop hooks** ([hooks](https://code.claude.com/docs/en/hooks)): `decision: block` + `reason`
+  continues the turn; `stop_hook_active` marks a continuation caused by a hook; Claude Code overrides a Stop
+  hook after 8 blocks in a row with no tool call; input carries `last_assistant_message`.
+- **Anthropic, effective harnesses for long-running agents** (2025-11-26): fixed JSON feature list, progress
+  file, fresh sessions; failures were early "done" and context exhaustion, compaction alone not enough.
+- **Codex long-horizon / PLANS.md** (OpenAI): milestones each with its validation; the human steers at
+  milestone ends. **Continuous-Claude** (AnandChowdhary): PR per iteration, CI and branch protection gate.
+- None has agreed human checkpoints as a first-class thing; they come from milestones, an exit word or PR review.
+
+Ideas for ai1: the exit must not be the agent saying "done" (use the plan's own checklist and
+`plan-done`); a separate, deterministic "blocked" exit; scope to the session; a stall cap counting blocks
+with no tool call, not long steps. Ruled out for now: a fresh session per step (headless, no consent in
+the conversation), `/goal` (a judge model, typed by the person, no checkpoints).
