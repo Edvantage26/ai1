@@ -43,6 +43,11 @@ one bullet per rule, saying what to do and, when not obvious, why. Add to the ex
 rewrite what others wrote. It cannot override the skill's Fixed rules: if the correction contradicts
 one, say so and do not write it.
 
+The correction already shows the failure the rule answers: write the rule in the form that fits it
+(the table in [test-a-skill.md](../reuse-encapsulate/test-a-skill.md#2-pick-the-form-from-the-failure):
+a rule skipped under pressure, a result with the wrong shape, a missing part, a condition). When a
+rule written before did not hold, test the new wording as that file says before saving it.
+
 **Updating a rule** that made things worse or went stale (a path that no longer exists, a command
 that changed, a habit the person dropped): change or remove only that bullet, never the rest, and show
 it as before -> after. In a project customization someone else may have written it: say who if

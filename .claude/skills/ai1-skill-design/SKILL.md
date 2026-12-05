@@ -95,11 +95,14 @@ apart, it is not part of writing the skill.
   (`src/core/skill-visibility.mjs`).
 - Description: starts with `<Feature> — `, says what it does in one sentence, then `Use when` with
   the person's own phrases in Spanish and English and the hook message that names it. No how-to: that
-  is the body. Aim for about 80 words; every word is paid in every session, so more needs a reason
+  is the body (an agent that reads a summary of the steps follows it instead of loading the skill). Aim for about 80 words; every word is paid in every session, so more needs a reason
   (later-write keeps its long exclusion on purpose). Exclusions only for real collisions found in
   step 2.
 - Frontmatter in strict YAML: a description with `: ` inside goes in quotes or as a folded `>-`
   block (Claude Code tolerates it, other parsers do not; the fit map flags it).
+- Before writing the body, watch the agent fail without it and pick the form of each rule from that
+  failure ([test-a-skill.md](../../../skills/reuse-encapsulate/test-a-skill.md), steps 1-2); no failure
+  without it, no skill.
 - Body: goal in two lines, numbered steps, the `ai1` commands it calls through
   `"${CLAUDE_PLUGIN_DATA}/bin/ai1"` or `ai1`, how to check the result, then `## Fixed rules` (what a
   customization must never change: approvals, privacy, never-by-hand files).
@@ -128,8 +131,14 @@ The repo's own sessions run the published plugin, so a new skill is not loaded h
 Try it with `claude --plugin-dir <worktree>` in a scratch repo (see "Dogfooding" and "To check a
 release end to end" in [plugin layout](../../../.ai1/okf/architecture/plugin-layout.md)):
 
-- say one of its trigger phrases, without naming the skill: does the agent load it?
-- say a neighbour's phrase: does it stay out?
+- **Is it found**: write about 10 phrases that should load it (the person's words, some not in the
+  description) and 10 nearby ones that should not (its neighbours' phrases from step 2) in a file,
+  `+ ` or `- ` per line, and run
+  `node .claude/skills/ai1-skill-design/trigger-check.mjs <skill> <file> --plugin-dir <worktree>` (one
+  fresh `claude -p` per phrase, `--runs 3` when a result looks unsteady). Fix the description until
+  both kinds come out right; a change to a neighbour's description gets the same run.
+- **Does it change what the agent does**: the same scenarios as before writing it, now with it
+  (test-a-skill.md, step 3).
 - reproduce its route (the hook moment): is it offered in one line, once?
 
 Report what you saw, with the transcript lines.

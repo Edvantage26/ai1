@@ -25,7 +25,7 @@ sources:
     title: Later 0001
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-22T11:37:31Z'
+  at: '2026-12-05T18:30:57Z'
 ---
 
 Built 2026-11-09 from later 0001 (phases 0-2); decision in
@@ -139,7 +139,9 @@ reactive: the footer offered to save a correction the person made.
 # Around it
 
 - `/ai1:core-customize-skill` writes customizations after the person approves the exact text; points data
-  to its place (`/config`, `modules.*`, the recipe) and "never do X" to /ai1:danger-write-rule.
+  to its place (`/config`, `modules.*`, the recipe) and "never do X" to /ai1:danger-write-rule. A rule takes the
+  form of the failure the correction shows (the table of `skills/reuse-encapsulate/test-a-skill.md`); a
+  rule that did not hold gets its new wording tested before it is saved.
 - [config-guard](../guards/config-guard.md) asks before any change under `.ai1/skills/`.
 - `fork_opener` (`auto|vscode|desktop|terminal`, default auto; `paseo` retired in v0.40): the fork skill passes
   `--opener '${user_config.fork_opener}'` to `ai1 fork` (single quotes: unset, the literal reaches

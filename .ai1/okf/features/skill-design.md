@@ -8,6 +8,12 @@ sources:
   - id: fit-map
     resource: .claude/skills/ai1-skill-design/fit-map.mjs
     title: fit map of every skill
+  - id: trigger-check
+    resource: .claude/skills/ai1-skill-design/trigger-check.mjs
+    title: measures whether a skill loads on its phrases and stays out on its neighbours'
+  - id: skill-size-test
+    resource: test/skill-size.test.mjs
+    title: every SKILL.md under the 20,000 characters kept after compaction
   - id: customization-index
     resource: src/core/skill-customization-index.mjs
     title: one entry per plugin skill
@@ -19,7 +25,7 @@ sources:
     title: generates the Skills tables of the README (grouped) and the Hooks table of docs/reference.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T22:11:08Z'
+  at: '2026-12-05T18:30:57Z'
 ---
 
 Built 2026-11-18 at the person's request: a skill for developing ai1, not for the people who use
@@ -41,12 +47,23 @@ foreign-repo, issue-offer), with hand-offs between skills, or on demand by desig
   triggers, overlap, hand-offs, other plugins, and a web search for similar skills, plugins and tools
   done on its own, without asking (since 2026-11-21, at the person's request), whose ideas land in
   [prior art](../decisions/prior-art.md); (3) a route, with one way to offer (one line after the
-  work, once, act on a yes); (4) name, description (~80 words, strict YAML), body, Fixed rules; (5)
+  work, once, act on a yes); (4) name, description (~80 words, strict YAML, when only), the agent watched failing without the
+  skill and the body written in the form of that failure, Fixed rules; (5)
   the wiring checklist ([skill customization](../architecture/skill-customization.md), features,
-  README, concept); (6) a real try with `claude --plugin-dir`.
+  README, concept); (6) a real try with `claude --plugin-dir`: triggering measured on ~10 phrases that
+  should load it and ~10 that should not, and the step-4 scenarios run again with it. The method is
+  `skills/reuse-encapsulate/test-a-skill.md` (since 2026-12-05, ideas from Superpowers `writing-skills`,
+  see [prior art](../decisions/prior-art.md#writing-and-testing-skills-2026-12-05)).
 - **Review**: the fit map plus a read of every body, checked for missing routes, collisions,
   one-way hand-offs, duplication, broad `allowed-tools`, description cost, shape, drift and
   contradictions; a table of proposals, nothing applied without a yes.
+- `node .claude/skills/ai1-skill-design/trigger-check.mjs <skill> <phrases-file> --plugin-dir <worktree> [--runs N]`:
+  one fresh `claude -p` per phrase (`+ ` should load, `- ` should not) in an empty scratch folder, stopped at
+  the first Skill call, the end of the turn, 6 other tool calls or 3 minutes; prints each run and the
+  share as expected; runs that did not run (an expired `claude` login, a timeout) are listed apart and
+  exit 1, never counted as a miss.
+- `test/skill-size.test.mjs` fails when a `SKILL.md` reaches 20,000 characters (Claude Code cuts a
+  re-attached skill there after compaction).
 - `node .claude/skills/ai1-skill-design/fit-map.mjs [--json]`: per skill the description words,
   `allowed-tools`, strict-YAML frontmatter, the `src/`/`bin/` files that name it (files that list or
   rename every skill excluded) and the skills that name it or that it names.

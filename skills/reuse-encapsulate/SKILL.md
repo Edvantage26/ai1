@@ -48,8 +48,9 @@ Say the chosen container, why, and what it replaces in one or two lines before b
 ## 4. Check that it works
 
 Run it once on the real case of this conversation (the script, the hook's command, the MCP tool, or
-follow the skill's steps) and show the result. For a skill, also check its description would trigger:
-read it next to the person's original request.
+follow the skill's steps) and show the result. For a skill, test it as [test-a-skill.md](test-a-skill.md)
+says: the agent without it fails, with it complies, and its description loads it on the person's
+phrases and not on a neighbour's.
 
 ## 5. Report
 

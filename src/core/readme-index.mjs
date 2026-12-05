@@ -32,7 +32,7 @@ export const FEATURE_GROUP_INDEX = [
 ];
 
 export const SKILL_ORIGIN_INDEX = {
-  'core-customize-skill': NO_ORIGIN,
+  'core-customize-skill': { importedFrom: [], basedOn: [{ ...SUPERPOWERS, what: '`writing-skills`: watch the agent fail without the text first, the form of a rule follows the failure, a description says only when' }] },
   'core-report-issue': NO_ORIGIN,
   'core-setup-config': {
     importedFrom: [],
@@ -79,6 +79,7 @@ export const SKILL_ORIGIN_INDEX = {
     importedFrom: [],
     basedOn: [
       { name: 'Harness²', url: 'https://github.com/google-research/harness2', what: 'one rule from its reflector: a failure becomes a rule of the piece only when the sessions show its cause' },
+      { ...SUPERPOWERS, what: '`writing-skills`: watch the agent fail without the text first, the form of a rule follows the failure, a description says only when' },
     ],
   },
   'session-delegate-change': NO_ORIGIN,
