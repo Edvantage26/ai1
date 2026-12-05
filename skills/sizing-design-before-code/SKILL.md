@@ -35,11 +35,9 @@ read its `plan.md` and `ideas.md` and name the folder in the plan: the chosen id
 (do not reopen it), its runners-up and their reasons go under **Approaches**, its constraints and
 criteria into **Constraints**, and its research counts as the look outside below (search again only
 what the design adds).
-If the bundle keeps project requirements (`ai1 okf project req list`), list the ones the task serves
-as `requirements: [R001, ...]` in the plan frontmatter (`ai1 plan-done` validates them), and run
-`ai1 okf project conflicts <slug>` once the design is written: name any out-of-scope requirement it
-touches, or anything the technical vision says to avoid (`ai1 okf project decision list`), in the
-summary you ask approval on.
+If the bundle keeps the project context (`product.md`), read its `## Scope` and `## Technical vision`:
+name in the summary you ask approval on anything the design touches that is out of scope, or that the
+technical vision says to avoid.
 
 **Then look outside, when the problem is not this project's own.** If you can write the problem as
 a search query without naming the project (retries with backoff, offline sync, plugin manifests,

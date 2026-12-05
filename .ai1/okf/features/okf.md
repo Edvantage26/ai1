@@ -1,11 +1,11 @@
 ---
 type: Component
 title: okf feature
-description: Project knowledge in an OKF bundle - index and bundle health notes at session start, project context (purpose, scope, requirements, open questions, how it runs in production) with its interview, CLAUDE.md drift hint, catch-up after merging a branch without a bundle, related concepts per message and per file read or edited, upkeep reminder at stop, OKF toolkit skills.
+description: Project knowledge in an OKF bundle - index and bundle health notes at session start, project context (purpose, scope, open questions, how it runs in production) with its interview, CLAUDE.md drift hint, catch-up after merging a branch without a bundle, related concepts per message and per file read or edited, upkeep reminder at stop, OKF toolkit skills.
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-22T14:30:25Z'
+  at: '2026-12-05T08:48:20Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -54,7 +54,7 @@ sources:
     title: /ai1:okf-tidy-claude-md skill
   - id: okf-project
     resource: src/okf/okf-project.mjs
-    title: Project context - gap map, requirements, open questions
+    title: Project context - gap map, open questions
   - id: okf-project-command
     resource: src/okf/okf-project-command.mjs
     title: ai1 okf project
@@ -322,28 +322,28 @@ sources:
   validation gate. Verified in a real session: an agent wrote a concept without `type`, the hook
   blocked with the error, the agent fixed it.
 
-# Project context: interview, requirements, open questions (since 2026-11-21)
+# Project context: interview, scope, open questions (since 2026-11-21, trimmed 2026-12-05)
 
 Asked by the person on 2026-11-21: the agent has to understand each project, ask what is not clear and
-write it down; requirements defined at kickoff are updated and consulted as the project advances
-("algo así como la skill de goal"). Prior art in
-[prior art](../decisions/prior-art.md#project-kickoff-clarification-and-living-requirements-2026-11-21)
-and [Claude Code /goal](../decisions/prior-art.md#claude-code-goal-2026-11-21). Part of okf, not a feature
-of its own: it reads and writes only the bundle and reaches the agent through the okf hooks.
+write it down. Prior art in
+[prior art](../decisions/prior-art.md#project-kickoff-clarification-and-living-requirements-2026-11-21).
+Part of okf, not a feature of its own: it reads and writes only the bundle and reaches the agent through
+the okf hooks.
 
 - **Where it lives** (ai1 conventions on top of OKF, which demands only `type`):
   `product.md` (`type: Product`, shared with the [design feature](design.md); an existing Product
-  concept elsewhere is reused) with one `## <heading>` per category; `requirements/R<nnn>-<slug>.md`
-  (`type: Requirement`, `state: active | validated | out-of-scope | superseded` because `status` is
-  reserved by OKF §5.4, `priority: must | should`, `check`, optional `check_command`, `validated_by`,
-  `superseded_by`, a `# History` quoting the person with dates);
-  `requirements/questions.md` (`type: OpenQuestions`, `## Q<nn>: <question>` open | assumed | answered,
-  with `about: <category>`); `requirements/index.md` generated. Out of scope has one store: requirements
-  in state `out-of-scope`.
+  concept elsewhere is reused) with one `## <heading>` per category: scope holds what is in and what is
+  out with its reason, technical vision the developer's picture; `questions.md` at the bundle root
+  (`type: OpenQuestions`, `## Q<nn>: <question>` open | assumed | answered, with `about: <category>`),
+  written only by `ai1 okf project question`. A bundle that already has `requirements/questions.md`
+  keeps using it in place, and `init` does not add a second one nor a second link.
 - **Gap map** (`ai1 okf project gaps`, no model): categories purpose, users, scope, constraints, stack,
-  technical-vision, run-test, deploy, operations, stack-pieces, integrations-data, decision-makers. Clear when its Product section has text (scope
-  also by any out-of-scope requirement, run-test also by `verify` commands), partial on `TBD`/`TODO` or a
-  pending question about it, missing otherwise.
+  technical-vision, run-test, deploy, operations, stack-pieces, integrations-data, decision-makers.
+  Clear when its Product section has text (run-test also by `verify` commands, technical-vision also by
+  a decision tagged `technical-vision` not replaced - other decisions do not count), partial on
+  `TBD`/`TODO` or a pending question about it, missing otherwise. Started by a Product concept marked
+  `project_context: true` (written by `init`) or by old requirement files; the design feature's Product
+  concept alone does not start it.
 - **Operations (2026-11-22)**: `operations.md` (`type: Operations`, an existing one elsewhere is
   reused), written by `init` (idempotent: run again, it adds only what is missing), one `## <heading>`
   per topic - Deploy, Environments, Logs, Database, Access, Monitoring, Alerts - each left with an HTML
@@ -372,86 +372,63 @@ of its own: it reads and writes only the bundle and reaches the agent through th
   question, pre-selected by `applies`), adopts the chosen and records the rest as `none`; without a
   catalog it asks as before. `integrated` only after the piece's `check` passed. Tests:
   `test/okf-stack.test.mjs`. Decision: [stack](../decisions/stack.md).
-- **`ai1 okf project`**: `init` (Product skeleton, index, questions file, links in the root index),
-  `gaps`, `req add|set|command|list|goal` (goal prints a `/goal` line from the requirement's `check`;
-  `req add --supersedes <id>` replaces a requirement, which stays as `superseded` by the new one),
-  `verify [<id>]` (runs every active or validated requirement's `check_command`; a validated one that
-  fails goes back to active, a passing active one is never validated by it; exit 1 on any failure),
-  `question add|assume|answer|list`, `conflicts <plan>` (out-of-scope requirements whose title words
-  appear in a plan; advisory). Numbering, states, history and the index are written only by it.
-- **Requirement vs concept (2026-11-21):** a requirement says what the project must achieve and why
-  (changing it needs the person's decision); how it is built lives in the other concepts. Tens per
-  project, not hundreds. Requirements change only from the person's words, never from what the code
-  does: a message that contradicts one is confirmed in one line, then recorded (a nuance with
-  `req set`, a different requirement with `req add --supersedes`). In the skill and in the session
-  start rule.
-- **okf-project (SessionStart):** silent until the project context is started (a requirement, or a
-  Product concept marked `project_context: true` by `ai1 okf project init`; the design feature's
-  Product concept alone does not start it): the session start has no room to spare in the worst case
-  (`test/session-start-budget.test.mjs`). Then: ask before guessing what neither code nor bundle
-  answers; the gaps in one line pointing to the interview; the requirement-change rule; up to 2
-  out-of-scope items, 2 pending questions and 3 active must requirements, each list saying how many it
-  left out.
+- **`ai1 okf project`**: `init` (Product skeleton, Operations skeleton, questions file, links in the
+  root index), `gaps`, `question add|assume|answer|list`. Anything else gets the usage error.
+- **okf-project (SessionStart):** silent until the project context is started: the session start has no
+  room to spare in the worst case (`test/session-start-budget.test.mjs`). Then: ask before guessing what
+  neither code nor bundle answers; the gaps in one line pointing to the interview and to `## Scope`; up
+  to 2 pending questions, saying how many it left out. Switch: `"modules": { "okf-project": false }`
+  silences it and the setup offer; `ai1 okf project` still runs by hand, saying the module is off
+  (`ai1 init --disable-modules okf-project` writes it).
 - **/ai1:okf-interview-project:** infer from the repo, show a draft, then ask one question at a time
   (open first, ranked by impact x uncertainty, at most 5 per sitting, each with a recommended answer,
-  multi-select for scope); answers written where they belong at once; the rest stays as open questions.
-  Routes: core-setup-repo offers it when purpose or scope is missing; the session-start gaps line names it.
+  multi-select for scope); answers written into `product.md` / `operations.md` at once; what nobody can
+  answer yet stays as open questions. Two blocks: product (the client's word, kept as such) and
+  technical vision (the developer's; the interview proposes options from the repo, the person's other
+  projects and defaults and a web search, with a recommendation). A technical choice worth its own why
+  becomes a decision concept tagged `technical-vision`, written as any concept. Routes: core-setup-repo
+  offers it when purpose or scope is missing; the session-start gaps line names it.
   Since issue #11 (2026-11-22) the inference also reads the project's documents outside the repo
   (brief, quote, client spreadsheets, specs, notes): folders named in the skill's customization (the
   project's, or the person's default per project), links in README, CLAUDE.md or the bundle, and
-  `related` repositories; it cites them with `--from "<document>"`, says which it read and asks once for
-  more before the first question, and offers to save a new folder with /ai1:core-customize-skill.
+  `related` repositories; it cites them, says which it read and asks once for more before the first
+  question, and offers to save a new folder with /ai1:core-customize-skill.
   Ruled out: guessing synced-drive folders (host-specific, see
   [host tooling](../decisions/host-tooling-out-of-plugin.md)), a `docs_paths` config field (the
   customization already holds it) and a gaps line for it (gaps reads only the bundle).
-- **Plans:** the deep design lists `requirements: [R001, ...]` and runs `conflicts`; `ai1 plan-done`
-  validates the listed ones in the bundle of the checkout it closes, each only when its
-  `check_command` (if any) passes (missing, out-of-scope, superseded ids or a failing check are only
-  reported, never a reason not to close).
-- **Requirements over time (2026-11-21, plan `requirements-lifecycle`):**
-  - *Switch:* `"modules": { "okf-project": false }` turns off everything about requirements in a repo
-    (session-start lines, the prompt and edit hints below, the review task, plan-done notes, the setup
-    offer); okf keeps working and `ai1 okf project` still runs by hand, saying the module is off. A no
-    to the setup offer writes it with `ai1 init --disable-modules okf-project`.
-  - *Milestones and review:* `milestone: <name>` (`req add --milestone`, `req milestone <id> <name>`);
-    `ai1 okf project review [--milestone]` lists per milestone validated, still to build, out of scope
-    with the reason of its last history line, superseded, and in force without a check command;
-    `review --done` stamps one `requirements_reviewed` date on the Product concept. The judgement is the
-    skill's review mode.
-  - *satisfies:* a concept's `satisfies: [R004]`; okf-file-context, on an edit of a file that concept
-    describes, asks once per requirement and session to run `ai1 okf project verify R004` (only for
-    requirements in force with a check command); `req list` shows the satisfying concepts.
-    `review` and `gaps` report the coverage (`checkSatisfiesLinks`, report only): validated
-    requirements no concept satisfies, and links to requirements missing, out of scope or superseded.
-    Ruling (2026-11-22): links stay selective (only concepts that build what a requirement asks) and
-    nothing asks to add them yet; a `plan-done` suggestion and a line in /ai1:okf-maintain-knowledge
-    wait for real use, decided by what this report shows in a real project.
-  - *Messages:* okf-recall scores every Requirement concept on its own: at least two title keywords (all
-    when fewer) shared with the message. In force plus a change cue (es/en word list in
-    `src/okf/okf-recall.mjs`) adds "may change R003: confirm in one line"; out of scope, matched at all,
-    adds "R001 is out of scope: tell the person". Words, no translation: a requirement matches messages
-    in its own language, so the interview writes them in the person's language.
-  - *Periodic review:* maintenance task `requirements-review` (see [maintenance](maintenance.md)).
-- **Technical vision (2026-11-22):** asked by the person ("¿tendría sentido preguntarme a mí como
-  desarrollador? cómo me imagino esta aplicación montada, con qué librerías ya existentes, cómo
-  integrarla"). Who says it decides where it goes: what the client imposes (their SAP, their servers)
-  is a requirement or a Product constraint; the developer's picture (architecture, libraries and
-  services to reuse, integration, what to avoid, non-functional targets) is a decision, not a
-  requirement, so changing it never asks for a requirement change. Decisions live in
-  `decisions/<slug>.md` (`type: Decision`, tag `technical-vision`, `decision_state: proposed | accepted
-  | replaced`, `decided_from`, `avoid: [...]`, `replaced_by`; body with why, alternatives considered,
-  avoid and a dated history), written only by `ai1 okf project decision add|set|list`, listed in
-  `requirements/index.md`. Gap category `technical-vision`: clear with a decision not replaced or a
-  `## Technical vision` section. `conflicts` also reports a plan naming an `avoid` term (whole words,
-  decisions not replaced). `--from <who>` on requirement and decision history tells a client's word
-  from a developer's. The interview has two blocks (product, technical vision) and for the vision it
-  proposes options (repo, the person's other projects and defaults, a web search) with a
-  recommendation instead of only asking; the person's usual stack and what they avoid are customization
-  hints of the skill.
-- **Not built (ruling):** per-milestone review dates; satisfies checked at Stop (it is only a hint on
-  edit); per-project custom categories (a
-  customization of the skill can add questions); numbering across parallel worktrees (two worktrees
-  adding requirements can collide, as later entries can).
+- **Plans:** the deep design reads `## Scope` and `## Technical vision` and names in its approval
+  summary what the design touches that is out of scope or to be avoided. What "done" means for a piece
+  of work is the plan's `# Behaviour` scenarios with their tagged tests, closed by `ai1 plan-done`.
+
+## Requirements machinery, removed 2026-12-05 (plan `requirements-trim`)
+
+From 2026-11-21 to 2026-12-05 the project context also kept requirements as numbered files
+(`requirements/R<nnn>-<slug>.md`, `type: Requirement`, `state: active | validated | out-of-scope |
+superseded`, priority, `check` and `check_command`, milestones, a quoted `# History`), a generated
+`requirements/index.md`, technical-vision decisions written by `ai1 okf project decision` with `avoid`
+terms, and around them: `req|verify|review|milestone|goal|conflicts|decision` subcommands, `satisfies:
+[R004]` on concepts (okf-file-context asked to run that check on an edit), okf-recall lines when a
+message could change a requirement or named one out of scope, `requirements:` in plan frontmatter
+validated by `ai1 plan-done`, and the periodic maintenance task `requirements-review`.
+
+Why it went (the person, 2026-12-05: "no lo estoy utilizando mucho y en el día a día no lo estoy
+viendo práctico"). A survey of the 20 bundles on the person's server that day: requirement files in 1
+repo (21), a `check_command` on 1 requirement, `review` never run, `satisfies` in 1 repo, vision
+decisions in 2, open questions in 2; `operations.md` in 3 and the person's own skills depending on it
+and on `stack.md`. The one thing a requirement added that nothing else did, a command proving it is
+met, was already covered better by deep plans' behaviour scenarios with tagged tests (13 plans used
+them), which stay in the test suite after the plan closes. Replacing requirements with acceptance
+criteria in plans was considered and dropped for that reason. Turning the machinery off by default
+was rejected: it would leave about 1,000 lines of dead code and a long skill.
+
+Old bundles stay valid and nothing is migrated: requirement files are plain concepts now, recalled like
+any other, a `state: superseded` one left out of the recall and a `state: out-of-scope` one marked
+"(out of scope)" so neither reads as wanted; `requirements/questions.md` is used in place; plans with
+`requirements:` close on their scenarios and verify only; a stored mute of `requirements-review` is
+ignored. Tests: `test/okf-project.test.mjs` (`[requirements-trim:S1..S5]`).
+
+- **Not built (ruling):** per-project custom categories (a customization of the skill can add
+  questions).
 
 # Limits
 

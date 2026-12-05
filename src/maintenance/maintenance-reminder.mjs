@@ -46,6 +46,6 @@ export default {
   id: MODULE_ID,
   event: 'SessionStart',
   feature: 'maintenance',
-  description: 'Says in one line, to the people who maintain ai1 in the repo, what ai1\'s periodic maintenance tasks found (later entries left open for months, project requirements due for review).',
+  description: 'Says in one line, to the people who maintain ai1 in the repo, what ai1\'s periodic maintenance tasks found (later entries left open for months).',
   run: runMaintenanceReminder,
 };

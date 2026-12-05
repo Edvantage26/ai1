@@ -6,7 +6,7 @@ tags: [decision, okf, project-context, operations, public-repo]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-22T13:54:24Z'
+  at: '2026-12-05T08:48:20Z'
 ---
 
 # Decision
@@ -19,7 +19,7 @@ pasandolo a plugin"). Two layers, approved that day ("capa generica ok"):
 - **ai1, generic:** an `Operations` concept per project (`operations.md`, seven topics), created by
   `ai1 okf project init`, a gap category `operations` that names what is empty, and the interview
   asking for it. No tool, host or vendor is named (a test checks it). Detail in
-  [okf feature](../features/okf.md#project-context-interview-requirements-open-questions-since-2026-11-21).
+  [okf feature](../features/okf.md#project-context-interview-scope-open-questions-since-2026-11-21-trimmed-2026-12-05).
 - **The person's infrastructure, private:** how to query their deploy platform, logs, monitors and
   alert channels lives in their own skills and in their customization of `okf-interview-project`,
   which tells the interview to use them. First planned as a private plugin; changed the same day

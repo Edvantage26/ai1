@@ -168,7 +168,7 @@ export function setupRepo(repoRoot, { disabledFeatureIds, enabledFeatureIds, ver
     trunk: existingAi1Config.trunk || detectTrunkBranch(repoRoot),
     verify: verifyCommands ?? existingAi1Config.verify ?? [],
   };
-  // A single module switched off in this repo (e.g. okf-project: okf without requirements), kept with the others.
+  // A single module switched off in this repo (e.g. okf-project: okf without the project context), kept with the others.
   if (disabledModuleIds.length) ai1Config.modules = { ...existingAi1Config.modules, ...Object.fromEntries(disabledModuleIds.map((moduleId) => [moduleId, false])) };
   // A maintainer is added to the committed list (creating it makes everyone not in it a developer).
   const existingMaintainers = Array.isArray(existingAi1Config.maintainers) ? existingAi1Config.maintainers : [];

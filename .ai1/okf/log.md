@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-05
+* **Deprecation**: the requirements machinery of the project context (requirement files, `ai1 okf project req|verify|review|conflicts|decision`, `satisfies`, plan-done validation, `requirements-review`) removed, unused in practice; product, operations, stack and open questions stay. Reasons and survey in [okf feature](features/okf.md#requirements-machinery-removed-2026-12-05-plan-requirements-trim).
+
 ## 2026-11-29
 * **Deprecation**: child plugin `ai1-design` built, verified end to end and reverted before release; kept in the branch `archive/child-plugin-design`, reasons in [plugin layout](architecture/plugin-layout.md).
 

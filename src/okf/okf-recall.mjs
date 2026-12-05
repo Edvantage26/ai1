@@ -3,14 +3,14 @@
 // depend on the agent remembering an index it saw at session start. Keyword matching, no LLM:
 // title and tags weigh most, then description and path, then the body (where the domain words the
 // person actually uses tend to live). Words that appear in most concepts are ignored in the body.
-// Requirements (src/okf/okf-project.mjs) get their own pass: a message that may change one in force,
-// or that names one out of scope, adds one line each (unless okf-project is off).
+// Old requirement files (`type: Requirement`, removed from ai1 on 2026-12-05) are ordinary concepts
+// here, but a superseded one is left out and an out-of-scope one is marked as such: neither may read
+// as something the project still wants.
 
 import { allowDecision, contextDecision } from '../core/hook-io.mjs';
 import { resolveBundleDirectory, readBundleIndex, listBundleConcepts } from './okf-bundle.mjs';
 import { KNOWLEDGE_BUNDLE_PATH } from '../core/config.mjs';
 import { readFrontmatterField } from '../core/frontmatter.mjs';
-import { isProjectContextEnabled } from './okf-project.mjs';
 
 const MODULE_ID = 'okf-recall';
 const MAX_SUGGESTED_CONCEPTS = 5;
@@ -90,41 +90,14 @@ export function rankConceptsForPrompt(promptText, conceptCatalog) {
     .slice(0, MAX_SUGGESTED_CONCEPTS);
 }
 
-// Words that say a requirement is being changed, Spanish and English, matched on the message without
-// accents. Short on purpose: a false positive costs one line and a confirmation, never a write.
-const CHANGE_CUE_PATTERN = /\b(ya no|al final|en vez de|en lugar de|cambia\w*|quita\w*|no quiere\w*|ahora quiere\w*|tambien quiere\w*|sustitu\w*|elimina\w*|no longer|instead|drop|remove|now wants?|replace\w*|change\w*)\b/;
-const IN_FORCE_STATES = new Set(['active', 'validated']);
+// A concept with `state: superseded` (an old requirement replaced by another) is not recalled.
+const isSupersededConcept = (bundleConcept) => readFrontmatterField(bundleConcept.frontmatterText, 'state') === 'superseded';
+const isOutOfScopeConcept = (bundleConcept) => readFrontmatterField(bundleConcept.frontmatterText, 'state') === 'out-of-scope';
 
-const plainText = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-// The requirements (type: Requirement concepts) a message names: at least two of the title's keywords,
-// or all of them when the title has fewer. A requirement in force named with a change cue: confirm
-// before recording it; an out-of-scope one named at all: tell the person before building it.
-export function describeRequirementsInPrompt(promptText, bundleConcepts) {
-  const promptKeywords = new Set(normalizeKeywords(promptText));
-  const hasChangeCue = CHANGE_CUE_PATTERN.test(plainText(promptText));
-  const requirementLines = [];
-  for (const bundleConcept of bundleConcepts) {
-    if (bundleConcept.type !== 'Requirement') continue;
-    const requirementId = readFrontmatterField(bundleConcept.frontmatterText, 'id');
-    const requirementState = readFrontmatterField(bundleConcept.frontmatterText, 'state') || 'active';
-    const titleText = String(bundleConcept.title || '').replace(/^R\d+\s+/, '');
-    const titleKeywords = normalizeKeywords(titleText);
-    const sharedKeywords = titleKeywords.filter((titleKeyword) => promptKeywords.has(titleKeyword));
-    if (!titleKeywords.length || sharedKeywords.length < Math.min(2, titleKeywords.length)) continue;
-    if (requirementState === 'out-of-scope') {
-      requirementLines.push(`ai1/okf: ${requirementId} (${titleText}) is out of scope: tell the person before building it; if they now want it, record that with their words (\`ai1 okf project req set ${requirementId} active\`).`);
-    } else if (IN_FORCE_STATES.has(requirementState) && hasChangeCue) {
-      requirementLines.push(`ai1/okf: this message may change ${requirementId} (${titleText}): confirm with the person in one line, then record it with their words (\`ai1 okf project req set\`, or \`req add --supersedes ${requirementId}\` for a different requirement).`);
-    }
-  }
-  return requirementLines;
-}
-
-export function buildRecallText(bundleRelativePath, rankedConcepts) {
+export function buildRecallText(bundleRelativePath, rankedConcepts, outOfScopePaths = new Set()) {
   return [
     `OKF concepts related to this request (read the relevant ones in \`${bundleRelativePath}/\` before answering or changing code; they hold decisions and context the code does not):`,
-    ...rankedConcepts.map((concept) => `- ${bundleRelativePath}/${concept.relativePath}${concept.title ? ` — ${concept.title}` : ''}${concept.description ? `: ${concept.description.slice(0, 140)}` : ''}`),
+    ...rankedConcepts.map((concept) => `- ${bundleRelativePath}/${concept.relativePath}${concept.title ? ` — ${concept.title}` : ''}${outOfScopePaths.has(concept.relativePath) ? ' (out of scope)' : ''}${concept.description ? `: ${concept.description.slice(0, 140)}` : ''}`),
   ].join('\n');
 }
 
@@ -133,19 +106,16 @@ export default {
   event: 'UserPromptSubmit',
   feature: 'okf',
   description: 'On every message, points the agent to the OKF concepts related to it.',
-  run({ hookInput, config, projectRoot }) {
+  run({ hookInput, projectRoot }) {
     const promptText = hookInput.prompt;
     if (typeof promptText !== 'string' || promptText.trim().startsWith('/')) return allowDecision();
     const bundleRelativePath = KNOWLEDGE_BUNDLE_PATH;
     const bundleDirectory = resolveBundleDirectory(projectRoot);
     if (readBundleIndex(bundleDirectory) === null) return allowDecision();
-    const bundleConcepts = listBundleConcepts(bundleDirectory);
+    const bundleConcepts = listBundleConcepts(bundleDirectory).filter((bundleConcept) => !isSupersededConcept(bundleConcept));
     const rankedConcepts = rankConceptsForPrompt(promptText, buildKeywordCatalog(bundleConcepts));
-    const requirementLines = isProjectContextEnabled(config) ? describeRequirementsInPrompt(promptText, bundleConcepts) : [];
-    if (!rankedConcepts.length && !requirementLines.length) return allowDecision();
-    return contextDecision(MODULE_ID, [
-      ...(rankedConcepts.length ? [buildRecallText(bundleRelativePath, rankedConcepts)] : []),
-      ...requirementLines,
-    ].join('\n'));
+    if (!rankedConcepts.length) return allowDecision();
+    const outOfScopePaths = new Set(bundleConcepts.filter(isOutOfScopeConcept).map((bundleConcept) => bundleConcept.relativePath));
+    return contextDecision(MODULE_ID, buildRecallText(bundleRelativePath, rankedConcepts, outOfScopePaths));
   },
 };
