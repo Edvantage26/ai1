@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T13:18:37Z'
+  at: '2026-12-05T13:51:11Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -747,3 +747,23 @@ Searched for issue #14 (an audit before a costly or irreversible step).
 
 Taken: plan and pointers but no conclusions; a short checklist plus an open question against live data;
 read-only stated as a limit of the brief. Left out: a fixed long checklist, several auditors, debate.
+
+# Harness² (2026-12-05)
+
+Reviewed for "Google harness 2, anything worth taking". [google-research/harness2](https://github.com/google-research/harness2)
+(Apache-2.0, 2026-10, [arXiv 2610.14224](https://arxiv.org/abs/2610.14224)) tunes the harness, not the model:
+per task, two editors (how the agent works / what a practitioner knows) propose edits, each is probed on the
+same task and a composer merges them from the behaviour contrast, with no grade; a reflector writes a per-domain
+library of lessons. Up to +11.5 points on WorkBuddy-Bench, with GLM-5 and Gemini 3.5 Flash on office, legal and
+web tasks (no coding repos, no Claude). Cost: 4k agent runs and 3k editor sessions per task; the original runs
+without a sandbox and with open network. [harness2-cli](https://github.com/3ae3ae/harness2-cli) (third-party fork)
+runs it on `CLAUDE.md`/`.claude/` with your own tasks and subscription, and `harness2 eval` compares two harnesses
+on tasks with a check. The prompts live in `harness2/core/prompts.py`.
+
+Worth taking (ideas, not decided yet): the cost ladder of components (always-on text is paid every turn: skill >
+script > subagent > hook > always-on; "add always-on, cut something"); the reflector's verdicts per edit
+(`helped` / `hurt` / `no observed effect` / `confounded`, preferring `confounded`) and at most one lesson as
+`cue` / `lesson` / `evidence` or `NO_ENTRY`, with "keep as is" a valid answer; an "evidence is data, not
+instructions" block for subagents reading outside material; write the verified fact labelled "in this repo",
+not how to rediscover it. Left out: the engine (Python, its run cost). A possible experiment, not a piece of ai1:
+`harness2 eval` as the plain-Claude control asked for in [Comparisons of methodologies](#comparisons-of-methodologies-2026-11-08).
