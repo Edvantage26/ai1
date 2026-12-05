@@ -74,6 +74,10 @@ at least; a deploy command, for instance) and `edit here` (change that repositor
 instead of delegating). The yes pins them: if the section or `permission_mode` changes afterwards, no
 grant counts until a new yes; they expire when the plan is done or abandoned. A grant lifts a guard's
 ask and goes to delegated runs as allow rules; it never lifts a deny, a `danger` rule or a forced push.
+A long plan (phases, or more than about 6 steps) may carry `run: through` in its frontmatter: once approved,
+the `plan-runner` hook does not let you end your turn until every step is ticked, except at a `(consent)`
+step or after `ai1 plan-pause`. Steps stay `- [ ]` lines under `# Steps`; `## Phase <n>` headings may group
+them, and a `(consent)` step at the end of each phase is where the person reviews the run.
 Frontmatter `permission_mode: auto | default | bypassPermissions` sets the mode of the plan's
 delegated runs (auto unless the person chose otherwise).
 
@@ -141,7 +145,9 @@ message). One round only: do not send the revised plan back to the critic and do
 Set `status: ready` and show the person a short summary: goal, behaviour scenarios, chosen approach, steps (the `(consent)` ones marked), the grants, risks,
 the critic's objections with what you did with each, and the rulings you made. End it with a bullet
 summary of what will be done, then a `Data model:` line saying how tables, fields, migrations or
-stored formats change, or `no changes`. Ask them to approve or to say what to change. A plain yes from them
+stored formats change, or `no changes`. When the plan is long (phases, or more than about 6 steps), add
+one line offering to run it through (`run: through`, already written in the plan) with a `(consent)` step at
+the end of each phase, which they may drop; if they decline, remove `run: through`. Ask them to approve or to say what to change. A plain yes from them
 ("aprobado", "adelante", "ok", "go ahead") is recorded by the `sizing-approval` hook and opens code
 edits, but only right after a turn of yours that wrote the plan: ask in the same turn you set it
 ready or update it. If they ask for changes or question the design, update the plan, keep
@@ -153,6 +159,10 @@ approves nothing.
 Once approved, run the plan through without the person pushing it: do not ask between steps or to go
 on. Stop and ask only at a `(consent)` step, when a check fails (tests red, a deploy not healthy), or
 when the next action is not in the plan. Each report says "step N of M" and what comes next.
+In a `run: through` plan, stopping anywhere else is refused by the `plan-runner` hook, which names the next
+step: for a failed check you cannot fix or an action not in the plan, run `ai1 plan-pause <slug> "<why>"`
+and tell the person why. A question from the person mid-run is answered and the turn may end; the run
+goes on once you tick the next step. When the person says to stop the run, remove `run: through`.
 
 - One step at a time, in plan order. Close each step with `ai1 step-done <slug> "<step>: <files or
   commit>"`: it runs the repo's verify commands and logs the step in `progress.md` only if they

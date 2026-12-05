@@ -5,7 +5,7 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T11:32:17Z'
+  at: '2026-12-05T08:18:52Z'
 sources:
   - id: verify-gate
     resource: src/verify/verify-gate.mjs
@@ -193,6 +193,9 @@ command, and untouched since, do not count (see the integration record in [workt
   plan, every scenario tagged in the checkout, then `ai1 verify`; only then `status: done` and a
   progress line with each scenario's test location. The verify gate counts it as a full run, like
   `ai1 verify` and `ai1 step-done`.
+- `ai1 plan-pause <slug> "<why>"`: lets this session stop once in a `run: through` plan (a check it
+  cannot fix, an action not in the plan) and logs `paused: <why>` in `progress.md`; see
+  [sizing, run-through plans](sizing.md#run-through-plans-since-2026-12-05).
 
 # Limits
 

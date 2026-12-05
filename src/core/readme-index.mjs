@@ -137,6 +137,14 @@ export const HOOK_README_INDEX = {
   'sizing-approval': { description: 'records your approval of a deep design marked ready', ...NO_ORIGIN },
   'sizing-gate': { description: 'refuses code edits (tools and shell writes) while a deep design waits for approval, and closing by hand or dropping approved scenarios of a plan with behaviour scenarios', ...NO_ORIGIN },
   'sizing-escalate': { description: 'asks once when a task without a plan outgrows a quick change', ...NO_ORIGIN },
+  'plan-runner': {
+    description: 'keeps the agent going through an approved `run: through` plan; it stops only at a `(consent)` step, an `ai1 plan-pause` or the end',
+    importedFrom: [],
+    basedOn: [
+      { name: 'ralph-loop', url: 'https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop', what: 'a Stop hook that keeps the agent working' },
+      { name: 'Ralph (Geoffrey Huntley)', url: 'https://ghuntley.com/ralph/', what: 'a plan file worked item by item with tests as backpressure' },
+    ],
+  },
   'design-brief': { description: 'UI rules and the design context files at session start', ...NO_ORIGIN },
   'design-detect': {
     description: 'design rules on every edited UI file, findings of that edit only, once per session (`modules.design-detect.ignore_rules`)',

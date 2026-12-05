@@ -16,6 +16,7 @@ import { checkScenarioCoverage, formatScenarioTag } from '../sizing/sizing-scena
 import { splitFrontmatter, readFrontmatterField } from '../core/frontmatter.mjs';
 import { resolveBundleDirectory } from '../okf/okf-bundle.mjs';
 import { validatePlanRequirements, isProjectContextEnabled } from '../okf/okf-project.mjs';
+import { recordPlanPause } from '../sizing/plan-runner.mjs';
 
 export function readVerifyCommands(repoRoot) {
   const loadedConfig = loadHarnessConfig(repoRoot, KNOWN_MODULE_IDS);
@@ -51,6 +52,20 @@ export function recordStepDone(repoRoot, planSlug, stepText, verifyCommands, rec
   if (!existsSync(join(planDirectory, 'plan.md'))) throw new Error(`no plan at ${WORK_DIRECTORY}/${planSlug}/plan.md`);
   const progressPath = join(planDirectory, 'progress.md');
   appendFileSync(progressPath, `- ${recordedAt} ${stepText} - verify green: ${verifyCommands.join(', ')}\n`);
+  return progressPath;
+}
+
+// `ai1 plan-pause <slug> "<why>"`: the plan-runner hook lets this session's next stop through for that
+// plan (a check that cannot be fixed, an action not in the plan), and progress.md says why. Keyed by the
+// calling session (CLAUDE_CODE_SESSION_ID): without it the pause would be silently ignored, so it fails.
+export function pausePlan(repoRoot, planSlug, pauseReason, environment = process.env, pausedAt = new Date().toISOString()) {
+  const sessionId = environment.CLAUDE_CODE_SESSION_ID;
+  if (!sessionId) throw new Error('CLAUDE_CODE_SESSION_ID is not set: run this from the Claude Code session that runs the plan');
+  const planDirectory = join(findPlanRootFor(repoRoot, planSlug), WORK_DIRECTORY, planSlug);
+  if (!existsSync(join(planDirectory, 'plan.md'))) throw new Error(`no plan at ${WORK_DIRECTORY}/${planSlug}/plan.md`);
+  recordPlanPause(sessionId, findMainCheckout(repoRoot), planSlug, pauseReason, environment, pausedAt);
+  const progressPath = join(planDirectory, 'progress.md');
+  appendFileSync(progressPath, `- ${pausedAt} paused: ${pauseReason}\n`);
   return progressPath;
 }
 

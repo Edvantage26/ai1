@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T15:55:31Z'
+  at: '2026-12-05T08:18:52Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -28,6 +28,12 @@ sources:
   - id: sizing-escalate
     resource: src/sizing/sizing-escalate.mjs
     title: PreToolUse escalation
+  - id: plan-runner
+    resource: src/sizing/plan-runner.mjs
+    title: Stop hook of run-through plans, ai1 plan-pause state
+  - id: plan-steps
+    resource: src/sizing/plan-steps.mjs
+    title: Steps, consent marks and run mode of a plan
   - id: deep-skill
     resource: skills/sizing-design-before-code/SKILL.md
     title: /ai1:sizing-design-before-code procedure
@@ -155,6 +161,7 @@ done while an agreed behaviour has no test - the verify gate alone only knows th
 | `sizing-approval` | UserPromptSubmit | When a plan of this session has `status: ready` and the person sends a short plain yes (`aprobado`, `adelante`, `ok`, `acepto`, `go ahead`, `accept`... with no `pero`/`but`/`no`, at most 120 chars, no `?`; `si` counts only as the first word of the message or of a line, after an item number when answering by points (`1 si`; on 2026-11-28 "1 si\n2 todos de momento" approved nothing), since inside a sentence it is the conditional "if" - on 2026-11-09 "o que si hay un error..., eso cuadraría?" approved a design), records the approval in ai1's state dir (outside the repo) and sets `status: approved`. The yes must follow a turn in which the agent wrote that plan (per the transcript tail: Write/Edit or a writing shell command on its `plan.md`, named in full or as a bare `plan.md` after a `cd` into its folder - issue #5; a background task's `<task-notification>` does not start a new turn: on 2026-11-22 one cut the turn that presented the plan and the yes to it approved nothing); otherwise it approves nothing and tells the agent to re-present the plan in the turn where it asks, with Write/Edit or its full path if a Bash write was not recognised. On 2026-11-15 a "Si" to "shall I change the design and present it again?" approved the old design; whether the agent wrote the plan does not depend on its wording. Without a transcript the ready plan alone decides. |
 | `sizing-gate` | PreToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash) | While a deep plan of this session is `draft`/`ready`, or not approved by the person, refuses writes to project files outside `.ai1/work/`, the knowledge bundle and, with the [later feature](later.md), `.ai1/later/`. Shell writes come from `src/core/shell-writes.mjs`; an inline interpreter script (`python3 - <<EOF`, `node -e`), whose writes it cannot tell, asks the person instead. Always (any plan, approved or not): refuses closing a plan with behaviour scenarios by hand or dropping its approved scenarios (see above). |
 | `sizing-escalate` | PreToolUse (same tools) | With no active plan, once per session, tells the person (a notice, not a permission prompt; it asked until 2026-11-09) when the session's changes pass `max_files` (6) or `max_lines` (300), options under `modules.sizing-escalate`. |
+| `plan-runner` | Stop | Holds an approved `run: through` deep plan of this session to the end: blocks the stop with the next step; lets it through at a `(consent)` step, after `ai1 plan-pause`, in a turn the person started with no progress, or after 3 stalled blocks (notice). See [Run-through plans](#run-through-plans-since-2026-12-05). |
 
 Plans of plan tasks (`size: plan`; `lane: plan` before v0.32.0 is still read): `active` -> `done` (via `ai1 plan-done`, which then needs only a green
 verify) or `abandoned`. Deep plan statuses: `draft` -> `ready` (agent asks) -> `approved` (only via the person) -> `done` (via
@@ -183,6 +190,37 @@ modified since the session started). Before: that rule was the only one, and on 
 session was refused every code edit by another session's new draft (`prod-guard`), with "mark it
 `abandoned`" as the only way out offered - which would have broken the other session's work; a yes
 could also have approved the other session's `ready` plan.
+
+# Run-through plans (since 2026-12-05)
+
+Asked by the person on 2026-12-05: "si se ha hecho un plan largo ... pudiese proponer hacerlo y no acabar
+hasta finalizar al estilo skill ralph loop ... y que solo frene en puntos acordados". The rule "run the plan
+through, stop only at `(consent)`" was skill prose since 2026-11-30 and nothing held the agent to it.
+- **Opt-in per plan**: frontmatter `run: through`, offered by the deep skill in the approval summary when
+  the plan has phases or more than ~6 steps, with a `(consent)` step at the end of each phase by default
+  (the person may drop them). Not pinned like grants: adding it only makes the agent work more, removing it
+  restores the old behaviour; it is also the person's off switch ("para el plan" -> the agent removes it).
+- **Steps** (`src/sizing/plan-steps.mjs`): `- [ ]` / `- [x]` lines of `# Steps` up to the next level-1
+  heading (`## Phase <n>` inside is fine), fences skipped; `(consent)` in the line marks a consent step.
+- **`plan-runner`** (Stop): only this session's plans (`readSessionPlanSlugs`; a plan resumed in another
+  session becomes its own at the first tick), deep, `approved` and recorded as approved. Next unticked step
+  `(consent)` -> stop allowed; all ticked -> one block asking for `ai1 plan-done`; else a block naming
+  "step N of M" and the two exits. Progress = ticked count or `progress.md` mtime changed since the
+  previous Stop (state `plan-runner`, per session). A turn the person started (`stop_hook_active` false)
+  with no progress may end (a question mid-run). In hook-continued turns, a block with no progress and no
+  tool call since the previous Stop is a stall; the 4th stall stops blocking and notifies the person (Claude
+  Code's own override is 8 blocks with no tool call).
+- **`ai1 plan-pause <slug> "<why>"`** (`pausePlan`, `src/cli/verify-run.mjs`): state `plan-pause` keyed by
+  `CLAUDE_CODE_SESSION_ID` and the main checkout (fails without the id: a silent pause would be worse),
+  consumed by the next Stop; appends `paused: <why>` to `progress.md`.
+- After a compaction the restored plan carries "Runs through: go on with the next unticked step".
+- Why a Stop hook on the plan's own checklist and not ralph-loop's promise word, a fresh `claude -p` per
+  step, or `/goal`: see [prior art](../decisions/prior-art.md#running-a-long-plan-through-to-the-end-2026-12-05).
+  Fresh-session-per-phase is left until a real run shows compaction losing the thread.
+- Not covered: a `claude -p` child of `ai1 delegate --plan` (it builds a `size: plan` sub-plan); ticking a
+  step without doing it satisfies the hook (as before, `step-done` and `plan-done` are the evidence).
+- Verified: `test/plan-runner.test.mjs` (scenarios S1-S7 of plan `plan-run-through`) and a compaction test
+  in `test/sizing.test.mjs`.
 
 # Conductor plans and grants (since 2026-11-30)
 

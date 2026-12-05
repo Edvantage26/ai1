@@ -88,6 +88,17 @@ test('sizing-brief: after compaction the active plan comes back with its progres
   assert.match(contextText, /Step 2 - green/);
   assert.match(contextText, /trust these files/);
   assert.ok(existsSync(planPath));
+  assert.doesNotMatch(contextText, /Runs through/);
+});
+
+test('sizing-brief: after compaction a run-through plan says to go on with the next step', () => {
+  const projectRoot = createSizingRepo();
+  const options = hookOptions();
+  startSession(projectRoot, options);
+  const planPath = writePlan(projectRoot, 'billing', 'approved');
+  writeFileSync(planPath, readFileSync(planPath, 'utf8').replace('status: approved\n', 'status: approved\nrun: through\n'));
+  const contextText = startSession(projectRoot, options, 'compact').hookSpecificOutput.additionalContext;
+  assert.match(contextText, /Runs through \(run: through\): go on with the next unticked step/);
 });
 
 test('sizing-brief: an old unfinished plan is listed at startup without its progress', () => {

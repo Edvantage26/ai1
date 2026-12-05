@@ -13,6 +13,7 @@ import {
   listPlanRoots, listWorkPlans, isPlanFinished, isSessionPlan, readSessionPlanSlugs, readApprovals, isPlanApproved, ensureWorkDirectoryIgnored,
 } from './sizing-work.mjs';
 import { WORK_DIRECTORY } from '../core/config.mjs';
+import { isRunThroughPlan } from './plan-steps.mjs';
 import { contextList, shortenListTitle } from '../core/context-list.mjs';
 
 const MODULE_ID = 'sizing-brief';
@@ -47,7 +48,11 @@ export function describeUnfinishedPlans(workPlans, approvals, { withProgress }) 
     const approvalText = workPlan.size === 'plan' ? 'plan task' : isPlanApproved(workPlan, approvals) ? 'approved by the person' : 'not approved yet';
     const titleText = withProgress ? workPlan.title : shortenListTitle(workPlan.title || '');
     const planLine = `- \`${workPlan.relativePath}\` "${titleText}" (status: ${workPlan.status}, ${approvalText})`;
-    return withProgress ? `${planLine}\n  Last progress:\n${readProgressTail(workPlan.planPath).replace(/^/gm, '    ')}` : planLine;
+    if (!withProgress) return planLine;
+    const runLine = isRunThroughPlan(readFileSync(workPlan.planPath, 'utf8'))
+      ? '\n  Runs through (run: through): go on with the next unticked step without asking; stop only at a `(consent)` step or with `ai1 plan-pause`.'
+      : '';
+    return `${planLine}${runLine}\n  Last progress:\n${readProgressTail(workPlan.planPath).replace(/^/gm, '    ')}`;
   };
   const planItems = workPlans.map(describePlan);
   return [

@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T07:50:00Z'
+  at: '2026-12-05T08:18:52Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -234,7 +234,8 @@ Read from source or READMEs by subagents; popularity from the GitHub API.
   one from a correction after a yes.
 - **ralph-loop** (official, Apache-2.0): Stop hook re-feeding the prompt until a self-declared
   `<promise>` or an iteration cap; state file keyed by session. `verify` is the deterministic version
-  and already gives up after 2 blocks per situation. Nothing to take.
+  and already gives up after 2 blocks per situation. Nothing to take then; on 2026-12-05 its Stop-hook
+  continuation became `plan-runner`, with the plan's checklist instead of the promise (below).
 - **security-guidance** v2.0.18 adds an LLM diff review at Stop and an async reviewer on `git commit`,
   with environment kill switches per layer. Other official plugins overlap: `feature-dev` (deep sizing),
   `claude-md-management` (`okf-tidy-claude-md`), `explanatory-output-style` (brief injection).
@@ -677,8 +678,8 @@ docs (code.claude.com, 2026-12-01, CLI 2.1.319) and engineering write-ups:
 
 # Running a long plan through to the end (2026-12-05)
 
-Reviewed for "run a long approved plan without stopping, only at agreed points" (design in progress,
-`.ai1/work/plan-run-through/`, not built yet). Sources read by a subagent on 2026-12-05:
+Reviewed for "run a long approved plan without stopping, only at agreed points"; built as
+[run-through plans](../features/sizing.md#run-through-plans-since-2026-12-05) on 2026-12-05. Sources read by a subagent on 2026-12-05:
 - **ralph-loop** ([anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop), v1.0.1, 2026-10):
   state file `.claude/ralph-loop.local.md` (iteration, cap, promise, `session_id`); the Stop hook re-feeds the
   prompt until `<promise>…</promise>` in the last message or the cap. Unlimited by default; no "blocked" exit;

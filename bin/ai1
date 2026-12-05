@@ -5,6 +5,7 @@
 //   ai1 verify [--cwd <dir>]                    run the repo's verify commands (of <dir>'s repo), stop at the first failure
 //   ai1 step-done [--cwd <dir>] <slug> "<step>" ai1 verify, then log the step in .ai1/work/<slug>/progress.md
 //   ai1 plan-done [--cwd <dir>] <slug>          close a plan: every behaviour scenario has its tagged test, then ai1 verify (a joint plan: after its sub-plans)
+//   ai1 plan-pause <slug> "<why>"              let this session stop in a `run: through` plan (a blocker, an action not in the plan), logged in progress.md
 //   ai1 later new <slug> [--idea] [--title "..."] create .ai1/later/NNNN-<slug>.md with the next number
 //   ai1 later set <number> <status> [--by <n>]    change a later entry's status (dates, History line, index)
 //   ai1 later index | ai1 later check            regenerate .ai1/later/README.md | report what is inconsistent
@@ -32,7 +33,7 @@ import { resolve } from 'node:path';
 import { findRepoRoot, describeRepo, setupRepo } from '../src/cli/setup-repo.mjs';
 import { findMainCheckout } from '../src/core/project-roots.mjs';
 import { runWorktreeCli, WORKTREE_USAGE } from '../src/cli/worktree-cli.mjs';
-import { readVerifyCommands, runVerifyCommands, recordStepDone, describeScenarioCoverage, closePlan, findPlanRootFor } from '../src/cli/verify-run.mjs';
+import { readVerifyCommands, runVerifyCommands, recordStepDone, describeScenarioCoverage, closePlan, findPlanRootFor, pausePlan } from '../src/cli/verify-run.mjs';
 import { runLaterCommand, LATER_USAGE } from '../src/cli/later-command.mjs';
 import { runMaintainCommand, MAINTAIN_USAGE } from '../src/cli/maintain-command.mjs';
 
@@ -189,6 +190,10 @@ try {
     const closeResult = closePlan(findPlanRootFor(planRepo, planSlug), planRepo, planSlug, readVerifyCommands(planRepo));
     if (closeResult.closed) console.log(`ai1: ${closeResult.message}`);
     else { console.error(`ai1: plan not closed - ${closeResult.message}`); process.exitCode = 1; }
+  } else if (commandName === 'plan-pause') {
+    const [planSlug, pauseReason] = positionalArgumentsWithout([]);
+    if (!planSlug || !pauseReason) throw new Error('usage: ai1 plan-pause <slug> "<why>"');
+    console.log(`ai1: plan ${planSlug} paused; you may stop now and tell the person why (logged in ${pausePlan(repoRoot, planSlug, pauseReason)})`);
   } else if (commandName === 'claude-md') {
     const bundleDirectory = resolveBundleDirectory(repoRoot);
     if (readBundleIndex(bundleDirectory) === null) throw new Error(`no OKF bundle at ${KNOWLEDGE_BUNDLE_PATH}/: nothing to compare CLAUDE.md with`);
@@ -248,7 +253,7 @@ try {
     console.log(cliResult.output);
     process.exitCode = cliResult.exitCode;
   } else {
-    console.log(`usage: ai1 status [--json] | ai1 init [--disable <feature,...> | --disable none] [--verify "<command>" ...] [--disable-plugins a@x,b@y] [--disable-modules <module,...>] [--deny-credentials] [--report-errors ask|auto|off] [--role maintainer|developer] [--json] | ai1 delegate --cwd <repo> --brief <file> | ai1 verify | ai1 step-done <slug> "<step>" | ai1 plan-done <slug> | ai1 claude-md [--json] | ai1 log [--session <id>] [--since <hours>] [--all] [--json] | ${LATER_USAGE}`);
+    console.log(`usage: ai1 status [--json] | ai1 init [--disable <feature,...> | --disable none] [--verify "<command>" ...] [--disable-plugins a@x,b@y] [--disable-modules <module,...>] [--deny-credentials] [--report-errors ask|auto|off] [--role maintainer|developer] [--json] | ai1 delegate --cwd <repo> --brief <file> | ai1 verify | ai1 step-done <slug> "<step>" | ai1 plan-done <slug> | ai1 plan-pause <slug> "<why>" | ai1 claude-md [--json] | ai1 log [--session <id>] [--since <hours>] [--all] [--json] | ${LATER_USAGE}`);
     console.log(WORKTREE_USAGE);
     console.log(FORK_USAGE);
     console.log(ISSUE_USAGE);

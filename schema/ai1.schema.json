@@ -521,6 +521,22 @@
             }
           ]
         },
+        "plan-runner": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "sizing-approval": {
           "oneOf": [
             {

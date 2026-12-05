@@ -37,6 +37,7 @@ export const MODULE_INDEX = [
   { id: 'sizing-approval', event: 'UserPromptSubmit', feature: 'sizing', modulePath: '../sizing/sizing-approval.mjs' },
   { id: 'sizing-gate', event: 'PreToolUse', feature: 'sizing', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../sizing/sizing-gate.mjs' },
   { id: 'sizing-escalate', event: 'PreToolUse', feature: 'sizing', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../sizing/sizing-escalate.mjs' },
+  { id: 'plan-runner', event: 'Stop', feature: 'sizing', modulePath: '../sizing/plan-runner.mjs' },
   { id: 'design-brief', event: 'SessionStart', feature: 'design', modulePath: '../design/design-brief.mjs' },
   { id: 'design-detect', event: 'PostToolUse', feature: 'design', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../design/design-detect.mjs' },
   { id: 'verify-gate', event: 'Stop', feature: 'verify', modulePath: '../verify/verify-gate.mjs' },
