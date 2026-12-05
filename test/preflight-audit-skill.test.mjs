@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const REPO_ROOT = join(import.meta.dirname, '..');
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readSkill = (skillName) => readFileSync(join(REPO_ROOT, 'skills', skillName, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 
 test('verify-preflight-audit: one fresh read-only auditor with pointers returns a verdict, findings with evidence and what it could not check [preflight-audit:S4]', () => {
