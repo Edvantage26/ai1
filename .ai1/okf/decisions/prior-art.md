@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-01T00:32:52Z'
+  at: '2026-12-05T05:54:36Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -663,7 +663,9 @@ docs (code.claude.com, 2026-12-01, CLI 2.1.319) and engineering write-ups:
 - **Only a session started in the repo** (`claude -p` there) loads its hooks, MCP servers and permission
   rules: the `ai1 delegate` model stays. Worth adding: `--permission-prompts none` (2.1.259+, denies instead
   of hanging), `--json-schema` for a structured result, results by reference (branch, path), dependent steps
-  run one after another with the decisions so far in each brief.
+  run one after another with the decisions so far in each brief. Built on 2026-12-05 (results by
+  reference were already in the record: commits, changed files, worktrees), with a read-only subagent
+  for exploring the other repo before the brief; see [delegate](../features/delegate.md).
 - Anthropic, "How we built our multi-agent research system" (2025-06-13): detailed briefs, isolated
   worker contexts, results by reference, ~15x the tokens of chat, coding parallelizes poorly. Cognition,
   "Don't Build Multi-Agents" (2025-06-12): parallel workers make conflicting hidden decisions; share

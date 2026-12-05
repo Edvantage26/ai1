@@ -1,7 +1,9 @@
 // `ai1 delegate`: a change to another repository made by a `claude -p` session started there, so that
 // repository's own config, hooks, CLAUDE.md, MCP servers and skills apply. The delegated session cannot
-// ask the person, so it stops: it ends with an `AI1-DELEGATE:` status line (done or needs-input), and a
-// guard of that repository that asked or refused shows in `permission_denials` (status blocked). The
+// ask the person, so it stops: it ends with a structured result (`--json-schema`: status done or
+// needs-input, question, report), anything that would prompt is denied at once (`--permission-prompts
+// none`), and a guard of that repository that asked or refused shows in `permission_denials` (status
+// blocked). The
 // caller asks the person and resumes the same session (`--resume`), with a one-time allow for a
 // confirmed command (danger and repo-rules honour it once in that session; a deny stays a deny).
 // Every run is saved as JSON in ai1's state directory (`delegations/<session>.json`), so `--resume` and
@@ -25,9 +27,20 @@ import { canonicalPlanPath, hashContractSection } from '../sizing/joint-plans.mj
 import { grantsForRepository, readActiveGrants, toAllowedToolRules } from '../sizing/plan-grants.mjs';
 
 export const DEFAULT_TIMEOUT_MINUTES = 60;
-const STATUS_LINE_PATTERN = /^\s*AI1-DELEGATE:\s*(done|needs-input)\s*(?::\s*(.*))?$/gim;
+// The delegated session's result, validated by Claude Code (`structured_output` in its JSON): a status
+// the caller acts on, never a line it must find in free text. Needs Claude Code 2.1.259 or later.
+export const DELEGATE_RESULT_SCHEMA = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', enum: ['done', 'needs-input'], description: 'done when the work is finished and checked; needs-input when only the person can decide, or a tool or guard stopped you' },
+    question: { type: 'string', description: 'with needs-input: the one question for the person' },
+    report: { type: 'string', description: 'the complete report: what changed, what was left out and why, open points' },
+  },
+  required: ['status', 'report'],
+};
+const MINIMUM_CLAUDE_HINT = 'ai1 delegate needs Claude Code 2.1.259 or later (--permission-prompts, --json-schema): update it with `claude update`.';
 const MAX_TAIL_CHARACTERS = 600;
-// The delegated session's report is its whole last message; a design report runs to several thousand
+// The delegated session's report is its whole structured report; a design report runs to several thousand
 // characters (seen 2026-11-28: 2000 cut its first sentence). Longer than this, the start is marked cut.
 const MAX_SUMMARY_CHARACTERS = 12000;
 
@@ -39,13 +52,13 @@ export const DELEGATE_PROTOCOL = [
   '## How to finish (ai1 delegate)',
   'You were started by another Claude Code session to make this change in this repository; the person is not watching this session.',
   'Follow this repository\'s own rules (CLAUDE.md, worktrees, commits). Do not push.',
-  'Before reading much, check that you can do what the task needs (write in this repository, run the commands it names). If a tool is denied, stop at once and say which, with the needs-input line below, instead of trying other routes.',
+  'Before reading much, check that you can do what the task needs (write in this repository, run the commands it names). If a tool is denied, stop at once and say which, with status needs-input, instead of trying other routes.',
   '`.ai1/work/` is local scratch, ignored by git: files there are not committed. If the task asks to commit one, leave it there and say so.',
-  'If you need a decision only the person can take, do not guess: stop and end your last message with the line `AI1-DELEGATE: needs-input: <the question>`.',
+  'If you need a decision only the person can take, do not guess: stop with status needs-input and the question.',
   'If a guard of this repository refuses or asks to confirm an action, do not reach the same result another way: stop and say what you wanted to run and why.',
   'Run the task through to the end without stopping between steps: stop only for a decision only the person can take, a check that fails, or something the task does not cover.',
-  'When the change is done and checked, end your last message with the line `AI1-DELEGATE: done`.',
-  'Your last message is the only thing the caller receives: make it the complete report (what changed, what was left out and why, open points), never a reference to an earlier message.',
+  'When the change is done and checked, finish with status done.',
+  'Your structured result is the only thing the caller receives: make its report complete (what changed, what was left out and why, open points), never a reference to an earlier message.',
 ].join('\n');
 
 // The change protocol with what the person approved up front in the plan: the pushes and commands of
@@ -61,7 +74,7 @@ export function buildChangeProtocol(repositoryGrants = []) {
   return DELEGATE_PROTOCOL.replace('Do not push.', [
     'Do not push, except what the person approved up front in the plan for this repository:',
     ...grantLines,
-    'Nothing else beyond the task: no forced push, no other branch. If a granted action is refused, stop with the needs-input line naming it.',
+    'Nothing else beyond the task: no forced push, no other branch. If a granted action is refused, stop with status needs-input naming it.',
   ].join('\n'));
 }
 
@@ -75,6 +88,12 @@ function allowedToolArguments(allowRules) {
 // read by `claude` as an unknown option and exit 1 (issue #13); `--` also ends `--allowedTools`.
 function promptArguments(promptText) {
   return ['--', promptText];
+}
+
+// Unattended: a permission prompt nobody can answer is denied at once instead of hanging, and the run
+// ends with a validated result.
+function unattendedArguments() {
+  return ['--permission-prompts', 'none', '--json-schema', JSON.stringify(DELEGATE_RESULT_SCHEMA)];
 }
 
 // The grants of `planPath` for the repository, or an error saying why there are none to carry.
@@ -100,12 +119,12 @@ export function buildDesignProtocol({ jointPlanPath, repoRoot }) {
     'You were started by another Claude Code session to design this repository\'s part of a joint plan that spans several repositories; the person is not watching this session.',
     'Design only: read this repository\'s CLAUDE.md, its knowledge bundle (`.ai1/okf/index.md` and the concepts the change touches) and the code you need; change no code and do not commit.',
     `The joint plan is \`${jointCanonicalPath}\`: read its goal, its \`# Contract\`, its scenarios and the part asked of this repository.`,
-    `Write this repository's part at \`${subplanPath}\` (the main checkout, not a worktree). If that folder already exists, stop with the needs-input line naming it.`,
+    `Write this repository's part at \`${subplanPath}\` (the main checkout, not a worktree). If that folder already exists, stop with status needs-input naming it.`,
     `Its frontmatter, exactly: \`title: <this repository's part in one line>\`, \`size: plan\`, \`status: ready\`, \`parent: ${jointCanonicalPath}\`, \`contract: ${contractHash}\`.`,
     'Its body: `# Steps` (each with how it is checked), `# Behaviour` with the joint scenarios this repository owns copied with the same ids (S1, S2...) plus any of its own numbered after them, and `# Constraints` with the rules of this repository that shape the part, each with its source.',
     'Follow this repository\'s rules: anything they forbid in the contract is an objection to report, never something to work around.',
-    'End your last message with the complete report: the sub-plan path; `Objections to the contract:` (each with the rule or concept behind it, or "none"); `Impacts on other repositories:` (or "none"); then the line `AI1-DELEGATE: done`, or `AI1-DELEGATE: needs-input: <the question>` for a decision only the person can take.',
-    'Your last message is the only thing the caller receives.',
+    'Finish with status done, or needs-input and the question for a decision only the person can take. The report: the sub-plan path; `Objections to the contract:` (each with the rule or concept behind it, or "none"); `Impacts on other repositories:` (or "none").',
+    'Your structured result is the only thing the caller receives.',
   ].join('\n');
 }
 
@@ -145,10 +164,10 @@ export function describeRepositoryChanges(repoRoot, startSnapshot, runCommand = 
   return { commits, changedFiles: [...changedFiles].sort(), newWorktrees: currentSnapshot.worktreePaths.filter((worktreePath) => !startSnapshot.worktreePaths.includes(worktreePath)) };
 }
 
-function lastStatusLine(resultText) {
-  let lastMatch = null;
-  for (const statusMatch of String(resultText || '').matchAll(STATUS_LINE_PATTERN)) lastMatch = statusMatch;
-  return lastMatch ? { status: lastMatch[1].toLowerCase(), question: lastMatch[2]?.trim() || null } : null;
+// The validated result, or null when the run ended without one (a crash, the turn limit).
+function readStructuredResult(runJson) {
+  const structuredResult = runJson.structured_output;
+  return structuredResult && DELEGATE_RESULT_SCHEMA.properties.status.enum.includes(structuredResult.status) ? structuredResult : null;
 }
 
 function describeDenial(permissionDenial) {
@@ -165,19 +184,21 @@ export function interpretRun(commandResult) {
     // handled below as a failed run
   }
   if (!runJson || typeof runJson !== 'object') {
-    return { status: 'failed', question: null, summary: `claude exited ${commandResult.status} without a JSON result: ${String(commandResult.stderr || commandResult.stdout || '').trim().slice(-MAX_TAIL_CHARACTERS)}`, denied: [], exitCode: commandResult.status, sessionId: null, costUsd: null };
+    const outputTail = String(commandResult.stderr || commandResult.stdout || '').trim();
+    const updateHint = /unknown option '--(permission-prompts|json-schema)'/.test(outputTail) ? ` ${MINIMUM_CLAUDE_HINT}` : '';
+    return { status: 'failed', question: null, summary: `claude exited ${commandResult.status} without a JSON result: ${outputTail.slice(-MAX_TAIL_CHARACTERS)}${updateHint}`, denied: [], exitCode: commandResult.status, sessionId: null, costUsd: null };
   }
-  const resultText = String(runJson.result || '');
   const denied = (runJson.permission_denials || []).map(describeDenial);
-  const statusLine = lastStatusLine(resultText);
-  let status = statusLine?.status || null;
+  const structuredResult = readStructuredResult(runJson);
+  let status = structuredResult?.status || null;
   if (runJson.is_error) status = 'failed';
   else if (status !== 'done' && denied.length) status = 'blocked';
   else if (!status) status = 'failed';
-  const question = status === 'blocked' && !statusLine?.question
+  const question = status === 'blocked' && !structuredResult?.question
     ? `a guard of the repository refused or asked to confirm: ${denied.map((deniedCall) => `\`${deniedCall.subject}\``).join(', ')}`
-    : statusLine?.question || null;
-  const summary = trimSummary(resultText.replace(STATUS_LINE_PATTERN, '').trim()) || (status === 'failed' ? `claude exited ${commandResult.status} (${runJson.subtype || 'no subtype'})` : '');
+    : structuredResult?.question?.trim() || null;
+  const reportText = structuredResult ? String(structuredResult.report || '') : String(runJson.result || '');
+  const summary = trimSummary(reportText.trim()) || (status === 'failed' ? `claude exited ${commandResult.status} (${runJson.subtype || 'no subtype'})` : '');
   return { status, question, summary, denied, exitCode: commandResult.status, sessionId: runJson.session_id || null, costUsd: runJson.total_cost_usd ?? null };
 }
 
@@ -284,7 +305,7 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
   const commandResult = runClaude({
     repoRoot,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), ...promptArguments(`${briefText}\n\n${finishProtocol}`)],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), ...unattendedArguments(), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), ...promptArguments(`${briefText}\n\n${finishProtocol}`)],
     claudeCommand,
     environment,
     runCommand,
@@ -311,12 +332,12 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   const resumeText = [
     `The person answered: ${String(answerText).trim()}`,
     ...(allowOnceSubject ? [`They confirmed this action once; run it exactly as written: ${allowOnceSubject}`] : []),
-    'Carry on and finish as described before (`AI1-DELEGATE: done` or `AI1-DELEGATE: needs-input: ...`), with the complete report in your last message: the caller receives only that message, so repeat what an earlier one said instead of pointing to it.',
+    'Carry on and finish as described before (status done, or needs-input and the question), with the complete report in your structured result: the caller receives only that, so repeat what an earlier report said instead of pointing to it.',
   ].join('\n');
   const commandResult = runClaude({
     repoRoot: baseRecord.repo,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), ...unattendedArguments(), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
     claudeCommand: claudeCommand || baseRecord.claude_command,
     environment,
     runCommand,

@@ -12,6 +12,12 @@ own config, hooks, CLAUDE.md, knowledge and skills, and only a session started t
 ask the person, so it stops and returns its questions, and you relay them.
 
 Reading the other repository's files and knowledge is always fine; do it first to write a good brief.
+When it takes more than a few files, hand the exploration to one read-only subagent (Explore): its
+path, what you need to know, and to start from its `CLAUDE.md` and `.ai1/okf/index.md`; ask for
+conclusions, each with its source (file, concept), not file dumps. This conversation keeps the
+decisions, not the other repository's code. A subagent runs with this session's config, not that
+repository's (its hooks, MCP servers, permissions and skills do not load), so it reads only: changes
+there go through hot edits or `ai1 delegate`.
 
 Repositories allow **hot edits** by default (up to 3 files; `modules["foreign-repo"].hot_max_files` in
 their config changes it, `0` turns it off): a small change there is made from this session, under its guards, without delegating, and the refusal
@@ -43,7 +49,7 @@ What not to touch; what to leave to the person.
 How to check it (its tests, an observable result).
 ```
 
-No secrets. `ai1 delegate` appends how to finish (status line, no push, follow that repository's rules).
+No secrets. `ai1 delegate` appends how to finish (a validated result: status, question, report; no push; follow that repository's rules).
 A one-line change can go inline instead: `ai1 delegate --cwd <repo> "<task>"`.
 To design that repository's part of a joint plan instead of changing it, add `--design --joint <the
 joint plan.md>` (see "Plans across repositories" in /ai1:sizing-design-before-code).
@@ -88,6 +94,10 @@ resume it with `--permission-mode <this session's mode>` instead of answering th
 permissions.
 
 Resume as many times as needed: it is the same delegated session, with its context.
+
+When the work spans several repositories and one step needs another's result (an API, then its
+client), run them one after another, never in parallel: each brief carries the decisions and results
+so far (branch, commit, path), so no delegated session decides alone what another already settled.
 
 ## 4. When the person wants it done here
 

@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-30T22:29:54Z'
+  at: '2026-12-05T05:54:21Z'
 ---
 
 # What it does
@@ -70,13 +70,20 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
 
 - `ai1 delegate --cwd <repo> (--brief <file> | "<task>")` runs `claude -p --output-format json
   --session-id <uuid>` in that repository, with the brief plus a fixed protocol (follow that repo's
-  rules, do not push, end with `AI1-DELEGATE: done` or `AI1-DELEGATE: needs-input: <question>`). Since
+  rules, do not push, finish with status `done` or `needs-input` and the question). Since
   2026-11-15 it also says: check early that you can write and run what the task needs and stop at the
   first denied tool (a run without permissions read the spec and the plan before stopping, ~1 USD
-  each); `.ai1/work/` is local and not committed (a brief asked to commit a file there); and the last
-  message is the whole report, never "my earlier report" (`claude -p` returns only the last message,
-  and a resumed run once answered with a pointer to an earlier one, losing the report). A resume
-  repeats that last rule.
+  each); `.ai1/work/` is local and not committed (a brief asked to commit a file there); and the
+  report is whole, never "my earlier report" (`claude -p` returns only the last message, and a resumed
+  run once answered with a pointer to an earlier one, losing the report). A resume repeats that last rule.
+- **Unattended and structured** (2026-12-05, from the [prior art](../decisions/prior-art.md#one-conversation-driving-work-across-several-repositories-2026-12-01)):
+  start and resume pass `--permission-prompts none` (a prompt nobody can answer is denied at once, not
+  left hanging; the denial shows in `permission_denials`) and `--json-schema DELEGATE_RESULT_SCHEMA`
+  (`status` done | needs-input, `question`, `report`). Claude Code validates it and returns it as
+  `structured_output`; with a schema, `result` holds that JSON, so the old `AI1-DELEGATE:` status line
+  in free text is gone. Checked with a real run (CLI 2.1.319): a Write denied in the default mode came
+  back as `needs-input` with its question, `permission_denials` filled. Needs Claude Code 2.1.259 or
+  later; an older one exits with `unknown option`, and the failed result says to run `claude update`.
   `CLAUDE_PROJECT_DIR` is set to the repo so its hooks resolve there, and `AI1_DELEGATION=<session id>`
   tells that repo's ai1 it runs a delegated session (since 2026-11-28): modules marked `personOnly` in
   `src/core/module-index.mjs` (issue-offer, rule-offer, customization-check, config-sync-start,
@@ -135,9 +142,9 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   without a JSON result"). It looked like `--plan` failing because that is when the brief was the sub-plan
   file. `--` also ends the variadic `--allowedTools`. A session started on an older ai1 runs its own CLI
   version (the launcher prefers `AI1_PLUGIN_ROOT`), which ignores options it does not know, such as `--plan`.
-- **Status:** `done` / `needs-input` from the status line; `blocked` when `permission_denials` is not
+- **Status:** `done` / `needs-input` from `structured_output` (a status outside the schema counts as none); `blocked` when `permission_denials` is not
   empty and the agent did not finish (in `claude -p` a hook `ask` counts as a denial in every mode,
-  checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no status line.
+  checked 2026-11-15); `failed` for a crash, `is_error`, no JSON or no structured result (the turn limit).
 - **Design sessions** (since 2026-11-28): `--design --joint <joint plan.md>` replaces the change
   protocol with a design-only one (`buildDesignProtocol`): read that repo's CLAUDE.md and bundle, write
   its part as a sub-plan in its main checkout (`size: plan`, `status: ready`, `parent`, `contract`
@@ -147,7 +154,7 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
 - **Result:** JSON on stdout and saved in ai1's state directory (`delegations/<session>.json`), so
   `--resume` and `show` work from any folder: status, question, summary, session_id, commits (any branch, since the run started),
   changed_files (commits plus uncommitted, worktrees included), new_worktrees, verify, open_plans, denied, cost.
-  `summary` is the last message without the status line, whole up to 12000 characters (then its start
+  `summary` is the structured `report` (the result text when there is none), whole up to 12000 characters (then its start
   is cut and marked `[...]`); it was the last 2000 until 2026-11-28, which cut the first sentence of a
   design report.
 - **Resume:** `ai1 delegate --resume <id> "<answer>"` continues the same session (`claude -p --resume`).
@@ -155,6 +162,11 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   session for that exact command or file; it lifts an **ask** only, never a deny.
 - Skill `/ai1:session-delegate-change`: write the brief, run in the background, relay questions word
   for word, `--allow-once` and `allow` only after the person's explicit yes.
+  Since 2026-12-05 it also says: explore the other repo with one read-only subagent (Explore) when it
+  takes more than a few files, asking for conclusions with sources, so the conversation in charge keeps
+  the decisions and not that repo's code (a subagent loads this session's config, not that repo's, so it
+  only reads); and steps that depend on another repo's result run one after another, each brief with the
+  decisions and results so far (branch, commit, path), never in parallel.
 
 # Submodules (superprojects with one config)
 

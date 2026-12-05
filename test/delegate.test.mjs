@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
+import { DELEGATE_RESULT_SCHEMA, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
 import { rememberPermissionMode } from '../src/delegate/delegate-state.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import dangerModule from '../src/guards/danger.mjs';
@@ -72,7 +72,7 @@ test('a delegated change runs claude -p in the other repo and reports status, su
     writeFileSync(join(commandOptions.cwd, 'CHANGELOG.md'), '# Changelog\n');
     runGit(commandOptions.cwd, ['add', 'CHANGELOG.md']);
     runGit(commandOptions.cwd, ['commit', '-qm', 'docs: add changelog']);
-    return claudeJson({ session_id: readSessionId(programArguments), result: 'Added CHANGELOG.md and committed it.\nAI1-DELEGATE: done' });
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'Added CHANGELOG.md and committed it.' } });
   });
   const exitCode = runDelegateCommand(launchRoot, ['--cwd', targetRoot, '--brief', briefPath], { readOption: (optionName) => ({ '--cwd': targetRoot, '--brief': briefPath })[optionName], environment, runCommand, writeOutput: (outputText) => { claudeCalls.output = outputText; } });
   assert.equal(exitCode, 0);
@@ -86,13 +86,16 @@ test('a delegated change runs claude -p in the other repo and reports status, su
   const [{ programArguments, commandOptions }] = claudeCalls;
   assert.equal(commandOptions.cwd, targetRoot, 'runs in the other repository');
   assert.equal(commandOptions.extraEnvironment.CLAUDE_PROJECT_DIR, targetRoot, 'its hooks resolve the other repository');
-  assert.deepEqual(programArguments.slice(0, 3), ['-p', '--output-format', 'json']);
+  assert.equal(programArguments[0], '-p');
+  assert.equal(programArguments[programArguments.indexOf('--output-format') + 1], 'json');
+  assert.equal(programArguments[programArguments.indexOf('--permission-prompts') + 1], 'none', 'a prompt nobody answers is denied, not left hanging');
+  assert.deepEqual(JSON.parse(programArguments[programArguments.indexOf('--json-schema') + 1]), DELEGATE_RESULT_SCHEMA, 'the result comes back validated');
   assert.ok(programArguments.includes('--session-id'));
   assert.equal(programArguments[programArguments.indexOf('--permission-mode') + 1], 'bypassPermissions', 'inherits the caller session\'s mode');
-  assert.match(programArguments.at(-1), /Create CHANGELOG\.md[\s\S]*AI1-DELEGATE: done/, 'the brief plus the protocol');
+  assert.match(programArguments.at(-1), /Create CHANGELOG\.md[\s\S]*finish with status done/, 'the brief plus the protocol');
   assert.match(programArguments.at(-1), /If a tool is denied, stop at once/, 'stops early when it lacks permissions');
   assert.match(programArguments.at(-1), /`\.ai1\/work\/` is local scratch/, 'knows the work folder is not committed');
-  assert.match(programArguments.at(-1), /last message is the only thing the caller receives[\s\S]*never a reference to an earlier message/, 'the report is self-contained');
+  assert.match(programArguments.at(-1), /structured result is the only thing the caller receives[\s\S]*never a reference to an earlier message/, 'the report is self-contained');
 });
 
 test('the delegated session knows it is delegated: no nudges for a person, and its verify and open plans reach the record [foreign-repo-hot-edits:S5]', () => {
@@ -116,7 +119,7 @@ test('the delegated session knows it is delegated: no nudges for a person, and i
     const stopPayload = { session_id: readSessionId(programArguments), hook_event_name: 'Stop', cwd: targetRoot, transcript_path: transcriptPath };
     runHookEvent('Stop', stopPayload, { environment: childEnvironment, reportInternalError: () => {} });
     nudgeOutput = dispatchHookEvent('Stop', stopPayload, { environment: childEnvironment, moduleDefinitions: [nudgeModule], runnableModules: [nudgeModule], reportInternalError: () => {} });
-    return claudeJson({ session_id: readSessionId(programArguments), result: 'Planned the rename.\nAI1-DELEGATE: needs-input: ¿apruebas el plan?' });
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'needs-input', report: 'Planned the rename.', question: '¿apruebas el plan?' } });
   });
   const delegationRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Rename the column', launchRoot, callerSessionId: 'caller-session', environment, runCommand });
   assert.equal(claudeCalls[0].commandOptions.extraEnvironment.AI1_DELEGATION, delegationRecord.session_id, 'the delegated session is told it is delegated');
@@ -149,7 +152,7 @@ test('a design session for a joint plan gets the design-only protocol and return
     writeFileSync(subplanPath, `---\ntitle: Engine part\nsize: plan\nstatus: ready\nparent: ${jointPlanPath}\ncontract: ${contractHash}\n---\n# Steps\n- [ ] 1. Accept it.\n`);
     writeFileSync(transcriptPath, `${JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: { content: [{ type: 'tool_use', id: 'w1', name: 'Write', input: { file_path: subplanPath } }] } })}\n`);
     runHookEvent('Stop', { session_id: readSessionId(programArguments), hook_event_name: 'Stop', cwd: engineRoot, transcript_path: transcriptPath }, { environment: { ...environment, ...commandOptions.extraEnvironment }, reportInternalError: () => {} });
-    return claudeJson({ session_id: readSessionId(programArguments), result: 'Sub-plan written.\nObjections to the contract: none\nAI1-DELEGATE: done' });
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'Sub-plan written.\nObjections to the contract: none' } });
   });
   const briefPath = join(workspaceRoot, 'engine-brief.md');
   writeFileSync(briefPath, '# Engine part of tenant options\n');
@@ -168,7 +171,7 @@ test('a question stops the delegated session and the answer resumes the same one
   let turnNumber = 0;
   const { runCommand, claudeCalls } = fakeRunner((programArguments) => {
     turnNumber += 1;
-    return claudeJson({ session_id: readSessionId(programArguments), result: turnNumber === 1 ? 'I need a decision.\nAI1-DELEGATE: needs-input: ¿borro la columna o la marco como obsoleta?' : 'Marked it obsolete.\nAI1-DELEGATE: done' });
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: turnNumber === 1 ? { status: 'needs-input', report: 'I need a decision.', question: '¿borro la columna o la marco como obsoleta?' } : { status: 'done', report: 'Marked it obsolete.' } });
   });
   const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Clean the old column', launchRoot, callerSessionId: 'caller-session', environment, runCommand });
   assert.equal(firstRecord.status, 'needs-input');
@@ -179,7 +182,7 @@ test('a question stops the delegated session and the answer resumes the same one
   const resumeArguments = claudeCalls[1].programArguments;
   assert.equal(resumeArguments[resumeArguments.indexOf('--resume') + 1], firstRecord.session_id, 'resumes the same session');
   assert.match(resumeArguments.at(-1), /The person answered: márcala como obsoleta/);
-  assert.match(resumeArguments.at(-1), /complete report in your last message/, 'a resumed run also ends with the whole report');
+  assert.match(resumeArguments.at(-1), /complete report in your structured result/, 'a resumed run also ends with the whole report');
 });
 
 test('a guard that asked shows as blocked; a confirmed command is allowed once in that session [foreign-repo-delegation:S3]', () => {
@@ -187,7 +190,7 @@ test('a guard that asked shows as blocked; a confirmed command is allowed once i
   const blockedCommand = 'git reset --hard HEAD~1';
   const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({
     session_id: readSessionId(programArguments),
-    result: claudeCalls.length === 1 ? 'The guard refused the reset.' : 'Reset done.\nAI1-DELEGATE: done',
+    ...(claudeCalls.length === 1 ? { result: 'The guard refused the reset.' } : { structured_output: { status: 'done', report: 'Reset done.' } }),
     permission_denials: claudeCalls.length === 1 ? [{ tool_name: 'Bash', tool_use_id: 'toolu_1', tool_input: { command: blockedCommand } }] : [],
   }));
   const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Undo the last commit', launchRoot, callerSessionId: 'caller-session', environment, runCommand });
@@ -201,17 +204,29 @@ test('a guard that asked shows as blocked; a confirmed command is allowed once i
   assert.equal(dangerModule.run(dangerInput).kind, 'ask', 'and asks again the next time');
 });
 
-test('a run without a JSON result or a status line is failed, with what is known [foreign-repo-delegation:S2]', () => {
+test('a run without a JSON result or a structured result is failed, with what is known [foreign-repo-delegation:S2]', () => {
   assert.equal(interpretRun({ status: 1, stdout: '', stderr: 'boom' }).status, 'failed');
   assert.match(interpretRun({ status: 1, stdout: '', stderr: 'boom' }).summary, /boom/);
-  assert.equal(interpretRun(claudeJson({ result: 'I did something, no status line' })).status, 'failed');
-  assert.equal(interpretRun(claudeJson({ is_error: true, result: 'auth failed' })).status, 'failed');
+  assert.equal(interpretRun(claudeJson({ subtype: 'error_max_turns', result: 'I did something, no result' })).status, 'failed');
+  assert.equal(interpretRun(claudeJson({ structured_output: { status: 'maybe', report: 'x' } })).status, 'failed', 'a status outside the schema');
+  assert.equal(interpretRun(claudeJson({ is_error: true, result: 'auth failed', structured_output: { status: 'done', report: 'x' } })).status, 'failed');
+});
+
+test('a Claude Code without --permission-prompts or --json-schema fails saying to update it', () => {
+  const failedRun = interpretRun({ status: 1, stdout: '', stderr: "error: unknown option '--permission-prompts'" });
+  assert.equal(failedRun.status, 'failed');
+  assert.match(failedRun.summary, /needs Claude Code 2\.1\.259 or later[\s\S]*claude update/);
+});
+
+test('the structured result gives status, question and report; the result text is not read for them', () => {
+  const structuredRun = interpretRun(claudeJson({ result: '{"status":"needs-input"}', structured_output: { status: 'needs-input', question: ' ¿sigo? ', report: 'Half done.' } }));
+  assert.deepEqual([structuredRun.status, structuredRun.question, structuredRun.summary], ['needs-input', '¿sigo?', 'Half done.']);
 });
 
 test('a long report keeps its first sentence; only a very long one is cut, and says so', () => {
-  const designReport = `The contract's field breaks the engine's rule.\n${'detail '.repeat(800)}\nAI1-DELEGATE: done`;
-  assert.match(interpretRun(claudeJson({ result: designReport })).summary, /^The contract's field breaks/);
-  assert.match(interpretRun(claudeJson({ result: `${'x'.repeat(20000)}\nAI1-DELEGATE: done` })).summary, /^\[\.\.\.\] x/);
+  const designReport = `The contract's field breaks the engine's rule.\n${'detail '.repeat(800)}`;
+  assert.match(interpretRun(claudeJson({ structured_output: { status: 'done', report: designReport } })).summary, /^The contract's field breaks/);
+  assert.match(interpretRun(claudeJson({ structured_output: { status: 'done', report: 'x'.repeat(20000) } })).summary, /^\[\.\.\.\] x/);
 });
 
 test('ai1 delegate allow records the person\'s words for this session [foreign-repo-delegation:S1]', () => {
@@ -227,7 +242,7 @@ test('ai1 delegate allow records the person\'s words for this session [foreign-r
 test('Claude is started with the given command, from --claude-command or AI1_CLAUDE_COMMAND, and a resume reuses it [foreign-repo-delegation:S2]', () => {
   const { launchRoot, targetRoot, environment } = createWorkspace();
   const programsRun = [];
-  const { runCommand } = fakeRunner(() => claudeJson({ session_id: 'x', result: 'Need one thing.\nAI1-DELEGATE: needs-input: ¿sigo?' }));
+  const { runCommand } = fakeRunner(() => claudeJson({ session_id: 'x', structured_output: { status: 'needs-input', report: 'Need one thing.', question: '¿sigo?' } }));
   const recordingRunner = (programName, programArguments, commandOptions) => {
     if (programName !== 'git') programsRun.push([programName, ...programArguments.slice(0, 2)]);
     return runCommand(programName, programArguments, commandOptions);
@@ -239,8 +254,8 @@ test('Claude is started with the given command, from --claude-command or AI1_CLA
   assert.deepEqual(programsRun, [
     ['/opt/bin/claude-wrapper', '--account', 'work'],
     ['/opt/bin/claude-wrapper', '--account', 'work'],
-    ['/opt/bin/claude-wrapper', '-p', '--output-format'],
-    ['claude', '-p', '--output-format'],
+    ['/opt/bin/claude-wrapper', '-p', '--permission-prompts'],
+    ['claude', '-p', '--permission-prompts'],
   ]);
 });
 
@@ -249,7 +264,7 @@ test('a delegation decided without touching the other repository inherits the mo
   const foreignRepoModule = (await import('../src/delegate/foreign-repo.mjs')).default;
   // no edit of targetRoot before: the only call the hook sees is the one that runs `ai1 delegate`, by its full path
   foreignRepoModule.run({ hookInput: { session_id: 'caller-session', cwd: launchRoot, tool_name: 'Bash', tool_input: { command: `/opt/ai1/bin/ai1 delegate --cwd ${targetRoot} --brief brief.md 2>&1 | tail -40` }, permission_mode: 'auto' }, projectRoot: launchRoot, config: { features: {} }, environment });
-  const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), result: 'Done.\nAI1-DELEGATE: done' }));
+  const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'Done.' } }));
   const delegationRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'caller-session', environment, runCommand });
   assert.equal(delegationRecord.permission_mode, 'auto');
   assert.equal(delegationRecord.warning, undefined, 'no "no permission mode" warning');
@@ -266,7 +281,7 @@ test('from a Bash call (no CLAUDE_PROJECT_DIR, another folder) the mode the hook
   let turnNumber = 0;
   const { runCommand, claudeCalls } = fakeRunner((programArguments) => {
     turnNumber += 1;
-    return claudeJson({ session_id: readSessionId(programArguments), result: turnNumber === 1 ? 'Q\nAI1-DELEGATE: needs-input: ¿sigo?' : 'Done.\nAI1-DELEGATE: done' });
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: turnNumber === 1 ? { status: 'needs-input', report: 'Q', question: '¿sigo?' } : { status: 'done', report: 'Done.' } });
   });
   const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Do it', callerSessionId: 'caller-session', environment: bashEnvironment, runCommand });
   assert.equal(firstRecord.permission_mode, 'bypassPermissions');

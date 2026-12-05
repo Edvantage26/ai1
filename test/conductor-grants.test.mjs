@@ -59,7 +59,7 @@ function fakeRunner(respond) {
 
 function claudeDone(programArguments) {
   const sessionId = programArguments[programArguments.indexOf('--session-id') + 1];
-  return { status: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, permission_denials: [], session_id: sessionId, result: 'Pushed.\nAI1-DELEGATE: done' }), stderr: '' };
+  return { status: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, permission_denials: [], session_id: sessionId, structured_output: { status: 'done', report: 'Pushed.' } }), stderr: '' };
 }
 
 test('a delegation started with an approved plan carries its grants: allow rules for the classifier, the push in its protocol, the plan mode [conductor-grants:S1] [conductor-grants:S8]', () => {
@@ -71,7 +71,7 @@ test('a delegation started with an approved plan carries its grants: allow rules
   const programArguments = claudeCalls[0].programArguments;
   const allowedIndex = programArguments.indexOf('--allowedTools');
   assert.deepEqual(programArguments.slice(allowedIndex + 1, allowedIndex + 6), ['Bash(git push origin main)', 'Bash(git push -u origin main)', 'Bash(git push origin HEAD:main)', 'Bash(./scripts/deploy.sh production)', 'Bash(./scripts/deploy.sh production *)']);
-  assert.equal(programArguments[allowedIndex + 6], '--output-format', 'an option with one value follows, so the prompt is not taken as a rule');
+  assert.equal(programArguments[allowedIndex + 6], '--permission-prompts', 'an option with one value follows, so the prompt is not taken as a rule');
   assert.equal(programArguments[programArguments.indexOf('--permission-mode') + 1], 'auto', 'the plan mode');
   const promptText = programArguments.at(-1);
   assert.match(promptText, /run exactly `git push origin main` yourself/);
@@ -106,7 +106,7 @@ test('a delegated session cannot delegate or fork again; it hands the need back 
   const { conductorRoot, engineRoot, environment } = createWorkspace();
   const delegatedEnvironment = { ...environment, AI1_DELEGATION: 'child-1' };
   const readOption = (optionName) => (optionName === '--cwd' ? engineRoot : undefined);
-  assert.throws(() => runDelegateCommand(conductorRoot, ['--cwd', engineRoot, 'Do it'], { readOption, environment: delegatedEnvironment, writeOutput: () => {}, writeNotice: () => {} }), /AI1-DELEGATE: needs-input: <repo> needs <the change>/);
+  assert.throws(() => runDelegateCommand(conductorRoot, ['--cwd', engineRoot, 'Do it'], { readOption, environment: delegatedEnvironment, writeOutput: () => {}, writeNotice: () => {} }), /status needs-input and the question `<repo> needs <the change>`/);
   assert.throws(() => runForkCommand(conductorRoot, ['brief', 'x'], { readOption: () => undefined, environment: delegatedEnvironment, writeOutput: () => {} }), (thrownError) => thrownError.message === ONE_LEVEL_REFUSAL);
 });
 

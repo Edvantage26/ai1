@@ -22,7 +22,7 @@ export const DELEGATE_USAGE = 'usage: ai1 delegate --cwd <repo> (--brief <file> 
 const OPTIONS_WITH_VALUE = new Set(['--cwd', '--brief', '--plan', '--joint', '--permission-mode', '--max-turns', '--timeout', '--resume', '--allow-once', '--because', '--claude-command']);
 
 // Said to a delegated session that tries to delegate or fork: only the conversation in charge does.
-export const ONE_LEVEL_REFUSAL = 'this is a delegated session (AI1_DELEGATION): it does not delegate or fork again. If the work needs a change in another repository, stop and end your last message with `AI1-DELEGATE: needs-input: <repo> needs <the change>`; the conversation in charge delegates it.';
+export const ONE_LEVEL_REFUSAL = 'this is a delegated session (AI1_DELEGATION): it does not delegate or fork again. If the work needs a change in another repository, stop with status needs-input and the question `<repo> needs <the change>`; the conversation in charge delegates it.';
 
 // The arguments that are not options or option values (the inline task or the answer).
 function listPositionalArguments(commandArguments) {
