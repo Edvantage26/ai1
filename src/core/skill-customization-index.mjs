@@ -20,6 +20,7 @@ export const SKILL_CUSTOMIZATION_INDEX = {
   'okf-visualize-bundle': { customizable: true, scopes: PROJECT_AND_USER, hints: 'where the graph should be opened or published for this person' },
   'verify-debug-systematically': { customizable: true, scopes: PROJECT_AND_USER, hints: 'how bugs are reproduced here (the single-test command, fixtures, seed data), the logs to read first' },
   'verify-evaluate-llm-prompts': { customizable: true, scopes: PROJECT_AND_USER, hints: 'where the reference cases live, the models and budget allowed, how runs are compared and recorded here' },
+  'verify-preflight-audit': { customizable: true, scopes: PROJECT_AND_USER, hints: 'what counts as costly here (a spend threshold), where live config, spend limits and balances are read, the read-only data access the auditor may use' },
   'storyboard-record-flow': { customizable: true, scopes: PROJECT_AND_USER, hints: 'how the app starts here, how to log in (a test user, a seed), the routes of the main flows, viewports, where storyboards are published' },
   'reuse-encapsulate': { customizable: true, scopes: PROJECT_AND_USER, hints: 'where this repo keeps scripts and project skills, its naming, what must never be encapsulated' },
   'design-gather-brand': { customizable: true, scopes: PROJECT_AND_USER, hints: 'where this person keeps clients\' logos and brand files (folders, tools), which client a repo is for' },

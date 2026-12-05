@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T09:14:50Z'
+  at: '2026-12-05T13:18:37Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -144,6 +144,23 @@ para el uso optimizado de contexto"); evidence in
 - **`Learned:` line per phase:** what the phase taught the next one, written in the plan before the stop,
   so a `/compact` there (offered by `plan-runner`, above) loses nothing that matters.
 - Not taken: a subagent per step (Superpowers' SDD), parallel implementers, `/clear` between phases.
+
+# Pre-flight audit (since 2026-12-05)
+
+Issue #14 ([verify](verify.md#ai1verify-preflight-audit-since-2026-12-05) has the why). The deep skill marks
+`(consent) (preflight)`, on the step's first line, a step that spends money on a paid service beyond a
+trivial test run or writes irreversibly (production data, migration or bulk write, reindex, a deploy
+changing a public contract). `plan-steps` reads `isPreflight`; a preflight step is a consent step.
+`plan-runner` checks it in **any** approved deep plan of the session, run-through or not (the critic:
+most plans with a costly step are short and never run through). The stop there is let through only when
+`preflight-<n>.md` next to the plan has a `Verdict:` line and the transcript shows an `Agent`/`Task` call
+whose prompt names `<slug>/preflight-<n>.md` and quotes the step's current first line
+(`src/sizing/preflight-report.mjs`). On the prompt, not on a `Step:` line of the report: the main session
+writes the report and could edit it; a fix that rewrites the step, or adds or drops a step before it (the
+report and key go by step number), needs a new audit (one round per version of the step). Same exits as a run: `ai1 plan-pause` (the person waives it), a person-started
+turn with no progress, the stall guard (the person is told the stop came without an audit). Writing the
+report counts as progress. Known gap: a person-started turn on a non-run-through plan whose previous step
+the person ticked by hand is blocked once.
 
 # Behaviour scenarios (since 2026-11-09)
 

@@ -99,6 +99,13 @@ export const SKILL_ORIGIN_INDEX = {
     importedFrom: [],
     basedOn: [{ name: 'Hamel Husain and Shreya Shankar', url: 'https://hamel.dev/blog/posts/evals-faq/', what: 'error analysis of LLM evals' }],
   },
+  'verify-preflight-audit': {
+    importedFrom: [],
+    basedOn: [
+      { name: 'Gary Klein, project premortem', url: 'https://hbr.org/2007/09/performing-a-project-premortem', what: 'reviewers reach their own view before seeing the author\'s' },
+      { name: 'Google SRE launch checklist and readiness reviews', url: 'https://sre.google/sre-book/launch-checklist/', what: 'a short checklist from past failures plus an open question judged on live data' },
+    ],
+  },
   'worktrees-plan-recipe': NO_ORIGIN,
 };
 
@@ -138,7 +145,7 @@ export const HOOK_README_INDEX = {
   'sizing-gate': { description: 'refuses code edits (tools and shell writes) while a deep design waits for approval, and closing by hand or dropping approved scenarios of a plan with behaviour scenarios', ...NO_ORIGIN },
   'sizing-escalate': { description: 'asks once when a task without a plan outgrows a quick change', ...NO_ORIGIN },
   'plan-runner': {
-    description: 'keeps the agent going through an approved `run: through` plan; it stops only at a `(consent)` step, an `ai1 plan-pause` or the end',
+    description: 'keeps the agent going through an approved `run: through` plan; it stops only at a `(consent)` step, an `ai1 plan-pause` or the end. At a `(preflight)` step of any approved deep plan it refuses the stop until an independent audit report is there (`/ai1:verify-preflight-audit`)',
     importedFrom: [],
     basedOn: [
       { name: 'ralph-loop', url: 'https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop', what: 'a Stop hook that keeps the agent working' },

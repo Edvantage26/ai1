@@ -69,7 +69,10 @@ Keep it proportional: a page for most tasks, more only when the task truly needs
 
 The plan covers the work **from beginning to end**: build, integrate, push, deploy and any production
 setting it needs, in every repository. Mark `(consent)` the steps the person wants to decide when they
-come (a production deploy, a setting that changes what clients see). List under **Grants** the delicate
+come (a production deploy, a setting that changes what clients see). Mark `(consent) (preflight)`, on the
+step's first line, a step that spends money on a paid service beyond a trivial test run or writes
+irreversibly (production data, a migration or bulk write, a reindex, a deploy that changes a public
+contract): before it, an independent audit (`/ai1:verify-preflight-audit`) checks it against reality. List under **Grants** the delicate
 actions the work runs without asking once approved: `push <branch>`, `run "<command prefix>"` (two words
 at least; a deploy command, for instance) and `edit here` (change that repository from this session
 instead of delegating). The yes pins them: if the section or `permission_mode` changes afterwards, no
@@ -160,6 +163,8 @@ approves nothing.
 Once approved, run the plan through without the person pushing it: do not ask between steps or to go
 on. Stop and ask only at a `(consent)` step, when a check fails (tests red, a deploy not healthy), or
 when the next action is not in the plan. Each report says "step N of M" and what comes next.
+Before stopping at a `(preflight)` step, run `/ai1:verify-preflight-audit` for it and show its verdict
+with the consent question; the `plan-runner` hook refuses that stop until its report is there.
 In a `run: through` plan, stopping anywhere else is refused by the `plan-runner` hook, which names the next
 step: for a failed check you cannot fix or an action not in the plan, run `ai1 plan-pause <slug> "<why>"`
 and tell the person why. A question from the person mid-run is answered and the turn may end; the run

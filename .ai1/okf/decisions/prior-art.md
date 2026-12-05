@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T09:14:50Z'
+  at: '2026-12-05T13:18:37Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -728,3 +728,22 @@ Sources read by a subagent on 2026-12-05 (no source measures a subagent per plan
 Taken: reads to an Explore subagent, writes in the main session; one diff-only reviewer per phase (deep);
 a `Learned:` line per phase and an offer to `/compact` at phase-end consent stops with a large context.
 Left out: a subagent per step, parallel implementers, `/clear` between phases (a new session loses the run).
+
+# Independent pre-flight audits (2026-12-05)
+
+Searched for issue #14 (an audit before a costly or irreversible step).
+- Gary Klein's premortem ([HBR, 2007](https://hbr.org/2007/09/performing-a-project-premortem)): imagine it
+  failed, each reviewer writes reasons alone before sharing - the guard against anchoring.
+- Google SRE launch checklist ([SRE book ch. 27 and appendix E, 2016](https://sre.google/sre-book/launch-checklist/)):
+  fixed questions each born from a past disaster, pruned yearly; heavy lists get skipped. Google CRE
+  readiness reviews ([2017](https://cloud.google.com/blog/products/gcp/how-sres-find-the-landmines-in-a-service-cre-life-lessons/))
+  are judged on live data (pages, real SLOs), not the design doc.
+- Cross-Context Review ([arXiv 2603.12123, v2 2026-10](https://arxiv.org/abs/2603.12123)): a fresh-session
+  reviewer beat a repeated same-session review (F1 28.6% vs 21.7%); a context-aware subagent sat between,
+  not significantly. Weak but the closest evidence on anchoring.
+- Claude Code subagent docs (v2.1.319): read-only only by a tools allowlist and credentials; `permissionMode:
+  plan` is ignored for plugin subagents and overridden in bypass mode. Post-mortems (GitLab 2017 backups,
+  an agent wiping a production database in 2025) show plans assuming state that live checks would refute.
+
+Taken: plan and pointers but no conclusions; a short checklist plus an open question against live data;
+read-only stated as a limit of the brief. Left out: a fixed long checklist, several auditors, debate.

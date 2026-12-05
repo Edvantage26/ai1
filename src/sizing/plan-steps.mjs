@@ -1,6 +1,7 @@
 // The steps of a work plan and its run mode. Steps are the `- [ ]` / `- [x]` lines of the `# Steps`
 // section, which ends at the next level-1 heading (so `## Phase 2` headings inside it are allowed);
-// code fences are skipped. A step marked `(consent)` is one the person decides when it comes.
+// code fences are skipped. A step marked `(consent)` is one the person decides when it comes; one marked
+// `(preflight)` (costly or irreversible) is also a consent step, and needs an independent audit first.
 // Frontmatter `run: through` asks the plan-runner hook to keep the agent going until the plan is done.
 
 import { splitFrontmatter, readFrontmatterField } from '../core/frontmatter.mjs';
@@ -10,8 +11,9 @@ const LEVEL_ONE_HEADING_PATTERN = /^#\s/;
 const CODE_FENCE_PATTERN = /^\s*(```|~~~)/;
 const STEP_LINE_PATTERN = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/;
 const CONSENT_MARK_PATTERN = /\(consent\)/i;
+const PREFLIGHT_MARK_PATTERN = /\(preflight\)/i;
 
-// [{ text, isDone, isConsent }] in plan order.
+// [{ text, isDone, isConsent, isPreflight }] in plan order.
 export function readPlanSteps(planText) {
   const { bodyText } = splitFrontmatter(String(planText || ''));
   const planSteps = [];
@@ -23,7 +25,8 @@ export function readPlanSteps(planText) {
     if (LEVEL_ONE_HEADING_PATTERN.test(planLine)) { isInsideSteps = STEPS_HEADING_PATTERN.test(planLine); continue; }
     const stepMatch = isInsideSteps && STEP_LINE_PATTERN.exec(planLine);
     if (!stepMatch) continue;
-    planSteps.push({ text: stepMatch[2].trim(), isDone: stepMatch[1] !== ' ', isConsent: CONSENT_MARK_PATTERN.test(stepMatch[2]) });
+    const isPreflight = PREFLIGHT_MARK_PATTERN.test(stepMatch[2]);
+    planSteps.push({ text: stepMatch[2].trim(), isDone: stepMatch[1] !== ' ', isConsent: isPreflight || CONSENT_MARK_PATTERN.test(stepMatch[2]), isPreflight });
   }
   return planSteps;
 }

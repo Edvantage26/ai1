@@ -14,14 +14,19 @@
 // At a `(consent)` stop with a large context, the person is told once per step that `/compact` is safe
 // there: the session keeps its id, so the plan and its progress come back and the run goes on. Not
 // `/clear`: a new session loses the run. A long context degrades the model before it fills the window.
+// A `(preflight)` step (costly or irreversible) of any approved deep plan of this session, run-through or
+// not, is a consent step the agent may stop at only once a valid independent audit report exists
+// (see preflight-report.mjs); otherwise it is blocked with the same exits (pause, person-started turn
+// with no progress, stall). Writing the report counts as progress.
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { allowDecision, blockDecision, noticeDecision } from '../core/hook-io.mjs';
 import { resolveStateDirectory, sessionStatePath, readStateJson, writeStateText } from '../core/session-state.mjs';
 import { readNewTranscriptEvents, readContextTokens, eventContentBlocks, TOOL_USE_MARKER } from '../core/transcript-scan.mjs';
 import { listPlanRoots, listWorkPlans, readApprovals, isPlanApproved, readSessionPlanSlugs } from './sizing-work.mjs';
 import { readPlanSteps, findNextStep, isRunThroughPlan } from './plan-steps.mjs';
+import { findPreflightReportProblem, listDispatchedPreflightReports, preflightReportName } from './preflight-report.mjs';
 
 const MODULE_ID = 'plan-runner';
 export const MAX_STALLED_BLOCKS = 3;
@@ -51,16 +56,20 @@ function takePlanPause(sessionId, sharedRoot, planSlug, environment) {
   return planPause;
 }
 
+// The latest write to `progress.md` or a pre-flight audit report of the plan.
 function progressModifiedMilliseconds(planPath) {
-  const progressPath = join(dirname(planPath), 'progress.md');
-  return existsSync(progressPath) ? statSync(progressPath).mtimeMs : 0;
+  const planDirectory = dirname(planPath);
+  const progressFiles = ['progress.md', ...readdirSync(planDirectory).filter((fileName) => /^preflight-\d+\.md$/.test(fileName))];
+  return Math.max(0, ...progressFiles.map((fileName) => join(planDirectory, fileName)).filter(existsSync).map((filePath) => statSync(filePath).mtimeMs));
 }
 
+// The tool calls since the previous scan; remembers the pre-flight reports named by subagent dispatches.
 function countNewToolCalls(transcriptPath, runnerState) {
   const scanState = { offset: runnerState.offset || 0 };
   const newTranscript = readNewTranscriptEvents(transcriptPath, scanState, [TOOL_USE_MARKER]);
   if (!newTranscript) return 0;
   runnerState.offset = scanState.offset;
+  runnerState.preflightDispatches = [...(runnerState.preflightDispatches || []), ...listDispatchedPreflightReports(newTranscript.events)];
   return newTranscript.events.reduce((callCount, transcriptEvent) => callCount + eventContentBlocks(transcriptEvent, 'tool_use').length, 0);
 }
 
@@ -70,8 +79,26 @@ export function buildRunReason(planSlug, stepNumber, stepCount, stepText) {
     + `or the next action is not in the plan, run \`ai1 plan-pause ${planSlug} "<why>"\` and tell the person why.`;
 }
 
-// The decision for one plan, updating its entry of the runner state.
-export function decideForPlan({ planSlug, planText, progressMilliseconds, planState, isContinuation, newToolCalls, pause, contextTokens = null }) {
+export function buildPreflightReason(planSlug, stepNumber, stepText, preflightProblem) {
+  return `Step ${stepNumber} of plan \`${planSlug}\` is marked (preflight): ${stepText}\n`
+    + `Before stopping for the person's consent, run /ai1:verify-preflight-audit for it (${preflightProblem}). `
+    + `The report goes to \`${preflightReportName(stepNumber)}\` next to the plan, with a \`Verdict:\` line, written from a fresh auditor `
+    + `subagent whose prompt names \`${planSlug}/${preflightReportName(stepNumber)}\` and quotes the step's first line as it reads now. `
+    + `If the person waived the audit, run \`ai1 plan-pause ${planSlug} "<why>"\`.`;
+}
+
+// True when this stop is the (MAX_STALLED_BLOCKS + 1)th in a row with no progress and no tool call.
+function isStalledStop(planState, isContinuation, madeProgress, newToolCalls) {
+  if (!isContinuation || madeProgress || newToolCalls > 0) return false;
+  planState.stalls = (planState.stalls || 0) + 1;
+  if (planState.stalls <= MAX_STALLED_BLOCKS) return false;
+  planState.stalls = 0;
+  return true;
+}
+
+// The decision for one plan, updating its entry of the runner state. `findPreflightProblem(stepNumber,
+// stepText)` says why the audit report of a `(preflight)` step does not let the stop through, or null.
+export function decideForPlan({ planSlug, planText, progressMilliseconds, planState, isContinuation, newToolCalls, pause, contextTokens = null, isRunThrough = true, findPreflightProblem = () => null }) {
   const planSteps = readPlanSteps(planText);
   const tickedCount = planSteps.filter((planStep) => planStep.isDone).length;
   const hasSnapshot = planState.tickedCount !== undefined;
@@ -81,6 +108,17 @@ export function decideForPlan({ planSlug, planText, progressMilliseconds, planSt
   if (madeProgress || newToolCalls > 0) planState.stalls = 0;
   if (pause) { planState.stalls = 0; return allowDecision(); }
   const nextStep = findNextStep(planSteps);
+  if (!isRunThrough && !nextStep?.step.isPreflight) return allowDecision();
+  if (nextStep?.step.isPreflight) {
+    const preflightProblem = findPreflightProblem(nextStep.stepNumber, nextStep.step.text);
+    if (preflightProblem) {
+      if (!isContinuation && !madeProgress) return allowDecision();
+      if (isStalledStop(planState, isContinuation, madeProgress, newToolCalls)) {
+        return noticeDecision(MODULE_ID, `plan \`${planSlug}\` stopped at step ${nextStep.stepNumber} of ${planSteps.length}, marked (preflight), without a valid independent audit: ${preflightProblem}.`);
+      }
+      return blockDecision(MODULE_ID, buildPreflightReason(planSlug, nextStep.stepNumber, nextStep.step.text, preflightProblem));
+    }
+  }
   if (!nextStep) {
     if (planState.finishAsked || planSteps.length === 0) return allowDecision();
     planState.finishAsked = true;
@@ -94,12 +132,8 @@ export function decideForPlan({ planSlug, planText, progressMilliseconds, planSt
       + 'a good moment to run `/compact` before going on; the plan and its progress come back after it (not `/clear`: it starts a new session and loses the run).');
   }
   if (!isContinuation && !madeProgress) return allowDecision();
-  if (isContinuation && !madeProgress && newToolCalls === 0) {
-    planState.stalls = (planState.stalls || 0) + 1;
-    if (planState.stalls > MAX_STALLED_BLOCKS) {
-      planState.stalls = 0;
-      return noticeDecision(MODULE_ID, `the run of plan \`${planSlug}\` stalled at step ${nextStep.stepNumber} of ${planSteps.length}; the agent stopped without going on.`);
-    }
+  if (isStalledStop(planState, isContinuation, madeProgress, newToolCalls)) {
+    return noticeDecision(MODULE_ID, `the run of plan \`${planSlug}\` stalled at step ${nextStep.stepNumber} of ${planSteps.length}; the agent stopped without going on.`);
   }
   return blockDecision(MODULE_ID, buildRunReason(planSlug, nextStep.stepNumber, planSteps.length, nextStep.step.text));
 }
@@ -108,15 +142,18 @@ export default {
   id: MODULE_ID,
   event: 'Stop',
   feature: 'sizing',
-  description: 'Keeps the agent going through an approved `run: through` plan until it is done; it stops only at a `(consent)` step, an `ai1 plan-pause`, or the end.',
+  description: 'Keeps the agent going through an approved `run: through` plan until it is done; it stops only at a `(consent)` step, an `ai1 plan-pause`, or the end. A `(preflight)` step of any approved deep plan needs an independent audit report first.',
   run({ hookInput, projectRoot, sharedRoot = projectRoot, environment }) {
     const sessionPlanSlugs = readSessionPlanSlugs(hookInput, sharedRoot, environment);
     if (!sessionPlanSlugs || sessionPlanSlugs.size === 0) return allowDecision();
     const approvals = readApprovals(sharedRoot, environment);
     const runningPlans = listWorkPlans(listPlanRoots(projectRoot, sharedRoot))
       .filter((workPlan) => sessionPlanSlugs.has(workPlan.slug) && workPlan.size === 'deep' && workPlan.status === 'approved' && isPlanApproved(workPlan, approvals))
-      .map((workPlan) => ({ ...workPlan, planText: readFileSync(workPlan.planPath, 'utf8') }))
-      .filter((workPlan) => isRunThroughPlan(workPlan.planText));
+      .map((workPlan) => {
+        const planText = readFileSync(workPlan.planPath, 'utf8');
+        return { ...workPlan, planText, isRunThrough: isRunThroughPlan(planText) };
+      })
+      .filter((workPlan) => workPlan.isRunThrough || findNextStep(readPlanSteps(workPlan.planText))?.step.isPreflight);
     if (runningPlans.length === 0) return allowDecision();
 
     const statePath = sessionStatePath(resolveStateDirectory(environment), hookInput.session_id, sharedRoot, 'plan-runner');
@@ -135,6 +172,11 @@ export default {
         newToolCalls,
         pause: takePlanPause(hookInput.session_id, sharedRoot, workPlan.slug, environment),
         contextTokens,
+        isRunThrough: workPlan.isRunThrough,
+        findPreflightProblem: (stepNumber, stepText) => findPreflightReportProblem({
+          planDirectory: dirname(workPlan.planPath), planSlug: workPlan.slug, stepNumber, stepText,
+          dispatches: runnerState.preflightDispatches || [],
+        }),
       });
       if (decision.kind === 'allow' || planDecision.kind === 'block') decision = planDecision;
     }

@@ -5,8 +5,14 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T08:18:52Z'
+  at: '2026-12-05T13:18:37Z'
 sources:
+  - id: preflight-skill
+    resource: skills/verify-preflight-audit/SKILL.md
+    title: /ai1:verify-preflight-audit
+  - id: preflight-report
+    resource: src/sizing/preflight-report.mjs
+    title: The audit report plan-runner checks
   - id: verify-gate
     resource: src/verify/verify-gate.mjs
     title: Stop module
@@ -148,6 +154,31 @@ families, testing key and budget. Description kept short on purpose: every skill
 loads in every session.
 In `verify` and not a feature of its own because it is the same rule as debugging (cause before
 change); the cost is a shared customization: `.ai1/skills/verify/customization.md` reaches both skills.
+
+# /ai1:verify-preflight-audit (since 2026-12-05)
+
+Issue #14: before a paid re-extraction (~60 USD, production data), the person asked by hand for an
+independent check; a fresh read-only auditor given pointers, not conclusions, found four critical
+problems (a spend limit that would stop the run at ~15%, a substring filter dropping sections, old
+and new records mixing, an auto-approval rule approving almost nothing) after many in-session
+reviews by the agent that wrote the plan. Reviews by the author share its blind spots.
+- One fresh subagent (general-purpose: live checks need a shell), same model, gets the plan, the step
+  and where to look, never the session's conclusions. Read-only and no paid calls by its brief: no
+  tool setting enforces it generically (`permissionMode: plan` is ignored for plugin subagents and
+  in bypass mode); the `danger` rules still ask on production writes.
+- A short checklist from that incident (live config vs decisions, filters run on real data with
+  counts, limits and balances vs cost, existing data, resume and rollback, manual or needless steps)
+  plus one open question ("what would you fix first if you launched it now?"), as Google's launch
+  checklist plus readiness review.
+- Verdict `ready | ready with fixes | not ready`, findings by severity with evidence, what it could
+  not check, plan changes. Report `preflight-<n>.md` next to the plan: the auditor's answer verbatim,
+  the main session's sorting apart. Durable findings go to the bundle.
+- Enforced through `(preflight)` steps of deep plans ([sizing](sizing.md#pre-flight-audit-since-2026-12-05)).
+- In `verify` (evidence before claims) rather than `sizing`, so it is also there on demand outside a
+  plan; the mark and the gate live in sizing because plans are sizing's.
+- Not taken: a `danger` rule before matching commands (a paid batch has no generic command pattern,
+  and it would stop the command after the person approved the plan); a line in the session-start
+  recipe (budget).
 
 # verify-gate (Stop)
 
