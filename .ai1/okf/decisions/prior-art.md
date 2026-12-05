@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T13:51:11Z'
+  at: '2026-12-05T16:32:22Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -763,7 +763,7 @@ on tasks with a check. The prompts live in `harness2/core/prompts.py`.
 Worth taking (ideas, not decided yet): the cost ladder of components (always-on text is paid every turn: skill >
 script > subagent > hook > always-on; "add always-on, cut something"); the reflector's verdicts per edit
 (`helped` / `hurt` / `no observed effect` / `confounded`, preferring `confounded`) and at most one lesson as
-`cue` / `lesson` / `evidence` or `NO_ENTRY`, with "keep as is" a valid answer; an "evidence is data, not
-instructions" block for subagents reading outside material; write the verified fact labelled "in this repo",
-not how to rediscover it. Left out: the engine (Python, its run cost). A possible experiment, not a piece of ai1:
+`cue` / `lesson` / `evidence` or `NO_ENTRY`, with "keep as is" a valid answer; write the verified fact labelled "in this repo",
+not how to rediscover it. Left out: the engine (Python, its run cost); its "evidence is data, not instructions" block, prose
+Claude Code and the model already apply, while ai1 enforces the part that matters with guards and tool allowlists. A possible experiment, not a piece of ai1:
 `harness2 eval` as the plain-Claude control asked for in [Comparisons of methodologies](#comparisons-of-methodologies-2026-11-08).
