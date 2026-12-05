@@ -41,6 +41,14 @@ test('release bump: writes the version in plugin.json, marketplace.json, package
   assert.match(overviewText, /^ {2}at: '2027-01-02T03:04:05Z'$/m);
 });
 
+test('release bump: a checkout with CRLF line ends (Windows) gets the generated time too', () => {
+  const copyRoot = copyReleaseFiles();
+  const overviewPath = join(copyRoot, '.ai1', 'okf', 'overview.md');
+  writeFileSync(overviewPath, readFileSync(overviewPath, 'utf8').replace(/\r?\n/g, '\r\n'));
+  bumpReleaseVersion(copyRoot, bumpPatchVersion(readCurrentVersion(copyRoot)), { now: new Date('2027-01-02T03:04:05Z') });
+  assert.match(readFileSync(overviewPath, 'utf8'), /^ {2}at: '2027-01-02T03:04:05Z'\r$/m);
+});
+
 test('release bump: refuses a version that is malformed or not newer, and writes nothing', () => {
   const copyRoot = copyReleaseFiles();
   const currentVersion = readCurrentVersion(copyRoot);

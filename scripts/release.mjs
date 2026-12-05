@@ -61,7 +61,8 @@ export function bumpReleaseVersion(repositoryRoot, newVersion, { now = new Date(
   const timestamp = `${now.toISOString().slice(0, 19)}Z`;
   const updatedOverview = overviewText
     .replace(OVERVIEW_STATUS_PATTERN, `v${newVersion} (${timestamp.slice(0, 10)}).`)
-    .replace(/^(generated:\n(?:  by: [^\n]*\n)?  at: )'[^']*'/m, `$1'${timestamp}'`);
+    // \r?\n: a Windows checkout has CRLF line ends.
+    .replace(/^(generated:\r?\n(?: {2}by: [^\r\n]*\r?\n)? {2}at: )'[^']*'/m, `$1'${timestamp}'`);
   writeFileSync(join(repositoryRoot, OVERVIEW_PATH), updatedOverview);
   return [join('.claude-plugin', 'plugin.json'), join('.claude-plugin', 'marketplace.json'), 'package.json', OVERVIEW_PATH].map((relativePath) => relativePath.split('\\').join('/'));
 }
