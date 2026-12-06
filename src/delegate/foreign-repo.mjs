@@ -9,6 +9,8 @@
 // A repository the person allowed here keeps its own guards (target-guards): for the files a call
 // changes there and for the commands it runs there (cwd, `cd <dir>`, `git -C <dir>`).
 
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { allowDecision, contextDecision, denyDecision } from '../core/hook-io.mjs';
 import { getModuleOptions, isModuleEnabled, loadHarnessConfig } from '../core/config.mjs';
 import { isFeatureEnabled } from '../core/features.mjs';
@@ -17,6 +19,8 @@ import { findMainCheckout } from '../core/project-roots.mjs';
 import { listToolCallChanges } from '../core/tool-call-paths.mjs';
 import { checkTargetGuards, listCommandDirectories, loadMainCheckoutConfig } from './target-guards.mjs';
 import { isKnowledgeBundleFile } from './target-knowledge.mjs';
+import { describeForeignRead, seenStatePath } from '../okf/okf-file-context.mjs';
+import { readStateText } from '../core/session-state.mjs';
 import { listEditHereRepositories } from '../sizing/plan-grants.mjs';
 import { noteRepositoryOnce, readAllowedRepositories, readHotEditedFiles, recordHotEditedFiles, rememberPermissionMode } from './delegate-state.mjs';
 
@@ -49,6 +53,64 @@ function readHotEditSettings(repoRoot) {
   return { hotMaxFiles: Number.isInteger(configuredMaxFiles) && configuredMaxFiles > 0 ? configuredMaxFiles : 0, usesWorktrees: isFeatureEnabled('worktrees', targetConfig) };
 }
 
+// The main checkouts of the repositories the person allowed here this session (`ai1 delegate allow`)
+// or their approved plan says to edit from here (`<repo>: edit here`).
+function listAllowedMainCheckouts(hookInput, projectRoot, environment) {
+  const allowedMainCheckouts = new Set(Object.keys(readAllowedRepositories(hookInput.session_id, environment)).map((allowedRoot) => findMainCheckout(allowedRoot)));
+  for (const editableCheckout of listEditHereRepositories({ projectRoot, environment })) allowedMainCheckouts.add(editableCheckout);
+  return allowedMainCheckouts;
+}
+
+// Subagent types that only read (Claude Code's built-in Explore and Plan have no edit tools): they may
+// look into another repository, as /ai1:session-delegate-change itself recommends.
+const READ_ONLY_SUBAGENT_TYPES = new Set(['explore', 'plan']);
+// Paths a subagent prompt or a shell command names: POSIX absolute, `~/`, or a Windows drive.
+const MENTIONED_PATH_PATTERN = /(?:^|[\s`'"(<[])((?:\/|~\/|[A-Za-z]:\\)[^\s`'")<>\]]+)/g;
+
+function listMentionedPaths(freeText) {
+  return [...String(freeText || '').matchAll(MENTIONED_PATH_PATTERN)].map((pathMatch) => {
+    const rawPath = pathMatch[1].replace(/[.,;:]+$/, '');
+    return rawPath.startsWith('~/') ? join(homedir(), rawPath.slice(2)) : rawPath;
+  });
+}
+
+// A subagent shares this session: in another repository it gets only hot edits (that repository's
+// guards and cap), none of its session-start rules, skills or plugins. Launching one that may edit,
+// with a prompt naming another repository with ai1 and delegate on that the person did not allow here, is
+// refused with the way to delegate; a read-only subagent type goes through.
+function checkSubagentLaunch(hookInput, projectRoot, launchHasAi1, environment) {
+  const subagentType = String(hookInput.tool_input?.subagent_type || 'general-purpose').toLowerCase();
+  if (READ_ONLY_SUBAGENT_TYPES.has(subagentType)) return null;
+  const workingDirectory = hookInput.cwd || projectRoot;
+  const allowedMainCheckouts = listAllowedMainCheckouts(hookInput, projectRoot, environment);
+  for (const promptPath of listMentionedPaths(hookInput.tool_input?.prompt)) {
+    const owningRepository = describeOwningRepository(promptPath, projectRoot, workingDirectory);
+    if (!owningRepository || owningRepository.relation === 'launch') continue;
+    if (owningRepository.relation === 'submodule' && launchHasAi1) continue;
+    if (!owningRepository.hasAi1 || !delegateEnabledIn(owningRepository.repoRoot)) continue;
+    const mainCheckout = findMainCheckout(owningRepository.repoRoot);
+    if (allowedMainCheckouts.has(mainCheckout)) continue;
+    return denyDecision(MODULE_ID, [
+      `This subagent's prompt names ${quotePath(mainCheckout)}, another repository with ai1 active and its own rules.`,
+      'A subagent is not a delegation: it shares this session, so there it gets only that repository\'s guards and a cap of a few files, none of its session-start rules, skills or plugins.',
+      `To change files there, load /ai1:session-delegate-change (\`ai1 delegate --cwd ${mainCheckout} --brief <file>\`). If the subagent only reads there, launch it with subagent_type Explore.`,
+      `Only if the person explicitly says the work must be done from here: \`ai1 delegate allow ${mainCheckout} --because "<their words>"\`, then retry.`,
+    ].join(' '), [MODULE_ID]);
+  }
+  return null;
+}
+
+// A shell command that reads or runs in another repository with its own knowledge bundle (`cat`, `grep`,
+// `cd <repo> && ...`) gets the same pointer to that bundle as a Read of one of its files (okf-file-context),
+// once per repository and agent: reading through the shell must not skip it.
+function describeShellReads(hookInput, projectRoot, relatedEntries, environment) {
+  const workingDirectory = hookInput.cwd || projectRoot;
+  const statePath = seenStatePath(hookInput, projectRoot, environment);
+  const seenKeys = new Set((readStateText(statePath) || '').split('\n').filter(Boolean));
+  const readPaths = [...listCommandDirectories(hookInput, workingDirectory), ...listMentionedPaths(hookInput.tool_input?.command)];
+  return readPaths.map((readPath) => describeForeignRead(hookInput, projectRoot, relatedEntries, statePath, seenKeys, readPath)).filter(Boolean);
+}
+
 function quotePath(pathText) {
   return `\`${pathText}\``;
 }
@@ -63,9 +125,7 @@ function quotePath(pathText) {
 export function describeForeignEdits(hookInput, projectRoot, launchHasAi1, environment) {
   const workingDirectory = hookInput.cwd || projectRoot;
   const { changes } = listToolCallChanges(hookInput, workingDirectory);
-  const allowedMainCheckouts = new Set(Object.keys(readAllowedRepositories(hookInput.session_id, environment)).map((allowedRoot) => findMainCheckout(allowedRoot)));
-  // A repo the person's approved plan says to edit from here (`<repo>: edit here`) counts as allowed.
-  for (const editableCheckout of listEditHereRepositories({ projectRoot, environment })) allowedMainCheckouts.add(editableCheckout);
+  const allowedMainCheckouts = listAllowedMainCheckouts(hookInput, projectRoot, environment);
   const delegatedRepositories = new Map();
   const plainRepositories = new Map();
   const allowedTargets = new Map();
@@ -148,11 +208,12 @@ function recordHotEdits(baseDecision, hotTargets, allowedTargets, hookInput, pro
 export default {
   id: MODULE_ID,
   event: 'PreToolUse',
-  toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'],
+  toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'Agent', 'Task'],
   feature: MODULE_FEATURE,
   decidedByTarget: true,
-  description: 'Refuses edits to files of another repository with ai1 active and says how to delegate them to a session started there; one line of context for a repository without ai1.',
+  description: 'Refuses edits to files of another repository with ai1 active, and subagents that may edit sent there, and says how to delegate them to a session started there; one line of context for a repository without ai1.',
   run({ hookInput, projectRoot, config, environment, enabledModules = [] }) {
+    if (hookInput.tool_name === 'Agent' || hookInput.tool_name === 'Task') return checkSubagentLaunch(hookInput, projectRoot, Boolean(config), environment) || allowDecision();
     const { delegatedRepositories, plainRepositories, allowedTargets, hotTargets } = describeForeignEdits(hookInput, projectRoot, Boolean(config), environment);
     // Any edit of another repository with ai1 may end in a delegation (now, past the hot-edit cap, or
     // from its main checkout), and so does running `ai1 delegate`: the delegated run inherits this session's mode.
@@ -183,6 +244,7 @@ export default {
     const contextLines = [...plainRepositories]
       .filter(([repoRoot]) => noteRepositoryOnce(hookInput.session_id, projectRoot, repoRoot, environment))
       .map(([repoRoot, rawPath]) => `${quotePath(rawPath)} belongs to another repository, ${quotePath(repoRoot)} (without ai1): read its CLAUDE.md, and its knowledge bundle if it has one, before changing it; its own rules apply.`);
+    if (hookInput.tool_name === 'Bash') contextLines.push(...describeShellReads(hookInput, projectRoot, config?.related || [], environment));
     return recordHotEdits(contextLines.length ? contextDecision(MODULE_ID, contextLines.join('\n')) : allowDecision(), hotTargets, allowedTargets, hookInput, projectRoot, environment);
   },
 };

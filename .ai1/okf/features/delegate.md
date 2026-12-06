@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T04:06:34Z'
+  at: '2026-12-06T04:13:58Z'
 ---
 
 # What it does
@@ -20,6 +20,16 @@ generated:
     it here (below). Reading is never refused.
   - Foreign without ai1: one line of context per repo and session (read its CLAUDE.md).
   - Submodule of a launch repo with ai1, or the launch repo: nothing.
+  - **Subagents (Agent/Task, since 2026-12-06).** A subagent shares the launch session, so in another
+    repo it would get only hot edits and none of that repo's session-start rules, skills or plugins. A
+    launch whose prompt names a path of a foreign repo with ai1 and delegate on, not allowed here, is
+    refused with the way to delegate, unless its `subagent_type` is read-only (`Explore`, `Plan`; no type
+    counts as general-purpose). Paths are the absolute, `~/` or drive paths the prompt names.
+  - **Reading through the shell.** A Bash command that runs in (`cd`, cwd, `git -C`) or names a path of a
+    foreign repo with its own bundle gets the same pointer to its `index.md` as a Read of one of its files
+    (`describeForeignRead` of okf-file-context, same seen-state, once per repo and agent, so a subagent gets
+    its own). Seen 2026-12-06: the subagents of a client repo read the engine repo only with
+    `cat`/`sed`/`grep`, and the Read-only pointers never reached them.
 - **The edited repository decides** (`decidedByTarget` in `src/core/module-index.mjs`): the dispatcher runs
   the module whatever the launch repo enables, and also where the launch directory has no ai1 at all
   (`runTargetDecidedModules` in `src/core/hook-dispatch.mjs`; every other module stays off there, as
@@ -219,11 +229,10 @@ Untracked files not ignored in a submodule (an un-ignored `venv/`) are listed an
   Seen 2026-12-06 in a client repo (rule older than this feature). Check: `isFeatureEnabled('delegate',
   config)` from `src/core/features.mjs` on the target's config (on by default in v2), then grep the
   launch repo's CLAUDE.md and bundle for such a rule.
-- A subagent (Agent tool) sent to build in another repo is not a delegation: it shares the launch
-  session id, so it gets only hot edits (the target's guards, the 3-file limit per session) and none of
-  the target's session-start rules, skills or plugins; nothing warns when it is launched, and the limit
-  stops it only at the 4th file. Seen 2026-12-06 (a multi-file engine script). Check: `ai1 delegate list`
-  shows no session in the target, and the launch session's `subagents/*.jsonl` show the target's paths.
+- A subagent whose prompt does not name the other repo's path (only its name, "the engine repo") is not
+  caught at launch; it still meets the hot-edit cap. Check: `ai1 delegate list` shows no session in the
+  target, and the launch session's `subagents/*.jsonl` show the target's paths.
+- Shell reads through paths the command does not spell out (a variable, `cd ../x`) get no bundle pointer.
 - In the delegated session, a guard's ask still ends `blocked` (in `claude -p` an ask is a denial) and
   the status still comes from the model's text line; `delegate-report` only adds facts beside it.
 - Hot edits do not bring the target's skills, plugins, MCP servers, sizing or session-start rules: those

@@ -290,3 +290,35 @@ test('allowing a repo covers its worktrees too [foreign-repo-hot-edits:S1]', () 
   assert.equal(decisionOf(runHookEvent('PreToolUse', editPayload(launchRoot, join(worktreeRoot, 'src', 'app.js')), { environment, reportInternalError: () => {} })), null);
   assert.equal(decisionOf(runHookEvent('PreToolUse', editPayload(launchRoot, join(worktreeRoot, 'generated', 'x.js'), 'Write'), { environment, reportInternalError: () => {} })), 'deny');
 });
+
+function subagentPayload(launchRoot, promptText, subagentType) {
+  const toolInput = { description: 'work', prompt: promptText, ...(subagentType ? { subagent_type: subagentType } : {}) };
+  return { session_id: 'session-1', hook_event_name: 'PreToolUse', cwd: launchRoot, tool_name: 'Agent', tool_input: toolInput, permission_mode: 'bypassPermissions' };
+}
+
+test('a subagent that may edit, sent to another repo with ai1, is refused with the way to delegate; a read-only one goes through', () => {
+  const { launchRoot, siblingRoot, plainRoot, environment } = createWorkspace();
+  const promptText = `Build the bootstrap script in the engine repo (\`${siblingRoot}\`), under ${join(siblingRoot, 'scripts')}.`;
+  const hookOutput = runHookEvent('PreToolUse', subagentPayload(launchRoot, promptText, 'general-purpose'), { environment, reportInternalError: () => {} });
+  assert.equal(decisionOf(hookOutput), 'deny');
+  const reasonText = hookOutput.hookSpecificOutput.permissionDecisionReason;
+  assert.ok(reasonText.includes(`ai1 delegate --cwd ${siblingRoot}`), 'gives the command to delegate');
+  assert.match(reasonText, /Explore/, 'names the read-only way');
+  assert.equal(decisionOf(runHookEvent('PreToolUse', subagentPayload(launchRoot, promptText), { environment, reportInternalError: () => {} })), 'deny', 'no type means general-purpose');
+  assert.equal(decisionOf(runHookEvent('PreToolUse', subagentPayload(launchRoot, promptText, 'Explore'), { environment, reportInternalError: () => {} })), null);
+  assert.equal(decisionOf(runHookEvent('PreToolUse', subagentPayload(launchRoot, `Fix ${join(launchRoot, 'src', 'app.js')} and read ${plainRoot}.`, 'general-purpose'), { environment, reportInternalError: () => {} })), null, 'the launch repo and a repo without ai1 are fine');
+  allowRepository('session-1', siblingRoot, 'hazlo aquí', environment);
+  assert.equal(decisionOf(runHookEvent('PreToolUse', subagentPayload(launchRoot, promptText, 'general-purpose'), { environment, reportInternalError: () => {} })), null, 'a repo allowed here goes through');
+});
+
+test('reading another repo with its own bundle through the shell points to that bundle, once per agent, like a Read', () => {
+  const { launchRoot, siblingRoot, environment } = createWorkspace();
+  addBundle(siblingRoot);
+  const bundleIndex = join(siblingRoot, '.ai1', 'okf', 'index.md');
+  const shellPayload = (command, agentId) => ({ session_id: 'session-1', hook_event_name: 'PreToolUse', cwd: launchRoot, tool_name: 'Bash', tool_input: { command }, permission_mode: 'bypassPermissions', ...(agentId ? { agent_id: agentId } : {}) });
+  const firstOutput = runHookEvent('PreToolUse', shellPayload(`sed -n 1,5p ${join(siblingRoot, 'src', 'app.js')}`), { environment, reportInternalError: () => {} });
+  assert.ok(firstOutput.hookSpecificOutput.additionalContext.includes(bundleIndex), 'names its bundle index');
+  assert.equal(runHookEvent('PreToolUse', shellPayload(`cd ${siblingRoot} && grep -rn app src`), { environment, reportInternalError: () => {} }), null, 'once per repository');
+  const subagentOutput = runHookEvent('PreToolUse', shellPayload(`cd ${siblingRoot} && grep -rn app src`, 'agent-1'), { environment, reportInternalError: () => {} });
+  assert.ok(subagentOutput.hookSpecificOutput.additionalContext.includes(bundleIndex), 'a subagent gets its own pointer');
+});

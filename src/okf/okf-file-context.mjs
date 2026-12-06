@@ -26,7 +26,7 @@ const MODULE_ID = 'okf-file-context';
 const SKIPPED_PREFIXES = ['.ai1/', '.claude/'];
 
 // A subagent gets its own pointers: its context does not hold what the main agent was told.
-function seenStatePath(hookInput, projectRoot, environment) {
+export function seenStatePath(hookInput, projectRoot, environment) {
   const agentKey = hookInput.agent_id ? `${hookInput.session_id}-${hookInput.agent_id}` : hookInput.session_id;
   return sessionStatePath(resolveStateDirectory(environment), agentKey, projectRoot, 'okf-file-context');
 }
@@ -44,9 +44,9 @@ export function buildFileContextLine(relativePath, conceptMatch, { isEdit, wasPo
 }
 
 // The line for a file of another repository with its own bundle, or null (same repo, submodule, no
-// bundle, already told this session). Records what it told.
-export function describeForeignRead(hookInput, projectRoot, relatedEntries, statePath, seenKeys) {
-  const filePath = hookInput.tool_input?.file_path;
+// bundle, already told this session). Records what it told. `filePath`: the file read (default), or a
+// path a shell command reads or runs in (foreign-repo).
+export function describeForeignRead(hookInput, projectRoot, relatedEntries, statePath, seenKeys, filePath = hookInput.tool_input?.file_path) {
   if (typeof filePath !== 'string' || !filePath) return null;
   const owningRepository = describeOwningRepository(filePath, projectRoot, hookInput.cwd || projectRoot);
   if (!owningRepository || owningRepository.relation !== 'foreign') return null;
@@ -56,7 +56,8 @@ export function describeForeignRead(hookInput, projectRoot, relatedEntries, stat
   const relatedEntry = findRelatedEntry(projectRoot, relatedEntries, mainCheckout);
   const bundleIndex = findBundleIndex(mainCheckout, relatedEntry?.bundle);
   if (!bundleIndex) return null;
-  writeStateText(statePath, [...seenKeys, relatedKey].join('\n'));
+  seenKeys.add(relatedKey);
+  writeStateText(statePath, [...seenKeys].join('\n'));
   if (relatedEntry) {
     const ownsText = relatedEntry.owns?.length ? ` (it owns: ${relatedEntry.owns.join('; ')})` : '';
     return `ai1/okf: \`${filePath}\` belongs to \`${relatedEntry.name}\`, a related repository${ownsText}. Its knowledge is in \`${bundleIndex}\`: read it before changing anything that depends on it.`;
