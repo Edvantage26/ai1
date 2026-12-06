@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T04:13:58Z'
+  at: '2026-12-06T04:24:37Z'
 ---
 
 # What it does
@@ -233,6 +233,10 @@ Untracked files not ignored in a submodule (an un-ignored `venv/`) are listed an
   caught at launch; it still meets the hot-edit cap. Check: `ai1 delegate list` shows no session in the
   target, and the launch session's `subagents/*.jsonl` show the target's paths.
 - Shell reads through paths the command does not spell out (a variable, `cd ../x`) get no bundle pointer.
+- Git run in another repo is not an edit: `cd <repo> && git commit` / `git push origin <sha>:main` goes
+  through unless that repo is hot-edited or allowed (only then do its guards see the command). Seen
+  2026-12-06: one client-repo conversation had pushed commits of the engine repo's worktrees to its main
+  for two weeks. Check: in the launch transcript, Bash calls with `cd <other repo>` and `git push`.
 - In the delegated session, a guard's ask still ends `blocked` (in `claude -p` an ask is a denial) and
   the status still comes from the model's text line; `delegate-report` only adds facts beside it.
 - Hot edits do not bring the target's skills, plugins, MCP servers, sizing or session-start rules: those
