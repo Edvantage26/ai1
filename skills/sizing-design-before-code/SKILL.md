@@ -78,6 +78,8 @@ at least; a deploy command, for instance) and `edit here` (change that repositor
 instead of delegating). The yes pins them: if the section or `permission_mode` changes afterwards, no
 grant counts until a new yes; they expire when the plan is done or abandoned. A grant lifts a guard's
 ask and goes to delegated runs as allow rules; it never lifts a deny, a `danger` rule or a forced push.
+A step that pushes or deploys needs its grant line: the step's words are not an approval (delegated runs
+are told so), and the approval says which steps lack one.
 A long plan (phases, or more than about 6 steps) may carry `run: through` in its frontmatter: once approved,
 the `plan-runner` hook does not let you end your turn until every step is ticked, except at a `(consent)`
 step or after `ai1 plan-pause`. Steps stay `- [ ]` lines under `# Steps`; `## Phase <n>` headings may group

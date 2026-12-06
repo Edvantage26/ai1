@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T13:18:37Z'
+  at: '2026-12-06T16:28:12Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -283,6 +283,11 @@ approves it once and it runs through.
   (`state/grant-approvals.json`, by canonical plan path); a later change voids them until a new yes; a
   done or abandoned plan's grants expire. Reasoned by the critic: otherwise the agent could add grants
   after approval.
+- **Steps that publish without a grant (since 2026-12-06):** at the yes, `listUngrantedPublishSteps` names
+  the open steps that say push (push, publica, sube a main) with no `push` grant, or deploy (deploy,
+  despliega) with no `run` grant; the approval still counts and the agent tells the person in one line
+  (add the grant lines and a new yes, or the push waits for their yes at that step). Delegated runs are told
+  a step's words are not an approval. Seen that day: a run pushed and deployed on a step's words alone.
 - **Where they act:** `repo-rules` lifts an ask when every flagged simple command is granted (in the
   conversation in charge, from this repo's approved plans; in a delegated run, from the plan in its
   delegation record); `foreign-repo` treats `edit here` as `delegate allow`; `ai1 delegate --plan`

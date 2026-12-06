@@ -51,7 +51,9 @@ export function trimSummary(summaryText) {
 export const DELEGATE_PROTOCOL = [
   '## How to finish (ai1 delegate)',
   'You were started by another Claude Code session to make this change in this repository; the person is not watching this session.',
-  'Follow this repository\'s own rules (CLAUDE.md, worktrees, commits). Do not push.',
+  'Follow this repository\'s own rules (CLAUDE.md, worktrees, commits). Do not push (a plan step that says push or deploy is not an approval to do it).',
+  'This repository has its own purpose (its CLAUDE.md and knowledge bundle say it): if the task brings in something specific to the project that sent it (its names, terms, paths, logic) that does not fit that purpose, build the general form that fits (data or config of that project instead of code here) or stop with status needs-input and say why.',
+  'If this repository\'s rules say a change here also goes to another repository (a plugin, a client, a shared package), say in your report what goes there and whether it was done or is pending.',
   'Before reading much, check that you can do what the task needs (write in this repository, run the commands it names). If a tool is denied, stop at once and say which, with status needs-input, instead of trying other routes.',
   '`.ai1/work/` is local scratch, ignored by git: files there are not committed. If the task asks to commit one, leave it there and say so.',
   'If you need a decision only the person can take, do not guess: stop with status needs-input and the question.',
@@ -71,7 +73,7 @@ export function buildChangeProtocol(repositoryGrants = []) {
     ...pushGrants.map((grant) => `- push \`${grant.branch}\`: once your checks pass, run exactly \`git push origin ${grant.branch}\` yourself and name the pushed commit in your report`),
     ...runGrants.map((grant) => `- run \`${grant.prefixWords.join(' ')}\` when the task reaches it`),
   ];
-  return DELEGATE_PROTOCOL.replace('Do not push.', [
+  return DELEGATE_PROTOCOL.replace('Do not push (a plan step that says push or deploy is not an approval to do it).', [
     'Do not push, except what the person approved up front in the plan for this repository:',
     ...grantLines,
     'Nothing else beyond the task: no forced push, no other branch. If a granted action is refused, stop with status needs-input naming it.',

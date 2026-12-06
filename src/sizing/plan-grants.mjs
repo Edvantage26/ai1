@@ -18,6 +18,7 @@ import { findMainCheckout, findWorkingTreeTop } from '../core/project-roots.mjs'
 import { readStateJson, resolveStateDirectory, shortHash, writeStateText } from '../core/session-state.mjs';
 import { splitSimpleCommands } from '../core/shell-parse.mjs';
 import { canonicalPlanPath, readScalar } from './joint-plans.mjs';
+import { readPlanSteps } from './plan-steps.mjs';
 import { listPlanRoots, listWorkPlans, readPlanStatus } from './sizing-work.mjs';
 import { delegationRecordPath } from '../delegate/delegate-state.mjs';
 
@@ -75,6 +76,22 @@ export function parseGrants(planText) {
   const permissionMode = readPermissionMode(planText);
   if (permissionMode && !PLAN_PERMISSION_MODES.has(permissionMode)) problems.push(`permission_mode "${permissionMode}": use ${[...PLAN_PERMISSION_MODES].join(', ')}`);
   return { grants, problems, permissionMode: PLAN_PERMISSION_MODES.has(permissionMode) ? permissionMode : null };
+}
+
+// Steps that publish without a grant to carry it: a push with no `push <branch>` grant, a deploy with no
+// `run "<command>"` grant. A step's words are not an approval (delegated runs are told so), so the work
+// would stop there or push without the record the grants keep. [{ stepNumber, text, missing }].
+const PUSH_STEP_PATTERN = /\b(push|pushea\w*|publica\w*|sub(e|ir|ida) a (main|origin)\w*)\b/i;
+const DEPLOY_STEP_PATTERN = /\b(deploy\w*|despliega\w*|desplieg\w*|desplega\w*)\b/i;
+export function listUngrantedPublishSteps(planText) {
+  const { grants } = parseGrants(planText);
+  const hasPushGrant = grants.some((grant) => grant.kind === 'push');
+  const hasRunGrant = grants.some((grant) => grant.kind === 'run');
+  return readPlanSteps(planText).flatMap((planStep, stepIndex) => {
+    if (planStep.isDone) return [];
+    const missing = [...(PUSH_STEP_PATTERN.test(planStep.text) && !hasPushGrant ? ['push <branch>'] : []), ...(DEPLOY_STEP_PATTERN.test(planStep.text) && !hasRunGrant ? ['run "<deploy command>"'] : [])];
+    return missing.length ? [{ stepNumber: stepIndex + 1, text: planStep.text, missing }] : [];
+  });
 }
 
 // The hash the approval pins: the Grants section and the mode, whitespace normalized ('' when neither).

@@ -32,6 +32,12 @@ skills, plugins or MCP servers; name in the brief the files already changed from
 Get a path with `ai1 fork brief-path <slug>` and write there what the delegated session needs, and only
 that: it does not see this conversation.
 
+Write it for **that repository's purpose**, not this project's: read what it is for first (its CLAUDE.md,
+the overview of its bundle). A shared engine, library or plugin serves many projects: ask for the
+capability it lacks, in its terms, and keep what is this project's (names, vocabulary, paths, data) as
+this project's data or config, out of its code. The delegated session is told to push back when a task
+does not fit its repository.
+
 ```markdown
 # <the change in one line>
 
@@ -84,7 +90,7 @@ repository it stops with `needs-input` naming it, and you (the conversation in c
 
 | status | What you do |
 |---|---|
-| `done` | Tell the person what changed there (summary, commits, files, worktrees left to integrate per that repo's rules). |
+| `done` | Tell the person what changed there (summary, commits, files, worktrees left to integrate per that repo's rules). If the report says the change also goes to another repository and it is pending, delegate that part too (one level: a delegated session cannot). |
 | `needs-input` | Ask the person the `question`, word for word, and wait. Resume with their answer: `ai1 delegate --resume <session_id> "<their answer>"`. |
 | `blocked` | A guard of that repository refused or asked to confirm `denied`. Tell the person what it wanted to run and why. Only if they say yes to that exact command: `ai1 delegate --resume <session_id> --allow-once "<command>" "<their answer>"`. A refusal (deny) cannot be lifted this way. |
 | `failed` | Tell the person what is known (`summary`, `exit_code`); do not retry blindly. |

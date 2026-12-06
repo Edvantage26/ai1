@@ -512,3 +512,14 @@ test('sizing-gate: approved scenarios cannot be dropped unless the plan goes bac
   const plainPlanPath = writePlan(projectRoot, 'billing', 'approved');
   assert.equal(useTool(projectRoot, options, 'Edit', { file_path: plainPlanPath, old_string: 'status: approved', new_string: 'status: done' }), null);
 });
+
+test('sizing-approval: a step that pushes or deploys without its grant is named at approval, to tell the person', () => {
+  const projectRoot = createSizingRepo();
+  const options = hookOptions();
+  startSession(projectRoot, options);
+  const planPath = writePlan(projectRoot, 'billing', 'ready');
+  writeFileSync(planPath, `${readFileSync(planPath, 'utf8')}\n# Steps\n- [ ] 1. Build it\n- [ ] 2. Push and deploy\n`);
+  const contextText = sendPrompt(projectRoot, options, 'Aprobado, adelante').hookSpecificOutput.additionalContext;
+  assert.match(contextText, /approved the design/);
+  assert.match(contextText, /Steps that publish without a grant[^\n]*2: needs push <branch> and run "<deploy command>"/);
+});

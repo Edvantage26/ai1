@@ -96,6 +96,9 @@ test('a delegated change runs claude -p in the other repo and reports status, su
   assert.match(programArguments.at(-1), /If a tool is denied, stop at once/, 'stops early when it lacks permissions');
   assert.match(programArguments.at(-1), /`\.ai1\/work\/` is local scratch/, 'knows the work folder is not committed');
   assert.match(programArguments.at(-1), /structured result is the only thing the caller receives[\s\S]*never a reference to an earlier message/, 'the report is self-contained');
+  assert.match(programArguments.at(-1), /has its own purpose[\s\S]*build the general form that fits/, 'pushes back on a task specific to the caller');
+  assert.match(programArguments.at(-1), /also goes to another repository[\s\S]*done or is pending/, 'reports changes owed to another repository');
+  assert.match(programArguments.at(-1), /plan step that says push or deploy is not an approval/, 'a plan step does not approve a push');
 });
 
 test('the delegated session knows it is delegated: no nudges for a person, and its verify and open plans reach the record [foreign-repo-hot-edits:S5]', () => {

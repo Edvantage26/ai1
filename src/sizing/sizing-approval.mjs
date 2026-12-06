@@ -12,7 +12,7 @@ import { allowDecision, contextDecision } from '../core/hook-io.mjs';
 import { checkSubplans, describeSubplanProblem, isJointPlan } from './joint-plans.mjs';
 import { eventContentBlocks, readLastAgentTurnEvents } from '../core/transcript-scan.mjs';
 import { listPlanRoots, listPlanSlugsWrittenBy, listWorkPlans, readSessionPlanSlugs, recordApproval, writePlanStatus } from './sizing-work.mjs';
-import { recordGrantApproval } from './plan-grants.mjs';
+import { listUngrantedPublishSteps, recordGrantApproval } from './plan-grants.mjs';
 
 const MODULE_ID = 'sizing-approval';
 const MAX_APPROVAL_CHARACTERS = 120;
@@ -76,10 +76,15 @@ export default {
     // The grants the plan has now are the ones the person approved: a later change voids them (plan-grants).
     recordGrantApproval(readyPlan.planPath, environment);
     writePlanStatus(readyPlan.planPath, 'approved');
+    const ungrantedSteps = listUngrantedPublishSteps(readFileSync(readyPlan.planPath, 'utf8'));
     return contextDecision(MODULE_ID, [
       `The person approved the design \`${readyPlan.relativePath}\` ("${readyPlan.title}"); code edits are open now.`,
       `Implement it step by step. Close each step with \`ai1 step-done ${readyPlan.slug} "<step>: <files>"\` (runs the verify commands, logs the step in progress.md only if green).`,
       'If the design turns out wrong, stop and update the plan; set `status: ready` again to ask for a new approval. When finished, set `status: done` and move lasting decisions to the knowledge bundle.',
+      ...(ungrantedSteps.length ? [
+        `Steps that publish without a grant in \`# Grants\` (${ungrantedSteps.map((ungrantedStep) => `${ungrantedStep.stepNumber}: needs ${ungrantedStep.missing.join(' and ')}`).join('; ')}): the yes to the plan does not carry them, and delegated runs will not do them.`,
+        'Tell the person now, in one line: add those grant lines (`<repo>: push <branch>`, `<repo>: run "<command>"`) and ask for a new yes, or the push or deploy waits for their yes when the step comes.',
+      ] : []),
     ].join('\n'));
   },
 };

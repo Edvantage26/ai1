@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { grantsForRepository, hashGrants, isCommandGranted, listGrantsUsedBy, parseGrants, readActiveGrants, recordGrantApproval, toAllowedToolRules } from '../src/sizing/plan-grants.mjs';
+import { grantsForRepository, hashGrants, isCommandGranted, listGrantsUsedBy, listUngrantedPublishSteps, parseGrants, readActiveGrants, recordGrantApproval, toAllowedToolRules } from '../src/sizing/plan-grants.mjs';
 
 const PLAN_TEXT = `---
 title: Engine change
@@ -102,4 +102,11 @@ test('a repo rule that asks is lifted by a granted command, in the conversation 
   writeFileSync(join(environment.CLAUDE_PLUGIN_DATA, 'state', 'delegations', 'child-1.json'), JSON.stringify({ session_id: 'child-1', plan_path: planPath }));
   assert.equal(runRule('npm test && git push origin main', engineRoot, delegatedEnvironment).kind, 'allow');
   assert.equal(runRule('git push --force origin main', engineRoot, delegatedEnvironment).kind, 'ask', 'never a forced push');
+});
+
+test('a step that pushes or deploys without its grant line is listed; with the grants, or ticked, it is not', () => {
+  const planText = (grantsText) => `---\ntitle: t\nstatus: ready\n---\n# Steps\n- [ ] 1. Build the parser\n- [ ] 2. Integración, push y deploy de chat-engine\n- [x] 3. Push the docs\n${grantsText}`;
+  assert.deepEqual(listUngrantedPublishSteps(planText('')), [{ stepNumber: 2, text: '2. Integración, push y deploy de chat-engine', missing: ['push <branch>', 'run "<deploy command>"'] }]);
+  assert.deepEqual(listUngrantedPublishSteps(planText('# Grants\n- engine: edit here\n')).map((ungrantedStep) => ungrantedStep.missing), [['push <branch>', 'run "<deploy command>"']], 'edit here is not a push grant');
+  assert.deepEqual(listUngrantedPublishSteps(planText('# Grants\n- engine: push main\n- engine: run "./deploy.sh prod"\n')), []);
 });

@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T16:12:11Z'
+  at: '2026-12-06T16:28:12Z'
 ---
 
 # What it does
@@ -80,7 +80,16 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
 
 - `ai1 delegate --cwd <repo> (--brief <file> | "<task>")` runs `claude -p --output-format json
   --session-id <uuid>` in that repository, with the brief plus a fixed protocol (follow that repo's
-  rules, do not push, finish with status `done` or `needs-input` and the question). Since
+  rules, do not push, finish with status `done` or `needs-input` and the question). Since 2026-12-06 it
+  also says: a plan step that says push or deploy is not an approval (only `--plan` grants are; seen that
+  day, a run pushed the engine and a plugin and deployed with no push grant, on the step's words); the
+  repository has its own purpose, so a task that brings in something specific to the calling project is
+  built in the general form (that project's data or config) or stopped with needs-input; and a change its
+  rules send to another repository (a plugin, a client) is named in the report, done or pending. The skill
+  asks the brief to be written for the target's purpose (read its CLAUDE.md and overview first), and on a
+  `done` that leaves another repository pending, to delegate that part too. Before that, a shared engine's
+  genericity held only because its own CLAUDE.md said it (2026-12-06 review of a client's delegations: a
+  client name in one comment, client paths in two scripts' help, from briefs written in client terms). Since
   2026-11-15 it also says: check early that you can write and run what the task needs and stop at the
   first denied tool (a run without permissions read the spec and the plan before stopping, ~1 USD
   each); `.ai1/work/` is local and not committed (a brief asked to commit a file there); and the
