@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T17:34:01Z'
+  at: '2026-12-06T03:52:19Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -774,13 +774,13 @@ allowlists. A possible experiment, not a piece of ai1:
 
 # Writing and testing skills (2026-12-05)
 
-Reviewed for a method to write skills and prove they change what the agent does (task AI1-20, not decided yet).
+Reviewed for a method to write skills and prove they change what the agent does; built the same day as `skills/reuse-encapsulate/test-a-skill.md` ([skill design](../features/skill-design.md), [reuse](../features/reuse.md)).
 
 | Project | What it does | Idea worth taking |
 |---|---|---|
 | [Superpowers `writing-skills`](https://github.com/obra/superpowers/tree/main/skills/writing-skills) v7.0.2 (MIT) | Skill writing as TDD: pressure scenarios on subagents, baseline without the skill first, then close loopholes | No skill without watching the agent fail without it (a control that does not fail means nothing to write); the form of the guidance follows the failure (skips a rule: prohibition + rationalization table; wrong output shape: a positive recipe, prohibitions measured worse than no guidance; missing element: a required slot; conditional: an observable predicate); description = triggers only, a workflow summary in it gets followed instead of the body; wording micro-tests, 5+ reps per variant against a no-guidance control, every hit read by hand, variance as a metric |
 | [Anthropic `skill-creator`](https://github.com/anthropics/skills/tree/main/skills/skill-creator) (official plugin) | Creates and edits skills, runs evals with and without the skill, a viewer, description optimization | Already a common plugin: point to it for heavy evals, do not ship a second copy |
 
-Where it would land in ai1: the check step of `reuse-encapsulate`, step 6 of `ai1-skill-design` and
+Where it landed in ai1: the check step of `reuse-encapsulate`, step 6 of `ai1-skill-design` and
 behaviour-shaping rules in `core-customize-skill`; `verify-evaluate-llm-prompts` already carries the
 repeated-runs and read-every-output part for app prompts.
