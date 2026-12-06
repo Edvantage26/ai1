@@ -252,7 +252,7 @@ function readSessionReport(sessionId, environment) {
 }
 
 // Every delegation record on this machine (records being written are skipped).
-function readAllDelegationRecords(environment) {
+export function readAllDelegationRecords(environment) {
   const directoryPath = delegationDirectory(environment);
   if (!existsSync(directoryPath)) return [];
   const delegationRecords = [];
@@ -345,7 +345,7 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
     session_id: sessionId, repo: repoRoot, brief_path: briefPath || null, ...(jointPlanPath ? { design_for: canonicalPlanPath(jointPlanPath) } : {}),
     ...(planPath ? { plan_path: resolve(planPath), grants: repositoryGrants.map((grant) => grant.text) } : {}),
     permission_mode: effectivePermissionMode, claude_command: claudeCommand || null, timeout_minutes: Number(timeoutMinutes) || DEFAULT_TIMEOUT_MINUTES,
-    start_snapshot: startSnapshot, started_at: startedAt,
+    start_snapshot: startSnapshot, started_at: startedAt, caller_session_id: callerSessionId || null,
   };
   // Saved before the run: `ai1 delegate list` shows it while it works, and its ai1 reads the plan from it.
   saveRecord({ ...baseRecord, status: 'running', runs: 0, updated_at: startedAt }, environment);

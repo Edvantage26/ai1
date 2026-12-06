@@ -74,7 +74,11 @@ carries an approval.
 It can take minutes: run it in the background (Bash `run_in_background`) with a timeout longer than the
 run's (it prints it; 60 minutes by default, so 3900000 ms), or the tool call cuts it first. The
 person does not see a delegated run anywhere: `ai1 delegate list` shows the running ones, and you say
-what each is doing. The result is JSON (also saved; `ai1 delegate show <session-id>` prints it again):
+what each is doing. Right after launching, arm the Monitor tool with `ai1 delegate watch` (timeout
+1800000 ms; re-arm it when it expires while a run is still going): each line it prints reaches you as a
+notification, a status change at once and a heartbeat every 15 minutes (`--every <minutes>`, 0 for none)
+with what each run is doing. Tell the person each one in a sentence, so a long run is never silent until
+its end; a terminal status still comes with the run's own result. The result is JSON (also saved; `ai1 delegate show <session-id>` prints it again):
 `status`, `question`, `summary`, `session_id`, `commits`, `changed_files`, `new_worktrees`, `denied`,
 and what that repository's ai1 recorded when the session stopped: `verify` (`passed`, `failed`,
 `not-run`, `none`) and `open_plans` (a plan waiting for approval comes back as `needs-input`).

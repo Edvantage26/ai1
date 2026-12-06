@@ -14,12 +14,13 @@
 import { resolve } from 'node:path';
 import { describeOwningRepository } from '../core/owning-repo.mjs';
 import { DEFAULT_TIMEOUT_MINUTES, listDelegations, readDelegationRecord, resumeDelegation, startDelegation } from '../delegate/delegate-session.mjs';
+import { DEFAULT_HEARTBEAT_MINUTES, watchDelegations } from '../delegate/delegate-watch.mjs';
 import { allowRepository } from '../delegate/delegate-state.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 
-export const DELEGATE_USAGE = 'usage: ai1 delegate --cwd <repo> (--brief <file> | "<task>") [--plan <plan.md>] [--design --joint <joint plan.md>] [--permission-mode <mode>] [--max-turns <n>] [--timeout <minutes>] [--claude-command "<cmd>"] | --resume <session-id> [--allow-once "<command>"] [--permission-mode <mode>] "<answer>" | allow <repo> --because "<the person\'s words>" | show <session-id> | list';
+export const DELEGATE_USAGE = 'usage: ai1 delegate --cwd <repo> (--brief <file> | "<task>") [--plan <plan.md>] [--design --joint <joint plan.md>] [--permission-mode <mode>] [--max-turns <n>] [--timeout <minutes>] [--claude-command "<cmd>"] | --resume <session-id> [--allow-once "<command>"] [--permission-mode <mode>] "<answer>" | allow <repo> --because "<the person\'s words>" | show <session-id> | list | watch [--every <minutes>]';
 
-const OPTIONS_WITH_VALUE = new Set(['--cwd', '--brief', '--plan', '--joint', '--permission-mode', '--max-turns', '--timeout', '--resume', '--allow-once', '--because', '--claude-command']);
+const OPTIONS_WITH_VALUE = new Set(['--cwd', '--brief', '--plan', '--joint', '--permission-mode', '--max-turns', '--timeout', '--resume', '--allow-once', '--because', '--claude-command', '--every']);
 
 // Said to a delegated session that tries to delegate or fork: only the conversation in charge does.
 export const ONE_LEVEL_REFUSAL = 'this is a delegated session (AI1_DELEGATION): it does not delegate or fork again. If the work needs a change in another repository, stop with status needs-input and the question `<repo> needs <the change>`; the conversation in charge delegates it.';
@@ -59,6 +60,10 @@ export function runDelegateCommand(workingDirectory, commandArguments, { readOpt
     allowRepository(callerSessionId, repoRoot, becauseText, environment);
     printJson({ allowed: repoRoot, because: becauseText, session_id: callerSessionId });
     return 0;
+  }
+  if (subcommandName === 'watch') {
+    const everyText = readOption('--every');
+    return watchDelegations({ callerSessionId, heartbeatMinutes: everyText === undefined || everyText === null ? DEFAULT_HEARTBEAT_MINUTES : Number(everyText), environment, writeLine: writeOutput });
   }
   if (subcommandName === 'show') {
     const delegationRecord = readDelegationRecord(subcommandTarget, environment);

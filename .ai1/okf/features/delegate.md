@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T16:28:12Z'
+  at: '2026-12-06T18:31:28Z'
 ---
 
 # What it does
@@ -144,6 +144,14 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   refuses before starting (`NO_PERMISSION_MODE_REFUSAL`, auto recommended); the after-the-fact warning
   stays only for resumed older records. The record is saved as `running` before the run (`plan_path`,
   `grants`, `timeout_minutes`), `delegate-report` adds `grants_used` from the child's transcript, and
+- **`ai1 delegate watch [--every <minutes>]` (since 2026-12-06, `src/delegate/delegate-watch.mjs`):** for
+  the conversation in charge to arm with Claude Code's Monitor right after launching: one stdout line per
+  status change of the runs it launched (records carry `caller_session_id`), and every 15 minutes (0: none) a
+  heartbeat per running run (minutes running, minutes since its transcript changed, its last tool call);
+  it polls the records every 30 s and ends when none of its runs is running. Each line reaches the
+  conversation as a notification and the skill relays it to the person. Why: the person reported that from
+  the conversation that delegates everything they heard nothing until the end of long runs; the background
+  Bash call notifies only when the run ends. Records written before it have no caller and are not watched.
   `ai1 delegate list` shows the machine's delegations with minutes since their last activity. The CLI
   prints the run's timeout to stderr: a background Bash call (30 minutes by default) killed a 60-minute
   run on 2026-11-30 (exit 137). Under `AI1_DELEGATION`, `ai1 delegate` and `ai1 fork` refuse
