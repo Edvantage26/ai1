@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T05:54:21Z'
+  at: '2026-12-06T03:56:50Z'
 ---
 
 # What it does
@@ -213,6 +213,12 @@ Untracked files not ignored in a submodule (an un-ignored `venv/`) are listed an
 - Shell edits the command line does not show (inline scripts, `cd ../x && ...` resolved later).
 - Live questions while the delegated session waits: see the Agent SDK idea (not built).
 - Each delegated change is a new session: one-line edits pay the same.
+- A launch repo's own rule against touching the other repo (e.g. a CLAUDE.md line "do not modify repo X
+  from here, describe the change") wins silently: the agent never tries an edit, so `foreign-repo` never
+  fires and nothing offers delegation; it hand-writes the change to the other repo's conversation instead.
+  Seen 2026-12-06 in a client repo (rule older than this feature). Check: `isFeatureEnabled('delegate',
+  config)` from `src/core/features.mjs` on the target's config (on by default in v2), then grep the
+  launch repo's CLAUDE.md and bundle for such a rule.
 - In the delegated session, a guard's ask still ends `blocked` (in `claude -p` an ask is a denial) and
   the status still comes from the model's text line; `delegate-report` only adds facts beside it.
 - Hot edits do not bring the target's skills, plugins, MCP servers, sizing or session-start rules: those
