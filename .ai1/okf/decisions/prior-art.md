@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T03:52:19Z'
+  at: '2026-12-06T19:37:22Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -577,6 +577,16 @@ wrong premise. Taken the same day, deep only, as the critic half of the
 - Together with Superpowers (Haiku reviewers 0/10, review loops churn unless scoped and capped):
   one fresh critic with the main model, one round, a few objections each with a concrete
   failure or simpler alternative, triaged by the main agent - not a debate.
+- **Stronger critic (2026-12-06).** Asked whether the critic should run on a model above the
+  planner's. Trial: the step 5 brief, unchanged, on two approved deep plans of this repo
+  (`seal-any-machine`, `claude-md-drift`), once with Opus and once with Fable. Each found objections
+  the other missed; overlap about half. Fable's were more grounded (it measured timings and read the
+  code behind the plan) and on `seal-any-machine` it found the most severe one, a security flaw
+  confirmed in the built code, that Opus missed; it took about 2.5x the time and 1.5x the tokens.
+  n=2, no planted defects, so it is evidence, not proof. Taken: the critic runs on the most capable
+  model the Agent tool offers, falling back to the main model; still one critic and one round, since
+  a second critic would bring back the multi-reviewer noise above. The per-phase diff reviewer and the
+  preflight auditor stay on the main model: they run more often and were not tried.
 
 # Syncing a person's Claude Code config across machines (2026-11-22)
 

@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T16:28:12Z'
+  at: '2026-12-06T19:37:22Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -105,7 +105,8 @@ gate is a hook block; plans live in a local ignored folder.
   against, and without the filter the offer would be noise. Same practice as
   `ai1-skill-design`'s web search for similar tools ([skill design](skill-design.md)).
 - **Builder and critic check (deep only, since 2026-11-22):** the one fresh subagent of step 5, on the
-  main model, first reads only Request, Goal and Constraints and sketches its own way (against
+  most capable model the Agent tool offers (since 2026-12-06; the main model when that one is not
+  available, never a cheaper one), first reads only Request, Goal and Constraints and sketches its own way (against
   anchoring), then reads the plan and returns the questions where it would have to guess (the builder
   check, since 2026-11-08) and at most 3 objections assuming the design has a flaw - a wrong premise,
   an unhandled failure or a simpler way - each with its concrete case; no style or taste. The main
@@ -114,7 +115,10 @@ gate is a hook block; plans live in a local ignored folder.
   "le busque las cosquillas" to the idea. Why this shape, from the
   [critics review](/decisions/prior-art.md#adversarial-plan-critics-2026-11-22): debating agents give
   in to a confident peer and cost 2-3x, cheap reviewers missed planted defects, re-review loops
-  churn. Not in plan tasks: redoing one is cheap and nobody waits on it; a plan with a doubtful
+  churn. The strongest model rather than the main one because a critic on the planner's own model
+  tends to share its blind spots, it runs once per deep plan with a short answer, and in a trial on two
+  deep plans Fable found the most severe objection Opus missed
+  ([prior-art](/decisions/prior-art.md#adversarial-plan-critics-2026-11-22)). Not in plan tasks: redoing one is cheap and nobody waits on it; a plan with a doubtful
   premise is a deep task, and the person can always ask for a critique.
 - **Closing summary (since 2026-11-28):** every plan shown to the person, of any size or mode (plan,
   deep approval summary, Claude Code's plan mode), ends with a bullet summary of what will be done and

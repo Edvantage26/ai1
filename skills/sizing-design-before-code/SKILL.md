@@ -132,7 +132,9 @@ scenarios it covers.
 
 ## 5. Builder and critic check
 
-Dispatch one fresh subagent, on the same model as you (never a cheaper one), with only the plan
+Dispatch one fresh subagent on the most capable model you can dispatch (the strongest the Agent
+tool's `model` offers, e.g. `fable`; if it is not available, the same model as you; never a cheaper
+one), with only the plan
 path and this brief: "You are a capable engineer who must build this from the document alone and
 cannot talk to its author. First read only Request, Goal and Constraints, and write in two lines
 how you would solve it. Then read the whole plan and return two lists, most important first:
