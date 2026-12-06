@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T03:56:50Z'
+  at: '2026-12-06T04:06:34Z'
 ---
 
 # What it does
@@ -219,6 +219,11 @@ Untracked files not ignored in a submodule (an un-ignored `venv/`) are listed an
   Seen 2026-12-06 in a client repo (rule older than this feature). Check: `isFeatureEnabled('delegate',
   config)` from `src/core/features.mjs` on the target's config (on by default in v2), then grep the
   launch repo's CLAUDE.md and bundle for such a rule.
+- A subagent (Agent tool) sent to build in another repo is not a delegation: it shares the launch
+  session id, so it gets only hot edits (the target's guards, the 3-file limit per session) and none of
+  the target's session-start rules, skills or plugins; nothing warns when it is launched, and the limit
+  stops it only at the 4th file. Seen 2026-12-06 (a multi-file engine script). Check: `ai1 delegate list`
+  shows no session in the target, and the launch session's `subagents/*.jsonl` show the target's paths.
 - In the delegated session, a guard's ask still ends `blocked` (in `claude -p` an ask is a denial) and
   the status still comes from the model's text line; `delegate-report` only adds facts beside it.
 - Hot edits do not bring the target's skills, plugins, MCP servers, sizing or session-start rules: those
