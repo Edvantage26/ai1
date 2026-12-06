@@ -304,3 +304,32 @@ test('without any mode a delegation refuses before starting and recommends auto;
   assert.equal(secondRecord.permission_mode, 'bypassPermissions');
   assert.equal(secondRecord.warning, undefined);
 });
+
+test('a delegation that overlapped another one in the same repo says so: their commits and verify on the final branch before pushing', () => {
+  const { launchRoot, targetRoot, environment } = createWorkspace();
+  const briefPath = join(launchRoot, 'brief.md');
+  writeFileSync(briefPath, '# Review\n');
+  const otherBriefPath = join(launchRoot, 'build-p.md');
+  writeFileSync(otherBriefPath, '# Build P\n');
+  let otherRecord = null;
+  const { runCommand } = fakeRunner((programArguments, commandOptions) => {
+    // While the review works, another delegation to the same repo commits and finishes.
+    if (!otherRecord) {
+      otherRecord = startDelegation({ targetDirectory: targetRoot, briefPath: otherBriefPath, permissionMode: 'auto', environment, runCommand: fakeRunner((otherArguments, otherOptions) => {
+        writeFileSync(join(otherOptions.cwd, 'p.py'), 'print(1)\n');
+        runGit(otherOptions.cwd, ['add', 'p.py']);
+        runGit(otherOptions.cwd, ['commit', '-qm', 'feat: P']);
+        return claudeJson({ session_id: readSessionId(otherArguments), structured_output: { status: 'done', report: 'Built P.' } });
+      }).runCommand });
+    }
+    return claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'Reviewed, tests green.' } });
+  });
+  const reviewRecord = startDelegation({ targetDirectory: targetRoot, briefPath, permissionMode: 'auto', environment, runCommand });
+  assert.equal(reviewRecord.concurrent_delegations.length, 1);
+  assert.equal(reviewRecord.concurrent_delegations[0].brief, 'build-p.md');
+  assert.deepEqual(reviewRecord.concurrent_delegations[0].commits, otherRecord.commits.map((otherCommit) => otherCommit.sha));
+  assert.match(reviewRecord.concurrency_warning, /build-p\.md \[done\]/);
+  assert.ok(reviewRecord.concurrency_warning.includes(`ai1 verify --cwd ${targetRoot}`), 'asks to verify the final branch before pushing');
+  const aloneRecord = startDelegation({ targetDirectory: createRepository(join(targetRoot, '..'), 'alone', { features: {} }), briefPath, permissionMode: 'auto', environment, runCommand: fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'ok' } })).runCommand });
+  assert.equal(aloneRecord.concurrent_delegations, undefined, 'a delegation alone in its repo says nothing');
+});

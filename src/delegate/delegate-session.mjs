@@ -249,9 +249,52 @@ function readSessionReport(sessionId, environment) {
   }
 }
 
+// Every delegation record on this machine (records being written are skipped).
+function readAllDelegationRecords(environment) {
+  const directoryPath = delegationDirectory(environment);
+  if (!existsSync(directoryPath)) return [];
+  const delegationRecords = [];
+  for (const fileName of readdirSync(directoryPath)) {
+    if (!fileName.endsWith('.json') || fileName.endsWith('.report.json')) continue;
+    try {
+      delegationRecords.push(JSON.parse(readFileSync(join(directoryPath, fileName), 'utf8')));
+    } catch {
+      // A record being written: skip it this time.
+    }
+  }
+  return delegationRecords;
+}
+
+// Other delegations to the same repository whose run overlapped this one (still running, or last
+// updated after this one started): its branches may have moved under it with their commits, which this
+// run's checks did not cover. `commits` lists theirs as far as their record knows them (`commits` of
+// this run may hold some of them: git does not tell which session made a commit).
+export function findConcurrentDelegations(baseRecord, environment) {
+  const mainCheckout = findMainCheckout(baseRecord.repo);
+  return readAllDelegationRecords(environment)
+    .filter((otherRecord) => otherRecord.session_id !== baseRecord.session_id && findMainCheckout(otherRecord.repo) === mainCheckout)
+    .filter((otherRecord) => otherRecord.status === 'running' || String(otherRecord.updated_at || otherRecord.started_at) >= String(baseRecord.started_at))
+    .map((otherRecord) => ({
+      session_id: otherRecord.session_id,
+      status: otherRecord.status,
+      brief: otherRecord.brief_path ? basename(otherRecord.brief_path) : otherRecord.design_for || otherRecord.plan_path || null,
+      commits: (otherRecord.commits || []).map((otherCommit) => otherCommit.sha),
+    }));
+}
+
+export function buildConcurrencyWarning(concurrentDelegations, repoRoot) {
+  const otherCommits = concurrentDelegations.flatMap((concurrentDelegation) => concurrentDelegation.commits);
+  return [
+    `Other delegations worked in this repository during this run (${concurrentDelegations.map((concurrentDelegation) => `${concurrentDelegation.brief || concurrentDelegation.session_id} [${concurrentDelegation.status}]`).join(', ')}).`,
+    otherCommits.length ? `Their commits (${otherCommits.join(', ')}) landed while it worked and its checks did not cover them; \`commits\` may list them too.` : 'Branches may move with their commits, which its checks did not cover.',
+    `Before pushing, run the verify commands on the final branch: \`ai1 verify --cwd ${repoRoot}\`.`,
+  ].join(' ');
+}
+
 function finishRun({ baseRecord, commandResult, runCommand, environment }) {
   const runOutcome = interpretRun(commandResult);
   const repositoryChanges = describeRepositoryChanges(baseRecord.repo, baseRecord.start_snapshot, runCommand);
+  const concurrentDelegations = findConcurrentDelegations(baseRecord, environment);
   const sessionReport = readSessionReport(baseRecord.session_id, environment);
   const delegationRecord = {
     ...baseRecord,
@@ -269,6 +312,8 @@ function finishRun({ baseRecord, commandResult, runCommand, environment }) {
     runs: (baseRecord.runs || 0) + 1,
     warning: baseRecord.permission_mode ? undefined : NO_PERMISSION_MODE_WARNING,
     grants_used: sessionReport?.grants_used ?? [],
+    concurrent_delegations: concurrentDelegations.length ? concurrentDelegations : undefined,
+    concurrency_warning: concurrentDelegations.length ? buildConcurrencyWarning(concurrentDelegations, baseRecord.repo) : undefined,
     updated_at: new Date().toISOString(),
   };
   delegationRecord.record_path = saveRecord(delegationRecord, environment);
@@ -349,18 +394,7 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
 // The delegations recorded on this machine, newest first: repo, status (`running` while it works), plan,
 // and minutes since its transcript last changed, so the person sees work that has no window.
 export function listDelegations({ environment = process.env, now = Date.now(), limit = 20 } = {}) {
-  const directoryPath = delegationDirectory(environment);
-  if (!existsSync(directoryPath)) return [];
-  const delegationRecords = [];
-  for (const fileName of readdirSync(directoryPath)) {
-    if (!fileName.endsWith('.json') || fileName.endsWith('.report.json')) continue;
-    try {
-      delegationRecords.push(JSON.parse(readFileSync(join(directoryPath, fileName), 'utf8')));
-    } catch {
-      // A record being written: skip it this time.
-    }
-  }
-  return delegationRecords
+  return readAllDelegationRecords(environment)
     .sort((firstRecord, secondRecord) => String(secondRecord.updated_at || secondRecord.started_at).localeCompare(String(firstRecord.updated_at || firstRecord.started_at)))
     .slice(0, limit)
     .map((delegationRecord) => {

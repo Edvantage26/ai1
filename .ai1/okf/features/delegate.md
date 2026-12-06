@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T04:24:37Z'
+  at: '2026-12-06T16:12:11Z'
 ---
 
 # What it does
@@ -164,6 +164,13 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
 - **Result:** JSON on stdout and saved in ai1's state directory (`delegations/<session>.json`), so
   `--resume` and `show` work from any folder: status, question, summary, session_id, commits (any branch, since the run started),
   changed_files (commits plus uncommitted, worktrees included), new_worktrees, verify, open_plans, denied, cost.
+  **Concurrent delegations (since 2026-12-06):** when another delegation to the same repository (same main
+  checkout) overlapped the run (still running, or updated after it started), the result adds
+  `concurrent_delegations` (session, status, brief, their known commits) and `concurrency_warning`: their
+  commits landed under this run unchecked by it, and before any push `ai1 verify --cwd <repo>` runs on the
+  final branch (the skill says it to the person). `commits` is not filtered: git does not tell which session
+  made a commit, and either record may list the other's. Seen 2026-12-06: a review run reported green tests
+  on a main that a parallel build run had moved meanwhile.
   `summary` is the structured `report` (the result text when there is none), whole up to 12000 characters (then its start
   is cut and marked `[...]`); it was the last 2000 until 2026-11-28, which cut the first sentence of a
   design report.

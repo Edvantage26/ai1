@@ -93,6 +93,10 @@ A result with `warning` (no permission mode, an older run) usually ends `blocked
 resume it with `--permission-mode <this session's mode>` instead of answering the question it asks about
 permissions.
 
+A result with `concurrency_warning`: other delegations worked in that repository at the same time and
+their commits landed under this one, unchecked by it. Say it to the person with the result, and before any
+push run `ai1 verify --cwd <repo>` on the final branch (or have a delegated session run it).
+
 Resume as many times as needed: it is the same delegated session, with its context.
 
 When the work spans several repositories and one step needs another's result (an API, then its
