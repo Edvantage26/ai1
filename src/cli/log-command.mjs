@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { listLoggedRepositories, readDecisionLog } from '../core/decision-log.mjs';
+import { foldIntoDailyRows, listLoggedRepositories, readDecisionHistory, readDecisionLog } from '../core/decision-log.mjs';
 import { eventContentBlocks, isPersonPromptEvent } from '../core/transcript-scan.mjs';
 import { toolUseMayWriteFiles } from '../core/session-writes.mjs';
 
@@ -86,6 +86,45 @@ export function formatDecisionSummary(decisionSummary) {
   return outputLines.join('\n');
 }
 
+// `ai1 log --by-version`: per ai1 version, per module, runs and the decisions and reasons that were not a
+// plain allow, from the live log and the daily history (up to 90 days). Lines older than the version
+// field count as `unknown`.
+export function summarizeByVersion(logEntries, historyRows = []) {
+  const versionSummaries = new Map();
+  for (const dailyRow of [...foldIntoDailyRows(logEntries.filter((logEntry) => logEntry.decision !== 'trimmed')), ...historyRows.filter((dailyRow) => dailyRow.decision !== 'trimmed')]) {
+    const versionName = dailyRow.version || 'unknown';
+    const versionSummary = versionSummaries.get(versionName) || { version: versionName, firstDay: dailyRow.day, lastDay: dailyRow.day, runs: 0, modules: {} };
+    versionSummary.firstDay = dailyRow.day < versionSummary.firstDay ? dailyRow.day : versionSummary.firstDay;
+    versionSummary.lastDay = dailyRow.day > versionSummary.lastDay ? dailyRow.day : versionSummary.lastDay;
+    versionSummary.runs += dailyRow.runs;
+    const moduleSummary = versionSummary.modules[dailyRow.module] ||= { runs: 0, decisions: {}, reasons: {} };
+    moduleSummary.runs += dailyRow.runs;
+    if (dailyRow.decision !== 'allow') moduleSummary.decisions[dailyRow.decision] = (moduleSummary.decisions[dailyRow.decision] || 0) + dailyRow.runs;
+    if (dailyRow.reason) moduleSummary.reasons[dailyRow.reason] = (moduleSummary.reasons[dailyRow.reason] || 0) + dailyRow.runs;
+    versionSummaries.set(versionName, versionSummary);
+  }
+  const versionOrder = (versionName) => (versionName === 'unknown' ? [-1] : versionName.split('.').map(Number));
+  return [...versionSummaries.values()].sort((firstSummary, secondSummary) => {
+    const [firstParts, secondParts] = [versionOrder(firstSummary.version), versionOrder(secondSummary.version)];
+    for (let partIndex = 0; partIndex < Math.max(firstParts.length, secondParts.length); partIndex += 1) {
+      if ((firstParts[partIndex] ?? 0) !== (secondParts[partIndex] ?? 0)) return (secondParts[partIndex] ?? 0) - (firstParts[partIndex] ?? 0);
+    }
+    return 0;
+  });
+}
+
+export function formatByVersion(versionSummaries) {
+  if (!versionSummaries.length) return 'ai1 log --by-version: no decisions recorded.';
+  const listCounts = (counts) => Object.entries(counts).map(([countedKey, countValue]) => `${countedKey} ${countValue}`).join(', ');
+  return versionSummaries.map((versionSummary) => [
+    `== ai1 ${versionSummary.version} (${versionSummary.firstDay} to ${versionSummary.lastDay}, ${versionSummary.runs} runs)`,
+    ...Object.entries(versionSummary.modules)
+      .filter(([, moduleSummary]) => Object.keys(moduleSummary.decisions).length || Object.keys(moduleSummary.reasons).length)
+      .map(([moduleName, moduleSummary]) => `  ${moduleName}: ${moduleSummary.runs} runs; ${listCounts(moduleSummary.decisions) || 'all allow'}`
+        + (Object.keys(moduleSummary.reasons).length ? `; reasons: ${listCounts(moduleSummary.reasons)}` : '')),
+  ].join('\n')).join('\n\n');
+}
+
 // Every repo's log in every state dir: [{ hash, name, path, entries }], named by its `.repo` sidecar.
 export function readAllDecisionLogs(environment = process.env, homeDirectory = homedir()) {
   return listLoggedRepositories(environment, homeDirectory)
@@ -95,7 +134,7 @@ export function readAllDecisionLogs(environment = process.env, homeDirectory = h
 
 // The transcript files of a session on this machine: `~/.claude/projects/*/<session>.jsonl`, plus its
 // subagents' when `withSubagents`.
-function listSessionTranscriptPaths(sessionId, homeDirectory, { withSubagents = false } = {}) {
+export function listSessionTranscriptPaths(sessionId, homeDirectory, { withSubagents = false } = {}) {
   const projectsDirectory = join(homeDirectory, '.claude', 'projects');
   if (!existsSync(projectsDirectory)) return [];
   return readdirSync(projectsDirectory).flatMap((projectFolderName) => {
@@ -106,7 +145,7 @@ function listSessionTranscriptPaths(sessionId, homeDirectory, { withSubagents = 
   }).filter((candidatePath) => existsSync(candidatePath));
 }
 
-function readTranscriptEvents(transcriptPath, lineFilter) {
+export function readTranscriptEvents(transcriptPath, lineFilter) {
   return readFileSync(transcriptPath, 'utf8').split('\n').flatMap((transcriptLine) => {
     if (!lineFilter(transcriptLine)) return [];
     try {
@@ -230,7 +269,15 @@ export function formatAllReposSummary(repoSummaries) {
   return repoSummaries.map((repoSummary) => `== ${repoSummary.repo} (${repoSummary.path || 'unknown path'})\n${formatDecisionSummary(repoSummary)}`).join('\n\n');
 }
 
-export function runLogCommand(sharedRoot, { sessionId, sinceHours, wantsJson, allRepos = false, environment = process.env, homeDirectory } = {}) {
+export function runLogCommand(sharedRoot, { sessionId, sinceHours, wantsJson, allRepos = false, byVersion = false, environment = process.env, homeDirectory } = {}) {
+  if (byVersion) {
+    const repoPaths = allRepos ? listLoggedRepositories(environment, homeDirectory).map((repoLog) => repoLog.path).filter(Boolean) : [sharedRoot];
+    const versionSummaries = summarizeByVersion(
+      repoPaths.flatMap((repoPath) => readDecisionLog(repoPath, environment, homeDirectory)),
+      repoPaths.flatMap((repoPath) => readDecisionHistory(repoPath, environment, homeDirectory)),
+    );
+    return wantsJson ? JSON.stringify(versionSummaries, null, 2) : formatByVersion(versionSummaries);
+  }
   if (allRepos) {
     const repoSummaries = summarizeAllRepos({ sinceHours, environment, homeDirectory });
     return wantsJson ? JSON.stringify(repoSummaries, null, 2) : formatAllReposSummary(repoSummaries);

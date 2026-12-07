@@ -10,6 +10,10 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const STATE_MAX_AGE_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+// The decision log and its daily history (core/decision-log) are measurements over time: a repo unused
+// for a week keeps them, so a retro can still compare versions.
+const MEASUREMENT_FILE = /^(?:decisions|history)-/;
+const MEASUREMENT_MAX_AGE_MILLISECONDS = 90 * 24 * 60 * 60 * 1000;
 
 export function resolveStateDirectory(environment = process.env) {
   const pluginData = environment.CLAUDE_PLUGIN_DATA || environment.AI1_PLUGIN_DATA;
@@ -65,6 +69,7 @@ export function stateModifiedMilliseconds(statePath) {
 export function removeExpiredStateFiles(stateDirectory, nowMilliseconds = Date.now()) {
   for (const stateFileName of readdirSync(stateDirectory)) {
     const stateFilePath = join(stateDirectory, stateFileName);
-    if (nowMilliseconds - statSync(stateFilePath).mtimeMs > STATE_MAX_AGE_MILLISECONDS) unlinkSync(stateFilePath);
+    const maxAgeMilliseconds = MEASUREMENT_FILE.test(stateFileName) ? MEASUREMENT_MAX_AGE_MILLISECONDS : STATE_MAX_AGE_MILLISECONDS;
+    if (nowMilliseconds - statSync(stateFilePath).mtimeMs > maxAgeMilliseconds) unlinkSync(stateFilePath);
   }
 }

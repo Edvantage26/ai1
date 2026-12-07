@@ -20,8 +20,23 @@ Use `node bin/ai1` from this repo (the installed `ai1` may be older). Per repo a
 runs, decisions, ms, characters added, errors by signature, the rules behind asks, and what the person
 answered to each ask (`asks`: approved / refused / unknown, read from the session transcripts), what
 the agent did in the turn each Stop block forced (`afterBlocks`: bundle / file / command / read /
-nothing / unknown), the `reasons` behind a module's decisions and the ai1 `versions` that decided. Logs of
-repos unused for 7 days are already gone (state files expire), so a quiet repo simply does not appear.
+nothing / unknown), the `reasons` behind a module's decisions (gate bypasses are `bypass-*` reasons of
+sizing-gate) and the ai1 `versions` that decided. Logs and their daily history are kept 90 days;
+`node bin/ai1 log --all --by-version` compares versions over that span.
+
+## 1b. Read the sessions where ai1 got in the way most
+
+```bash
+node bin/ai1 retro --since 168 --sessions 10   # summary.txt + one digest per session, in a local folder
+```
+
+It ranks sessions by blocks, refusals, asks and bypasses and writes a compact digest of each (the
+person's messages, ai1's messages, the agent's replies). The log says how often; the digests say why:
+a block answered "nothing to record", a guard worked round, a person who had to approve twice. With
+more than a few digests, split them among read-only subagents (a few repos each), with the questions:
+where ai1 helped, got in the way, was ignored or worked round, and what the person said about it; each
+finding with a count and a quote. Then check each finding against the current code before proposing
+it: digests often come from older versions.
 
 ## 2. Sort the findings
 

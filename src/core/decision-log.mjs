@@ -52,7 +52,11 @@ export function appendDecisionLog(logEntries, sharedRoot, environment = process.
   if (!logEntries.length || !isDecisionLogEnabled(environment)) return;
   try {
     const logPath = decisionLogPath(sharedRoot, environment);
-    if (existsSync(logPath) && statSync(logPath).size > MAX_LOG_BYTES) renameSync(logPath, `${logPath}.1`);
+    if (existsSync(logPath) && statSync(logPath).size > MAX_LOG_BYTES) {
+      // The old `.1` is about to be overwritten: its days stay in the history first.
+      if (existsSync(`${logPath}.1`)) appendDailyHistory(readLogLines(`${logPath}.1`), historyPath(sharedRoot, environment));
+      renameSync(logPath, `${logPath}.1`);
+    }
     const pluginVersion = readPluginVersion();
     appendFileSync(logPath, logEntries.map((logEntry) => JSON.stringify({ ...logEntry, version: pluginVersion })).join('\n') + '\n');
     // Which repo the hashed file belongs to, for `ai1 log --all` on this machine only: never in an issue.
@@ -108,6 +112,46 @@ function readLogLines(logPath) {
         return [];
       }
     });
+}
+
+// Daily history: what rotation would lose, folded into one row per day and module, event, decision,
+// reason, version and delegated, with runs, ms and characters (`history-<hash>.jsonl`, kept 90 days).
+const HISTORY_DAYS = 90;
+const DAILY_ROW_KEYS = ['day', 'module', 'event', 'decision', 'reason', 'version', 'delegated'];
+
+export function historyPath(sharedRoot, environment = process.env) {
+  return join(resolveStateDirectory(environment), `history-${shortHash(sharedRoot)}.jsonl`);
+}
+
+export function foldIntoDailyRows(logEntries) {
+  const dailyRows = new Map();
+  for (const logEntry of logEntries) {
+    const rowKeyValues = { ...logEntry, day: String(logEntry.at || '').slice(0, 10) };
+    const rowKey = JSON.stringify(DAILY_ROW_KEYS.map((keyName) => rowKeyValues[keyName] ?? null));
+    const dailyRow = dailyRows.get(rowKey) || Object.fromEntries([...DAILY_ROW_KEYS.filter((keyName) => rowKeyValues[keyName] != null)
+      .map((keyName) => [keyName, rowKeyValues[keyName]]), ['runs', 0], ['ms', 0], ['chars', 0]]);
+    dailyRow.runs += 1;
+    dailyRow.ms = Math.round((dailyRow.ms + (logEntry.ms || 0)) * 100) / 100;
+    dailyRow.chars += logEntry.chars || 0;
+    dailyRows.set(rowKey, dailyRow);
+  }
+  return [...dailyRows.values()];
+}
+
+export function appendDailyHistory(logEntries, historyFilePath, nowMilliseconds = Date.now()) {
+  const oldestDay = new Date(nowMilliseconds - HISTORY_DAYS * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const keptRows = readLogLines(historyFilePath).filter((dailyRow) => dailyRow.day >= oldestDay);
+  const newRows = foldIntoDailyRows(logEntries).filter((dailyRow) => dailyRow.day >= oldestDay);
+  writeFileSync(historyFilePath, [...keptRows, ...newRows].map((dailyRow) => JSON.stringify(dailyRow)).join('\n') + '\n');
+}
+
+// This repo's daily history rows from every state dir.
+export function readDecisionHistory(sharedRoot, environment = process.env, homeDirectory = homedir()) {
+  const historyFileName = `history-${shortHash(sharedRoot)}.jsonl`;
+  return listStateDirectoriesToRead(environment, homeDirectory).flatMap((stateDirectory) => {
+    const historyFilePath = join(stateDirectory, historyFileName);
+    return existsSync(historyFilePath) ? readLogLines(historyFilePath) : [];
+  });
 }
 
 // Every entry of this repo from every state dir, oldest first; broken lines are skipped.

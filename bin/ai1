@@ -14,7 +14,8 @@
 //   ai1 delegate --cwd <repo> --brief <file> | --resume <id> "<answer>" | allow | show  a change made by a session started in another repo (src/cli/delegate-command.mjs)
 //   ai1 issue <env|url|check>                        facts and a prefilled link for a bug report on ai1 (see src/cli/issue-command.mjs)
 //   ai1 claude-md [--json]                       where the repo's CLAUDE.md files drift from the OKF bundle (src/okf/okf-claude-md-check.mjs)
-//   ai1 log [--session <id>] [--since <hours>] [--all] [--json]  what ai1's modules decided here (or in every repo, --all) (src/cli/log-command.mjs)
+//   ai1 retro [--since <hours>] [--sessions <n>] [--out <dir>]  every repo's log summary and digests of the sessions where ai1 got in the way most, local only (src/cli/retro-command.mjs)
+//   ai1 log [--session <id>] [--since <hours>] [--all] [--by-version] [--json]  what ai1's modules decided here (or in every repo, --all; per ai1 version over 90 days, --by-version) (src/cli/log-command.mjs)
 //   ai1 skill-context <skill> | --list [--json] | quiet <skill> [--off]  a skill's project and user customization, injected when it loads (src/cli/skill-context-command.mjs)
 //   ai1 reuse search "<keywords>" | dismiss   this repo's past sessions and project skills for a task; a declined proposal (src/cli/reuse-command.mjs)
 //   ai1 storyboard <add|note|build|serve|stop|list|clean>  the storyboard of a visual change (see src/cli/storyboard-command.mjs)
@@ -54,6 +55,7 @@ import { runForkCommand, FORK_USAGE } from '../src/cli/fork-command.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import { runIssueCommand, ISSUE_USAGE } from '../src/cli/issue-command.mjs';
 import { runLogCommand } from '../src/cli/log-command.mjs';
+import { runRetroCommand } from '../src/cli/retro-command.mjs';
 import { runPapersCommand, PAPERS_USAGE } from '../src/ideas/papers-search.mjs';
 import { runSkillContextCommand, SKILL_CONTEXT_USAGE } from '../src/cli/skill-context-command.mjs';
 import { describeOverlap } from '../src/core/plugin-overlaps.mjs';
@@ -201,7 +203,11 @@ try {
     console.log(wantsJson ? JSON.stringify(claudeMdReports, null, 2) : formatClaudeMdReport(claudeMdReports));
   } else if (commandName === 'log') {
     const sinceHours = readOption('--since') === undefined ? undefined : Number(readOption('--since'));
-    console.log(runLogCommand(findMainCheckout(repoRoot), { sessionId: readOption('--session'), sinceHours, wantsJson, allRepos: commandArguments.includes('--all') }));
+    console.log(runLogCommand(findMainCheckout(repoRoot), { sessionId: readOption('--session'), sinceHours, wantsJson, allRepos: commandArguments.includes('--all'), byVersion: commandArguments.includes('--by-version') }));
+  } else if (commandName === 'retro') {
+    const sinceOption = readOption('--since');
+    const sessionsOption = readOption('--sessions');
+    console.log(runRetroCommand({ sinceHours: sinceOption === undefined ? undefined : Number(sinceOption), sessionCount: sessionsOption === undefined ? undefined : Number(sessionsOption), outputDirectory: readOption('--out') }));
   } else if (commandName === 'fork') {
     process.exitCode = runForkCommand(repoRoot, commandArguments, { readOption });
   } else if (commandName === 'delegate') {

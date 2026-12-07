@@ -218,3 +218,46 @@ test('ai1 log: what the agent did in the turn each Stop block forced, read from 
   assert.deepEqual(reasonedSummary.modules[0].reasons, { investigation: 1 });
   assert.match(formatDecisionSummary(reasonedSummary), /ai1 versions: 0\.84\.0 1.*\n.*reasons: investigation 1/);
 });
+
+test('decision log: a rotated file is folded into daily history rows before it is overwritten; history and logs outlive other state', async () => {
+  const { historyPath, readDecisionHistory, foldIntoDailyRows } = await import('../src/core/decision-log.mjs');
+  const { removeExpiredStateFiles } = await import('../src/core/session-state.mjs');
+  const { utimesSync } = await import('node:fs');
+  const projectRoot = createTemporaryProject({ version: 1 });
+  const environment = pluginDataEnvironment();
+  const logPath = decisionLogPath(projectRoot, environment);
+  const day = new Date().toISOString().slice(0, 10);
+  const oldEntry = (module, decision, reason) => JSON.stringify({ at: `${day}T08:00:00Z`, session: 's', event: 'Stop', module, decision, ms: 2, chars: 5, version: '0.83.0', ...(reason ? { reason } : {}) });
+  writeFileSync(`${logPath}.1`, [oldEntry('okf-upkeep', 'block', 'investigation'), oldEntry('okf-upkeep', 'block', 'investigation'), oldEntry('verify-gate', 'allow')].join('\n') + '\n');
+  writeFileSync(logPath, `${'x'.repeat(2 * 1024 * 1024 + 1)}\n`);
+  appendDecisionLog([{ at: `${day}T09:00:00Z`, module: 'new', decision: 'allow' }], projectRoot, environment);
+  const historyRows = readDecisionHistory(projectRoot, environment);
+  assert.deepEqual(historyRows.find((dailyRow) => dailyRow.module === 'okf-upkeep'),
+    { day, module: 'okf-upkeep', event: 'Stop', decision: 'block', reason: 'investigation', version: '0.83.0', runs: 2, ms: 4, chars: 10 });
+  assert.equal(historyRows.length, 2);
+  assert.equal(foldIntoDailyRows([{ at: '2026-01-01T00:00:00Z', module: 'm', decision: 'allow' }])[0].runs, 1);
+
+  const stateDirectory = join(environment.CLAUDE_PLUGIN_DATA, 'state');
+  const sessionFilePath = join(stateDirectory, 'session-old-file');
+  writeFileSync(sessionFilePath, 'x');
+  const tenDaysAgo = (Date.now() - 10 * 24 * 3600 * 1000) / 1000;
+  for (const agedPath of [sessionFilePath, logPath, historyPath(projectRoot, environment)]) utimesSync(agedPath, tenDaysAgo, tenDaysAgo);
+  removeExpiredStateFiles(stateDirectory);
+  assert.equal(existsSync(sessionFilePath), false, 'ordinary state expires after 7 days');
+  assert.equal(existsSync(logPath) && existsSync(historyPath(projectRoot, environment)), true, 'the log and its history are kept 90 days');
+});
+
+test('ai1 log --by-version: per version, the modules that did more than allow, from the live log and the history', async () => {
+  const { summarizeByVersion, formatByVersion } = await import('../src/cli/log-command.mjs');
+  const versionSummaries = summarizeByVersion([
+    { at: '2026-12-07T10:00:00Z', module: 'okf-upkeep', event: 'Stop', decision: 'block', reason: 'investigation', version: '0.84.0' },
+    { at: '2026-12-07T10:00:00Z', module: 'okf-upkeep', event: 'Stop', decision: 'allow', version: '0.84.0' },
+    { at: '2026-11-20T10:00:00Z', module: 'danger', event: 'PreToolUse', decision: 'ask' },
+  ], [{ day: '2026-12-01', module: 'okf-upkeep', event: 'Stop', decision: 'block', version: '0.9.0', runs: 4, ms: 8, chars: 40 }]);
+  assert.deepEqual(versionSummaries.map((versionSummary) => versionSummary.version), ['0.84.0', '0.9.0', 'unknown'], 'newest first, numerically');
+  assert.deepEqual(versionSummaries[0].modules['okf-upkeep'], { runs: 2, decisions: { block: 1 }, reasons: { investigation: 1 } });
+  assert.equal(versionSummaries[1].runs, 4);
+  const versionText = formatByVersion(versionSummaries);
+  assert.match(versionText, /== ai1 0\.84\.0 \(2026-12-07 to 2026-12-07, 2 runs\)\n  okf-upkeep: 2 runs; block 1; reasons: investigation 1/);
+  assert.match(versionText, /== ai1 unknown[^\n]*\n  danger: 1 runs; ask 1/);
+});

@@ -10,7 +10,7 @@ sources:
     title: ai1 log --all
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:02:32Z'
+  at: '2026-12-07T08:24:26Z'
 ---
 
 Built 2026-11-09. A **project skill** (`.claude/skills/ai1-retro/`), so it exists only in this repo
@@ -30,9 +30,17 @@ ai1 is used in. Idea from Matt Pocock's `retro` skill ([prior art](../decisions/
    each Stop block (`afterBlocks`: bundle / file / command / read / nothing), and each line carries
    its ai1 `version` and, where a module has several situations, its `reason`
    ([decision log](../architecture/decision-log.md)).
-3. The skill sorts findings (errors; 5+ asks with 80%+ approved; often refused; avg above 20 ms;
-   chars per run on SessionStart/UserPromptSubmit; never fires), shows a table and proposes fixes
-   with a test, applying none without a yes. Nothing from other repos goes into anything public.
+3. `node bin/ai1 retro` writes the same summary plus a digest of the sessions with most friction
+   (blocks, refusals, asks, `bypass-*` reasons) to a local folder; the skill splits them among read-only
+   subagents to find why (a block answered "nothing to record", a guard worked round, a person who
+   approved twice), then checks each finding against the current code, since digests come from older
+   versions too.
+4. The skill sorts findings (errors; 5+ asks with 80%+ approved; often refused; avg above 20 ms;
+   chars per run on SessionStart/UserPromptSubmit; never fires; Stop blocks mostly followed by
+   `nothing`; findings only in old versions), shows a table and proposes fixes with a test, applying
+   none without a yes. Nothing from other repos goes into anything public.
 
 Checked on synthetic logs (2026-11-09): an error, a 7/7-approved rule and a slow, heavy recall all
-surfaced. Repos unused for 7 days are absent: state files expire (`removeExpiredStateFiles`).
+surfaced. The first retro of real sessions on this machine (2026-12-07, 128 conversations of 19 repos read
+with the digest by hand, then checked against v0.83.0) is what `ai1 retro`, the outcomes of Stop blocks,
+`reason`, `version` and the 90-day history were built from. Logs and history expire after 90 days unused.

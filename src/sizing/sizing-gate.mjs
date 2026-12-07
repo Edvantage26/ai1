@@ -10,6 +10,7 @@ import { basename, dirname, join } from 'node:path';
 import { allowDecision, askDecision, denyDecision, withReasonCode } from '../core/hook-io.mjs';
 import { readSessionBase } from '../core/session-base.mjs';
 import { listShellWriteTargets } from '../core/shell-writes.mjs';
+import { baseName, splitSimpleCommands } from '../core/shell-parse.mjs';
 import {
   listActivePlans, listPlanRoots, ensureWorkDirectoryIgnored, readApprovals, isPlanApproved, readSessionPlanSlugs, UNAPPROVED_STATUSES,
 } from './sizing-work.mjs';
@@ -73,6 +74,34 @@ function findPlanWriteViolation(hookInput, planRoots) {
   return findPlanScenarioViolation(basename(dirname(relativePath)), diskText, applyFileEdit(hookInput.tool_name, hookInput.tool_input || {}, diskText));
 }
 
+const PLAN_FILE_IN_COMMAND = new RegExp(`(?:^|[\\s'"=/])${WORK_DIRECTORY.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^/\\s'"]+/plan\\.md|(?:^|\\s)plan\\.md(?=$|\\s)`);
+const ABANDONED_STATUS = /^status:\s*abandoned\s*$/m;
+
+// A way round the gate seen in real sessions (the 2026-12-07 retro): a plan moved away, removed or
+// re-dated, its status rewritten from the shell, set abandoned, or a worktree branch merged by hand. Not
+// refused (each can be legitimate): only named, so the decision log counts it as `reason`.
+export function findGateBypass(hookInput, planRoots) {
+  if (hookInput.tool_name === 'Bash') {
+    for (const { words } of splitSimpleCommands(String(hookInput.tool_input?.command || ''))) {
+      const commandName = baseName(words[0]);
+      const gitSubcommand = commandName === 'git' ? words.find((word, wordIndex) => wordIndex > 0 && !word.startsWith('-')) : null;
+      const namesPlan = words.slice(1).some((word) => PLAN_FILE_IN_COMMAND.test(word));
+      if (namesPlan && (['mv', 'rm'].includes(commandName) || ['mv', 'rm'].includes(gitSubcommand))) return 'bypass-plan-moved';
+      if (namesPlan && commandName === 'touch') return 'bypass-plan-touched';
+      if (namesPlan && commandName === 'sed' && words.some((word) => /status/.test(word))) return 'bypass-plan-status-shell';
+      if (gitSubcommand === 'merge' && words.some((word) => /^wt\//.test(word))) return 'bypass-manual-merge';
+    }
+    return null;
+  }
+  if (!['Write', 'Edit', 'MultiEdit'].includes(hookInput.tool_name)) return null;
+  const planRoot = planRoots.find((candidateRoot) => isPlanPath(listEditedProjectPaths(hookInput, candidateRoot)[0]));
+  if (!planRoot) return null;
+  const planPath = join(planRoot, listEditedProjectPaths(hookInput, planRoot)[0]);
+  const diskText = existsSync(planPath) ? readFileSync(planPath, 'utf8') : '';
+  const editedText = applyFileEdit(hookInput.tool_name, hookInput.tool_input || {}, diskText);
+  return !ABANDONED_STATUS.test(diskText) && ABANDONED_STATUS.test(editedText) ? 'bypass-plan-abandoned' : null;
+}
+
 export default {
   id: MODULE_ID,
   event: 'PreToolUse',
@@ -87,6 +116,8 @@ export default {
     if (projectRoot !== sharedRoot && listEditedProjectPaths(hookInput, projectRoot).some((relativePath) => isPathInside(relativePath, WORK_DIRECTORY))) {
       ensureWorkDirectoryIgnored(projectRoot);
     }
+    const bypassCode = findGateBypass(hookInput, planRoots);
+    const allowAndNameBypass = () => (bypassCode ? withReasonCode(allowDecision(), bypassCode) : allowDecision());
     const planWriteViolation = findPlanWriteViolation(hookInput, planRoots);
     if (planWriteViolation) return withReasonCode(denyDecision(MODULE_ID, `Deep task: ${planWriteViolation}`), 'plan-write');
     // Designing stays free: the work folder, the knowledge bundle and, with the later feature, later entries.
@@ -95,11 +126,11 @@ export default {
       .filter((relativePath) => !designDirectories.some((designDirectory) => isPathInside(relativePath, designDirectory)));
     // An inline script (`python3 - <<EOF`, `node -e`) may write any file, and may only read.
     const runsInlineScript = hookInput.tool_name === 'Bash' && listShellWriteTargets(hookInput.tool_input?.command).runsInlineScript;
-    if (editedPaths.length === 0 && !runsInlineScript) return allowDecision();
+    if (editedPaths.length === 0 && !runsInlineScript) return allowAndNameBypass();
     const sessionBase = readSessionBase(hookInput, sharedRoot, environment);
     const unapprovedPlan = findUnapprovedPlan(planRoots, sessionBase?.sessionStartMilliseconds, readApprovals(sharedRoot, environment),
       readSessionPlanSlugs(hookInput, sharedRoot, environment));
-    if (!unapprovedPlan) return allowDecision();
+    if (!unapprovedPlan) return allowAndNameBypass();
     if (editedPaths.length === 0) {
       return withReasonCode(askDecision(MODULE_ID, `Deep task: the design \`${unapprovedPlan.relativePath}\` is not approved yet and this inline script may write project files. Confirm only if it just reads; edits wait for the approval.`), 'inline-script');
     }

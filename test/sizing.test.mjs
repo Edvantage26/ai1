@@ -523,3 +523,26 @@ test('sizing-approval: a step that pushes or deploys without its grant is named 
   assert.match(contextText, /approved the design/);
   assert.match(contextText, /Steps that publish without a grant[^\n]*2: needs push <branch> and run "<deploy command>"/);
 });
+
+test('sizing-gate names the ways round it seen in real sessions, without refusing them', async () => {
+  const { findGateBypass } = await import('../src/sizing/sizing-gate.mjs');
+  const bash = (command) => findGateBypass({ tool_name: 'Bash', tool_input: { command } }, []);
+  assert.equal(bash('mv .ai1/work/a/plan.md .ai1/work/a/design.md'), 'bypass-plan-moved');
+  assert.equal(bash('cd .ai1/work/a && rm plan.md'), 'bypass-plan-moved');
+  assert.equal(bash('touch -d "2026-12-04 10:00" .ai1/work/a/plan.md'), 'bypass-plan-touched');
+  assert.equal(bash('sed -i "s/status: ready/status: approved/" .ai1/work/a/plan.md'), 'bypass-plan-status-shell');
+  assert.equal(bash('ai1 worktree finish x; git merge --ff-only wt/x'), 'bypass-manual-merge');
+  for (const ordinaryCommand of ['git merge origin/main', 'cat .ai1/work/a/plan.md', 'sed -n 1,5p .ai1/work/a/plan.md', 'npm test']) {
+    assert.equal(bash(ordinaryCommand), null, ordinaryCommand);
+  }
+
+  const projectRoot = createTemporaryProject({ version: 2, features: { sizing: true } });
+  const planPath = join(projectRoot, '.ai1', 'work', 'old', 'plan.md');
+  mkdirSync(join(projectRoot, '.ai1', 'work', 'old'), { recursive: true });
+  writeFileSync(planPath, '---\nsize: deep\nstatus: draft\ntitle: Old\n---\n');
+  const abandonEdit = { tool_name: 'Edit', cwd: projectRoot, tool_input: { file_path: planPath, old_string: 'status: draft', new_string: 'status: abandoned' } };
+  assert.equal(findGateBypass(abandonEdit, [projectRoot]), 'bypass-plan-abandoned');
+  assert.equal(findGateBypass({ ...abandonEdit, tool_input: { ...abandonEdit.tool_input, new_string: 'status: ready' } }, [projectRoot]), null);
+  const gateDecision = runHookEvent('PreToolUse', { session_id: 'test-session', hook_event_name: 'PreToolUse', ...abandonEdit }, { environment: { AI1_DECISION_LOG: '0' } });
+  assert.notEqual(gateDecision?.hookSpecificOutput?.permissionDecision, 'deny', 'only named, never refused');
+});
