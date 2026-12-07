@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T10:11:23Z'
+  at: '2026-12-07T08:36:08Z'
 ---
 
 # Layout
@@ -201,7 +201,9 @@ and `.ai1/rfc/` of ai1 before v0.18.0 or `.ai1/proposals/` before v0.25.0 (renam
   folders referenced; cleaning them is optional housekeeping, not a fix. They keep appearing (22 on
   one machine on 2026-11-22, many for worktrees under `.claude/worktrees/` that no longer exist), so a
   check that nags about them was considered and dropped: it would warn every developer about
-  something that does not change what runs.
+  something that does not change what runs. On 2026-12-07 they misled a retro (21 entries, 0.62.3 to
+  0.83.0, read as "these repos run old hooks"): the version a repo ran is the one in the decision log
+  (`version` of each line since 0.84.0, `ai1 log --by-version`), never `claude plugin list`.
 ketplace was removed or archived (its entry and its `cache/<marketplace>/` folder).
 
 # The stable ai1 launcher
