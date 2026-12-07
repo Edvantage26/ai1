@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T19:37:22Z'
+  at: '2026-12-07T07:59:59Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -794,3 +794,35 @@ Reviewed for a method to write skills and prove they change what the agent does;
 Where it landed in ai1: the check step of `reuse-encapsulate`, step 6 of `ai1-skill-design` and
 behaviour-shaping rules in `core-customize-skill`; `verify-evaluate-llm-prompts` already carries the
 repeated-runs and read-every-output part for app prompts.
+
+# Test tiers and what the verify gate leaves out (2026-12-07)
+
+Asked by the person: how repos using ai1 define their tests and whether it could be done better. Not decided
+or built; findings only.
+- Survey of 20 repos with ai1 on one machine: in 5 the real suite is in `verify`; in 7 a suite exists but
+  `verify` is only a type check or compile step (or one sub-package), or empty. The ones left out are the
+  slow or environment-bound ones (a test database over a tunnel, a demo app subprocess, a model key;
+  one suite 7-11 min with an intermittent mass connection failure). Cause: one tier run in full before
+  every stop, and `core-setup-repo` says to leave slow commands out. Behaviour scenarios are used
+  (tens of plans with `# Behaviour`). How to recheck: compare `git ls-files` test paths with the folders
+  of each repo's `verify` commands.
+- Two tiers is the common answer: cheap checks plus tests affected by the edit in the inner loop, the full
+  suite once at the integration boundary ([Verification-First](https://se-ml.github.io/agentic_patterns/07-verification-first/),
+  [an ADR with four named tiers](https://dougborg.org/katana-openapi-client/client/adr/0012-validation-tiers-for-agent-workflows),
+  [Encore on Claude Code hooks](https://encore.dev/articles/claude-code-hooks-backend-checks)).
+- Test impact analysis ([Fowler](https://martinfowler.com/articles/rise-test-impact-analysis.html),
+  [pytest-testmon](https://pypi.org/project/pytest-testmon/1.2.2), [pytest-impacted](https://pypi.org/project/pytest-impacted),
+  `vitest related`, `jest --findRelatedTests`): misses non-code inputs, must always run new or failing
+  tests, and the full suite still runs before merge. The verify gate today refuses filtered runs.
+- Missing environment: fail by default, skip only on explicit opt-in, report skipped apart from passed
+  ([Testcontainers JUnit docs](https://tessl.io/registry/tessl/maven-org-testcontainers--testcontainers/files/docs/junit-jupiter-integration.md));
+  a preflight check avoids cascades ([ATK](https://camoa.github.io/dev-guides/testing/atk/atk-preflight/)).
+- Flaky tests: rerun only the failed ones and keep "passed on retry" visible
+  ([pytest-rerunfailures](https://www.github.com/pytest-dev/pytest-rerunfailures), `--fail-on-flaky`);
+  blanket retries hide bugs ([devops.com](https://devops.com/your-ci-retries-are-hiding-real-bugs)).
+- The AGENTS.md testing section ([agents.md guide](https://mintlify.com/agentsmd/agents.md/guides/what-to-include)):
+  where tests live, how to run one, what must pass for done; stale commands mislead agents.
+
+Ideas on the table (not decided): `fast` (+ optional `affected`) per stop and `full` with `paths` and
+`needs` at `worktree finish` / `plan-done`; "not run: missing X" never counted as green; a detector of
+suites no verify command covers in setup and `ai1 maintain`; a `testing` concept in each project's bundle.
