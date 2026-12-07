@@ -13,7 +13,7 @@
 
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { allowDecision, blockDecision } from '../core/hook-io.mjs';
+import { allowDecision, blockDecision, withReasonCode } from '../core/hook-io.mjs';
 import { matchesAnyGlob } from '../core/path-glob.mjs';
 import { readSessionBase, listFilesChangedSinceBase } from '../core/session-base.mjs';
 import { resolveStateDirectory, sessionStatePath, writeStateText, shortHash, readStateJson } from '../core/session-state.mjs';
@@ -188,6 +188,6 @@ export default {
     if ((blockCounts[situation] || 0) >= MAX_BLOCKS_PER_SITUATION[unverifiedChange.kind]) return allowDecision();
     blockCounts[situation] = (blockCounts[situation] || 0) + 1;
     writeStateText(blocksPath, JSON.stringify(blockCounts));
-    return blockDecision(MODULE_ID, buildVerifyReminder(unverifiedChange));
+    return withReasonCode(blockDecision(MODULE_ID, buildVerifyReminder(unverifiedChange)), unverifiedChange.kind);
   },
 };

@@ -154,3 +154,67 @@ test('a trimmed entry is counted as a cut of its module, not as one more run', (
   assert.equal(briefSummary.avgMs, 10);
   assert.match(formatDecisionSummary(summarizeDecisionLog(logEntries, { now })), /brief: 1 runs \(context 1\);.*cut to fit the hook limit 1 time\(s\), 1980 chars left out/);
 });
+
+test('decision log: each line names the ai1 version, the reason code of the decision and a delegated session', async () => {
+  const { dispatchHookEvent } = await import('../src/core/hook-dispatch.mjs');
+  const { blockDecision, withReasonCode } = await import('../src/core/hook-io.mjs');
+  const { readPluginVersion } = await import('../src/core/decision-log.mjs');
+  const projectRoot = createTemporaryProject({ version: 1 });
+  const environment = { ...pluginDataEnvironment(), AI1_DELEGATION: 'run-1' };
+  const reasonedModule = { id: 'reasoned', event: 'Stop', feature: 'core', run: () => withReasonCode(blockDecision('reasoned', 'write it down'), 'investigation') };
+  dispatchHookEvent('Stop', { session_id: 'test-session', cwd: projectRoot, hook_event_name: 'Stop' }, {
+    environment, moduleDefinitions: [reasonedModule], runnableModules: [reasonedModule], reportInternalError: () => {},
+  });
+  const reasonedEntry = readDecisionLog(projectRoot, environment).find((logEntry) => logEntry.module === 'reasoned');
+  assert.equal(reasonedEntry.version, readPluginVersion());
+  assert.equal(reasonedEntry.reason, 'investigation');
+  assert.equal(reasonedEntry.delegated, true);
+});
+
+test('ai1 log: what the agent did in the turn each Stop block forced, read from the transcript', async () => {
+  const { readForcedTurns, findStopBlockOutcomes, classifyToolUse } = await import('../src/cli/log-command.mjs');
+  assert.equal(classifyToolUse({ name: 'Edit', input: { file_path: '/repo/.ai1/okf/features/x.md' } }), 'bundle');
+  assert.equal(classifyToolUse({ name: 'Write', input: { file_path: '/repo/src/x.mjs' } }), 'file');
+  assert.equal(classifyToolUse({ name: 'Bash', input: { command: 'npm test' } }), 'command');
+  assert.equal(classifyToolUse({ name: 'Bash', input: { command: 'git log -3' } }), 'read');
+  assert.equal(classifyToolUse({ name: 'Read', input: { file_path: '/repo/.ai1/okf/index.md' } }), 'read');
+
+  const feedback = (at, text) => ({ type: 'user', isMeta: true, timestamp: at, message: { content: `Stop hook feedback:\n${text}` } });
+  const agentCalls = (...toolUses) => ({ type: 'assistant', message: { content: toolUses.map((toolUse) => ({ type: 'tool_use', ...toolUse })) } });
+  const agentText = { type: 'assistant', message: { content: [{ type: 'text', text: 'Nothing new to record.' }] } };
+  const personPrompt = { type: 'user', message: { content: 'next task' } };
+  const transcriptEvents = [
+    feedback('2026-12-07T10:00:01Z', 'ai1/okf-upkeep: OKF: ...\nai1/reuse-check: Reuse: ...'),
+    agentCalls({ name: 'Bash', input: { command: 'git status' } }, { name: 'Edit', input: { file_path: '.ai1/okf/a.md' } }),
+    feedback('2026-12-07T10:05:01Z', 'ai1/okf-upkeep: OKF: ...'),
+    agentText,
+    personPrompt,
+    agentCalls({ name: 'Write', input: { file_path: 'src/b.mjs' } }),
+  ];
+  assert.deepEqual(readForcedTurns(transcriptEvents).map((forcedTurn) => [forcedTurn.modules, forcedTurn.outcome]), [
+    [['okf-upkeep', 'reuse-check'], 'bundle'],
+    [['okf-upkeep'], 'nothing'],
+  ], 'the strongest tool call wins; the person\'s next prompt ends the forced turn');
+
+  const homeDirectory = mkdtempSync(join(tmpdir(), 'ai1-home-'));
+  const projectFolder = join(homeDirectory, '.claude', 'projects', '-repo');
+  mkdirSync(projectFolder, { recursive: true });
+  writeFileSync(join(projectFolder, 'sess-9.jsonl'), transcriptEvents.map((transcriptEvent) => JSON.stringify(transcriptEvent)).join('\n') + '\n');
+  const blockEntry = (at, module) => ({ at, session: 'sess-9', event: 'Stop', module, decision: 'block', ms: 1, chars: 10 });
+  const logEntries = [
+    blockEntry('2026-12-07T10:00:00Z', 'okf-upkeep'), blockEntry('2026-12-07T10:00:00Z', 'reuse-check'),
+    blockEntry('2026-12-07T10:05:00Z', 'okf-upkeep'), blockEntry('2026-12-07T11:00:00Z', 'verify-gate'),
+  ];
+  const blockOutcomes = findStopBlockOutcomes(logEntries, homeDirectory);
+  assert.deepEqual(logEntries.map((logEntry) => blockOutcomes.get(logEntry)), ['bundle', 'bundle', 'nothing', undefined], 'a block with no turn in the transcript stays unknown');
+
+  const keyedSummary = summarizeDecisionLog(logEntries, { blockOutcomes });
+  assert.deepEqual(keyedSummary.modules.find((moduleSummary) => moduleSummary.module === 'okf-upkeep').afterBlocks, { bundle: 1, nothing: 1 });
+  assert.deepEqual(keyedSummary.versions, { unknown: 4 });
+  const summaryText = formatDecisionSummary(keyedSummary);
+  assert.match(summaryText, /okf-upkeep: 2 runs.*the agent after its blocks: bundle 1, nothing 1/);
+  assert.match(summaryText, /verify-gate: 1 runs.*the agent after its blocks: unknown 1/);
+  const reasonedSummary = summarizeDecisionLog([{ ...logEntries[0], version: '0.84.0', reason: 'investigation' }], {});
+  assert.deepEqual(reasonedSummary.modules[0].reasons, { investigation: 1 });
+  assert.match(formatDecisionSummary(reasonedSummary), /ai1 versions: 0\.84\.0 1.*\n.*reasons: investigation 1/);
+});

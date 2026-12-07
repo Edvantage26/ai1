@@ -128,6 +128,8 @@ function runModules(eventModules, eventName, hookInput, { config, projectRoot, s
       chars: decisionCharacters(moduleDecision),
       ...(hookInput.tool_use_id ? { toolUse: hookInput.tool_use_id } : {}),
       ...(moduleDecision?.ruleIds ? { rules: moduleDecision.ruleIds } : {}),
+      ...(moduleDecision?.reasonCode ? { reason: moduleDecision.reasonCode } : {}),
+      ...(environment.AI1_DELEGATION ? { delegated: true } : {}),
       ...(moduleDecision?.error ? { error: moduleDecision.error } : {}),
       ...(moduleDecision?.relaxedAsk ? { relaxedAsk: hookInput.permission_mode } : {}),
     });

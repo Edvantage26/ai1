@@ -10,7 +10,7 @@ sources:
     title: ai1 log --all
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-09T12:10:02Z'
+  at: '2026-12-07T08:02:32Z'
 ---
 
 Built 2026-11-09. A **project skill** (`.claude/skills/ai1-retro/`), so it exists only in this repo
@@ -26,7 +26,10 @@ ai1 is used in. Idea from Matt Pocock's `retro` skill ([prior art](../decisions/
 2. Ask outcomes come from the session transcripts (`~/.claude/projects/*/<session>.jsonl` and its
    `subagents/`): the `tool_result` of the asked call is `refused` when Claude Code says the person did
    not want to proceed, `approved` when the tool ran (even if it then failed), `unknown` without a
-   transcript. Counted per module and tool call.
+   transcript. Counted per module and tool call. The same transcripts give what the agent did after
+   each Stop block (`afterBlocks`: bundle / file / command / read / nothing), and each line carries
+   its ai1 `version` and, where a module has several situations, its `reason`
+   ([decision log](../architecture/decision-log.md)).
 3. The skill sorts findings (errors; 5+ asks with 80%+ approved; often refused; avg above 20 ms;
    chars per run on SessionStart/UserPromptSubmit; never fires), shows a table and proposes fixes
    with a test, applying none without a yes. Nothing from other repos goes into anything public.

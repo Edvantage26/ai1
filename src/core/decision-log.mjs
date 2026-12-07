@@ -43,12 +43,18 @@ export function decisionCharacters(moduleDecision) {
   return String(moduleDecision?.text || moduleDecision?.reason || '').length;
 }
 
+export function readPluginVersion() {
+  return JSON.parse(readFileSync(new URL('../../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
+}
+
+// Every line says which ai1 version decided it, so a retro can tell a fixed problem from a live one.
 export function appendDecisionLog(logEntries, sharedRoot, environment = process.env) {
   if (!logEntries.length || !isDecisionLogEnabled(environment)) return;
   try {
     const logPath = decisionLogPath(sharedRoot, environment);
     if (existsSync(logPath) && statSync(logPath).size > MAX_LOG_BYTES) renameSync(logPath, `${logPath}.1`);
-    appendFileSync(logPath, logEntries.map((logEntry) => JSON.stringify(logEntry)).join('\n') + '\n');
+    const pluginVersion = readPluginVersion();
+    appendFileSync(logPath, logEntries.map((logEntry) => JSON.stringify({ ...logEntry, version: pluginVersion })).join('\n') + '\n');
     // Which repo the hashed file belongs to, for `ai1 log --all` on this machine only: never in an issue.
     const repoSidecarPath = logPath.replace(/\.jsonl$/, '.repo');
     if (!existsSync(repoSidecarPath)) writeFileSync(repoSidecarPath, JSON.stringify({ name: basename(sharedRoot), path: sharedRoot }));

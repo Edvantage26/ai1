@@ -8,7 +8,7 @@
 // design. Reading what the agent asked would depend on its wording; whether it wrote the plan does not.
 
 import { readFileSync } from 'node:fs';
-import { allowDecision, contextDecision } from '../core/hook-io.mjs';
+import { allowDecision, contextDecision, withReasonCode } from '../core/hook-io.mjs';
 import { checkSubplans, describeSubplanProblem, isJointPlan } from './joint-plans.mjs';
 import { eventContentBlocks, readLastAgentTurnEvents } from '../core/transcript-scan.mjs';
 import { listPlanRoots, listPlanSlugsWrittenBy, listWorkPlans, readSessionPlanSlugs, recordApproval, writePlanStatus } from './sizing-work.mjs';
@@ -56,28 +56,28 @@ export default {
     if (!readyPlan) return allowDecision();
     // Without a transcript there is no way to tell what the yes answers: the ready plan decides.
     if (lastTurnWrotePlan(hookInput.transcript_path, readyPlan.slug) === false) {
-      return contextDecision(MODULE_ID, [
+      return withReasonCode(contextDecision(MODULE_ID, [
         `The person said yes, but the design \`${readyPlan.relativePath}\` is NOT approved: your last turn did not present it (it did not write the plan), so the yes answers something else you asked.`,
         'Do what they said yes to. To ask for approval, write the plan in the turn where you ask (update it with what was discussed, keep `status: ready`) and ask again.',
         `If you did write it from Bash, it was not recognised: write it with Write/Edit, or name its full path \`${readyPlan.relativePath}\` in the command.`,
-      ].join('\n'));
+      ].join('\n')), 'not-presented');
     }
     // A joint plan covers other repositories' parts: approved only while each sub-plan links back, is
     // ready and was designed against the current Contract (joint-plans.mjs).
     const failingSubplans = isJointPlan(readFileSync(readyPlan.planPath, 'utf8')) ? checkSubplans(readyPlan.planPath).filter((subplanCheck) => subplanCheck.problem) : [];
     if (failingSubplans.length) {
-      return contextDecision(MODULE_ID, [
+      return withReasonCode(contextDecision(MODULE_ID, [
         `The person said yes, but the joint design \`${readyPlan.relativePath}\` is NOT approved: its sub-plans are not in line with it.`,
         ...failingSubplans.map((subplanCheck) => `- ${describeSubplanProblem(subplanCheck)}`),
         'Fix each one (consult the repo again, link it, set it ready), then present the joint plan again (write it in that turn) and ask for approval.',
-      ].join('\n'));
+      ].join('\n')), 'subplans');
     }
     recordApproval(sharedRoot, environment, readyPlan.relativePath);
     // The grants the plan has now are the ones the person approved: a later change voids them (plan-grants).
     recordGrantApproval(readyPlan.planPath, environment);
     writePlanStatus(readyPlan.planPath, 'approved');
     const ungrantedSteps = listUngrantedPublishSteps(readFileSync(readyPlan.planPath, 'utf8'));
-    return contextDecision(MODULE_ID, [
+    return withReasonCode(contextDecision(MODULE_ID, [
       `The person approved the design \`${readyPlan.relativePath}\` ("${readyPlan.title}"); code edits are open now.`,
       `Implement it step by step. Close each step with \`ai1 step-done ${readyPlan.slug} "<step>: <files>"\` (runs the verify commands, logs the step in progress.md only if green).`,
       'If the design turns out wrong, stop and update the plan; set `status: ready` again to ask for a new approval. When finished, set `status: done` and move lasting decisions to the knowledge bundle.',
@@ -85,6 +85,6 @@ export default {
         `Steps that publish without a grant in \`# Grants\` (${ungrantedSteps.map((ungrantedStep) => `${ungrantedStep.stepNumber}: needs ${ungrantedStep.missing.join(' and ')}`).join('; ')}): the yes to the plan does not carry them, and delegated runs will not do them.`,
         'Tell the person now, in one line: add those grant lines (`<repo>: push <branch>`, `<repo>: run "<command>"`) and ask for a new yes, or the push or deploy waits for their yes when the step comes.',
       ] : []),
-    ].join('\n'));
+    ].join('\n')), 'approved');
   },
 };

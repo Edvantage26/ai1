@@ -10,12 +10,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allowDecision, contextDecision } from './hook-io.mjs';
 import { markErrorsOffered, readPendingErrors } from './pending-errors.mjs';
+import { readPluginVersion } from './decision-log.mjs';
 
 const MODULE_ID = 'issue-offer';
 
-export function readPluginVersion() {
-  return JSON.parse(readFileSync(new URL('../../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
-}
+export { readPluginVersion };
 
 function isAi1Repository(sharedRoot) {
   const manifestPath = join(sharedRoot, '.claude-plugin', 'plugin.json');

@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { allowDecision, askDecision, denyDecision } from '../core/hook-io.mjs';
+import { allowDecision, askDecision, denyDecision, withReasonCode } from '../core/hook-io.mjs';
 import { readSessionBase } from '../core/session-base.mjs';
 import { listShellWriteTargets } from '../core/shell-writes.mjs';
 import {
@@ -88,7 +88,7 @@ export default {
       ensureWorkDirectoryIgnored(projectRoot);
     }
     const planWriteViolation = findPlanWriteViolation(hookInput, planRoots);
-    if (planWriteViolation) return denyDecision(MODULE_ID, `Deep task: ${planWriteViolation}`);
+    if (planWriteViolation) return withReasonCode(denyDecision(MODULE_ID, `Deep task: ${planWriteViolation}`), 'plan-write');
     // Designing stays free: the work folder, the knowledge bundle and, with the later feature, later entries.
     const designDirectories = [WORK_DIRECTORY, KNOWLEDGE_BUNDLE_PATH, isFeatureEnabled('later', config) && LATER_DIRECTORY].filter(Boolean);
     const editedPaths = listEditedProjectPaths(hookInput, projectRoot)
@@ -101,14 +101,14 @@ export default {
       readSessionPlanSlugs(hookInput, sharedRoot, environment));
     if (!unapprovedPlan) return allowDecision();
     if (editedPaths.length === 0) {
-      return askDecision(MODULE_ID, `Deep task: the design \`${unapprovedPlan.relativePath}\` is not approved yet and this inline script may write project files. Confirm only if it just reads; edits wait for the approval.`);
+      return withReasonCode(askDecision(MODULE_ID, `Deep task: the design \`${unapprovedPlan.relativePath}\` is not approved yet and this inline script may write project files. Confirm only if it just reads; edits wait for the approval.`), 'inline-script');
     }
-    return denyDecision(MODULE_ID, [
+    return withReasonCode(denyDecision(MODULE_ID, [
       `Deep task: the design \`${unapprovedPlan.relativePath}\` (status: ${unapprovedPlan.status}) is not approved by the person yet, so \`${editedPaths[0]}\` cannot be edited.`,
       unapprovedPlan.status === 'ready'
         ? 'Ask the person to approve it (or what to change); their reply unlocks edits.'
         : 'Finish the design, set `status: ready` and ask the person to approve it; their reply unlocks edits.',
       'If the person wants to skip the design, set the plan to `status: abandoned` and say so.',
-    ].join(' '));
+    ].join(' ')), unapprovedPlan.status === 'ready' ? 'unapproved-ready' : 'unapproved-draft');
   },
 };

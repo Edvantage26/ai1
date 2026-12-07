@@ -9,6 +9,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { listLoggedRepositories, readDecisionLog } from '../core/decision-log.mjs';
+import { eventContentBlocks, isPersonPromptEvent } from '../core/transcript-scan.mjs';
+import { toolUseMayWriteFiles } from '../core/session-writes.mjs';
 
 const NOTEWORTHY_DECISIONS = new Set(['ask', 'deny', 'block', 'error']);
 const RECENT_ENTRY_COUNT = 10;
@@ -20,7 +22,8 @@ function countInto(counts, countedKey) {
 }
 
 // `askOutcomes`: Map of tool_use_id -> 'approved' | 'refused', from findAskOutcomes.
-export function summarizeDecisionLog(logEntries, { sessionId, sinceHours, now = Date.now(), askOutcomes } = {}) {
+// `blockOutcomes`: Map of Stop block entry -> what the forced turn did, from findStopBlockOutcomes.
+export function summarizeDecisionLog(logEntries, { sessionId, sinceHours, now = Date.now(), askOutcomes, blockOutcomes } = {}) {
   const sinceMilliseconds = Number.isFinite(sinceHours) ? now - sinceHours * 3600 * 1000 : -Infinity;
   const selectedEntries = logEntries.filter((logEntry) => (!sessionId || logEntry.session === sessionId) && Date.parse(logEntry.at) >= sinceMilliseconds);
   const moduleSummaries = new Map();
@@ -41,12 +44,18 @@ export function summarizeDecisionLog(logEntries, { sessionId, sinceHours, now = 
     if (logEntry.error) countInto(moduleSummary.errors ||= {}, logEntry.error);
     for (const ruleId of logEntry.rules || []) countInto(moduleSummary.rules ||= {}, ruleId);
     if (askOutcomes && logEntry.decision === 'ask') countInto(moduleSummary.asks ||= {}, askOutcomes.get(logEntry.toolUse) || 'unknown');
+    if (logEntry.reason) countInto(moduleSummary.reasons ||= {}, logEntry.reason);
+    if (blockOutcomes && logEntry.event === 'Stop' && logEntry.decision === 'block') countInto(moduleSummary.afterBlocks ||= {}, blockOutcomes.get(logEntry) || 'unknown');
+    if (logEntry.delegated) moduleSummary.delegatedRuns = (moduleSummary.delegatedRuns || 0) + 1;
     moduleSummaries.set(logEntry.module, moduleSummary);
   }
+  const versions = {};
+  for (const logEntry of selectedEntries) countInto(versions, logEntry.version || 'unknown');
   const roundMilliseconds = (milliseconds) => Math.round(milliseconds * 100) / 100;
   return {
     entries: selectedEntries.length,
     sessions: new Set(selectedEntries.map((logEntry) => logEntry.session)).size,
+    versions,
     modules: [...moduleSummaries.values()]
       .map((moduleSummary) => ({ ...moduleSummary, totalMs: roundMilliseconds(moduleSummary.totalMs), avgMs: roundMilliseconds(moduleSummary.totalMs / (moduleSummary.runs || 1)) }))
       .sort((firstSummary, secondSummary) => secondSummary.totalMs - firstSummary.totalMs),
@@ -56,14 +65,18 @@ export function summarizeDecisionLog(logEntries, { sessionId, sinceHours, now = 
 
 export function formatDecisionSummary(decisionSummary) {
   if (decisionSummary.entries === 0) return 'ai1 log: no decisions recorded for this selection (the log is off with AI1_DECISION_LOG=0).';
-  const outputLines = [`${decisionSummary.entries} module runs in ${decisionSummary.sessions} session(s), slowest first:`];
+  const listCounts = (counts) => Object.entries(counts).map(([countedKey, countValue]) => `${countedKey} ${countValue}`).join(', ');
+  const outputLines = [`${decisionSummary.entries} module runs in ${decisionSummary.sessions} session(s)`
+    + (decisionSummary.versions ? ` (ai1 versions: ${listCounts(decisionSummary.versions)})` : '') + ', slowest first:'];
   for (const moduleSummary of decisionSummary.modules) {
     const decisionCounts = Object.entries(moduleSummary.decisions).map(([decisionKind, decisionCount]) => `${decisionKind} ${decisionCount}`).join(', ');
-    const listCounts = (counts) => Object.entries(counts).map(([countedKey, countValue]) => `${countedKey} ${countValue}`).join(', ');
     outputLines.push(`  ${moduleSummary.module}: ${moduleSummary.runs} runs (${decisionCounts}); ${moduleSummary.totalMs} ms total, ${moduleSummary.avgMs} avg, ${moduleSummary.maxMs} max; ${moduleSummary.chars} chars added`
       + (moduleSummary.trims ? `; cut to fit the hook limit ${moduleSummary.trims} time(s), ${moduleSummary.trimmedChars} chars left out` : '')
       + (moduleSummary.asks ? `; asks answered: ${listCounts(moduleSummary.asks)}` : '')
       + (moduleSummary.rules ? `; rules: ${listCounts(moduleSummary.rules)}` : '')
+      + (moduleSummary.reasons ? `; reasons: ${listCounts(moduleSummary.reasons)}` : '')
+      + (moduleSummary.afterBlocks ? `; the agent after its blocks: ${listCounts(moduleSummary.afterBlocks)}` : '')
+      + (moduleSummary.delegatedRuns ? `; ${moduleSummary.delegatedRuns} runs in delegated sessions` : '')
       + (moduleSummary.errors ? `; errors: ${listCounts(moduleSummary.errors)}` : ''));
   }
   if (decisionSummary.recent.length) {
@@ -80,39 +93,53 @@ export function readAllDecisionLogs(environment = process.env, homeDirectory = h
     .filter((repoLog) => repoLog.entries.length);
 }
 
-// What the person answered to each ask: the tool_result of that tool call in the session transcript
-// (`~/.claude/projects/*/<session>.jsonl`, and its subagents'), refused when Claude Code says so,
-// approved when the tool ran (even if it then failed). Calls with no transcript stay unknown.
-export function findAskOutcomes(logEntries, homeDirectory = homedir()) {
-  const askedToolUses = new Map();
-  for (const logEntry of logEntries) {
-    if (logEntry.decision !== 'ask' || !logEntry.toolUse || !logEntry.session) continue;
-    if (!askedToolUses.has(logEntry.session)) askedToolUses.set(logEntry.session, new Set());
-    askedToolUses.get(logEntry.session).add(logEntry.toolUse);
-  }
-  const askOutcomes = new Map();
+// The transcript files of a session on this machine: `~/.claude/projects/*/<session>.jsonl`, plus its
+// subagents' when `withSubagents`.
+function listSessionTranscriptPaths(sessionId, homeDirectory, { withSubagents = false } = {}) {
   const projectsDirectory = join(homeDirectory, '.claude', 'projects');
-  if (!askedToolUses.size || !existsSync(projectsDirectory)) return askOutcomes;
-  for (const projectFolderName of readdirSync(projectsDirectory)) {
+  if (!existsSync(projectsDirectory)) return [];
+  return readdirSync(projectsDirectory).flatMap((projectFolderName) => {
     const projectFolder = join(projectsDirectory, projectFolderName);
-    for (const [sessionId, toolUseIds] of askedToolUses) {
-      const subagentsFolder = join(projectFolder, sessionId, 'subagents');
-      const transcriptPaths = [join(projectFolder, `${sessionId}.jsonl`),
-        ...(existsSync(subagentsFolder) ? readdirSync(subagentsFolder).filter((fileName) => fileName.endsWith('.jsonl')).map((fileName) => join(subagentsFolder, fileName)) : [])];
-      for (const transcriptPath of transcriptPaths.filter((candidatePath) => existsSync(candidatePath))) {
-        for (const transcriptLine of readFileSync(transcriptPath, 'utf8').split('\n')) {
-          if (!transcriptLine.includes('"tool_result"')) continue;
-          let transcriptEvent;
-          try {
-            transcriptEvent = JSON.parse(transcriptLine);
-          } catch {
-            continue;
-          }
-          for (const contentBlock of Array.isArray(transcriptEvent.message?.content) ? transcriptEvent.message.content : []) {
-            if (contentBlock?.type !== 'tool_result' || !toolUseIds.has(contentBlock.tool_use_id)) continue;
-            const resultText = typeof contentBlock.content === 'string' ? contentBlock.content : JSON.stringify(contentBlock.content || '');
-            askOutcomes.set(contentBlock.tool_use_id, contentBlock.is_error && REFUSAL_TEXT.test(resultText) ? 'refused' : 'approved');
-          }
+    const subagentsFolder = join(projectFolder, sessionId, 'subagents');
+    return [join(projectFolder, `${sessionId}.jsonl`),
+      ...(withSubagents && existsSync(subagentsFolder) ? readdirSync(subagentsFolder).filter((fileName) => fileName.endsWith('.jsonl')).map((fileName) => join(subagentsFolder, fileName)) : [])];
+  }).filter((candidatePath) => existsSync(candidatePath));
+}
+
+function readTranscriptEvents(transcriptPath, lineFilter) {
+  return readFileSync(transcriptPath, 'utf8').split('\n').flatMap((transcriptLine) => {
+    if (!lineFilter(transcriptLine)) return [];
+    try {
+      return [JSON.parse(transcriptLine)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function groupBySession(logEntries, isWanted) {
+  const entriesBySession = new Map();
+  for (const logEntry of logEntries) {
+    if (!logEntry.session || !isWanted(logEntry)) continue;
+    if (!entriesBySession.has(logEntry.session)) entriesBySession.set(logEntry.session, []);
+    entriesBySession.get(logEntry.session).push(logEntry);
+  }
+  return entriesBySession;
+}
+
+// What the person answered to each ask: the tool_result of that tool call in the session transcript
+// (and its subagents'), refused when Claude Code says so, approved when the tool ran (even if it then
+// failed). Calls with no transcript stay unknown.
+export function findAskOutcomes(logEntries, homeDirectory = homedir()) {
+  const askOutcomes = new Map();
+  for (const [sessionId, askEntries] of groupBySession(logEntries, (logEntry) => logEntry.decision === 'ask' && logEntry.toolUse)) {
+    const toolUseIds = new Set(askEntries.map((askEntry) => askEntry.toolUse));
+    for (const transcriptPath of listSessionTranscriptPaths(sessionId, homeDirectory, { withSubagents: true })) {
+      for (const transcriptEvent of readTranscriptEvents(transcriptPath, (transcriptLine) => transcriptLine.includes('"tool_result"'))) {
+        for (const contentBlock of eventContentBlocks(transcriptEvent, 'tool_result')) {
+          if (!toolUseIds.has(contentBlock.tool_use_id)) continue;
+          const resultText = typeof contentBlock.content === 'string' ? contentBlock.content : JSON.stringify(contentBlock.content || '');
+          askOutcomes.set(contentBlock.tool_use_id, contentBlock.is_error && REFUSAL_TEXT.test(resultText) ? 'refused' : 'approved');
         }
       }
     }
@@ -120,11 +147,81 @@ export function findAskOutcomes(logEntries, homeDirectory = homedir()) {
   return askOutcomes;
 }
 
+const STOP_FEEDBACK_PREFIX = 'Stop hook feedback';
+const BLOCKING_MODULE = /(?:^|\n)ai1\/([a-z0-9-]+):/g;
+const OUTCOME_RANK = ['nothing', 'read', 'command', 'file', 'bundle'];
+const FILE_EDITING_TOOL_NAMES = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+// How close (ms) a block in the transcript must follow its log line to be the same block.
+const BLOCK_MATCH_MILLISECONDS = 60_000;
+
+// The strongest thing one tool call did: wrote the knowledge bundle, another file, ran a command that
+// may write, or only read.
+export function classifyToolUse(toolUse) {
+  const isBundlePath = (text) => /(?:^|[\s'"/])\.ai1\/okf\//.test(String(text || ''));
+  if (FILE_EDITING_TOOL_NAMES.has(toolUse.name)) return isBundlePath(toolUse.input?.file_path ?? toolUse.input?.notebook_path) ? 'bundle' : 'file';
+  if (!toolUseMayWriteFiles(toolUse)) return 'read';
+  return toolUse.name === 'Bash' && isBundlePath(toolUse.input?.command) ? 'bundle' : 'command';
+}
+
+// The turns ai1's Stop blocks forced, from a transcript: [{ atMilliseconds, modules, outcome }]. A
+// forced turn runs from the block to the next block or the next prompt of the person; its outcome is
+// the strongest of its tool calls (`nothing` when the agent only wrote text). Modules blocking together
+// share one turn, so they share its outcome.
+export function readForcedTurns(transcriptEvents) {
+  const forcedTurns = [];
+  let currentTurn = null;
+  for (const transcriptEvent of transcriptEvents) {
+    const messageContent = transcriptEvent.message?.content;
+    if (transcriptEvent.type === 'user' && typeof messageContent === 'string' && messageContent.startsWith(STOP_FEEDBACK_PREFIX)) {
+      const blockingModules = [...messageContent.matchAll(BLOCKING_MODULE)].map((moduleMatch) => moduleMatch[1]);
+      currentTurn = blockingModules.length ? { atMilliseconds: Date.parse(transcriptEvent.timestamp), modules: blockingModules, outcome: 'nothing' } : null;
+      if (currentTurn) forcedTurns.push(currentTurn);
+      continue;
+    }
+    if (isPersonPromptEvent(transcriptEvent)) {
+      currentTurn = null;
+      continue;
+    }
+    if (!currentTurn || transcriptEvent.type !== 'assistant') continue;
+    for (const toolUse of eventContentBlocks(transcriptEvent, 'tool_use')) {
+      const toolOutcome = classifyToolUse(toolUse);
+      if (OUTCOME_RANK.indexOf(toolOutcome) > OUTCOME_RANK.indexOf(currentTurn.outcome)) currentTurn.outcome = toolOutcome;
+    }
+  }
+  return forcedTurns;
+}
+
+// What the agent did in the turn each Stop block forced: Map of log entry -> outcome. Blocks with no
+// transcript, or none near the log line, are left out (unknown).
+export function findStopBlockOutcomes(logEntries, homeDirectory = homedir()) {
+  const blockOutcomes = new Map();
+  const isStopBlock = (logEntry) => logEntry.event === 'Stop' && logEntry.decision === 'block';
+  for (const [sessionId, blockEntries] of groupBySession(logEntries, isStopBlock)) {
+    const forcedTurns = listSessionTranscriptPaths(sessionId, homeDirectory).flatMap((transcriptPath) => readForcedTurns(readTranscriptEvents(transcriptPath,
+      (transcriptLine) => transcriptLine.includes('"type":"user"') || transcriptLine.includes('"type":"assistant"'))));
+    for (const blockEntry of blockEntries) {
+      const blockMilliseconds = Date.parse(blockEntry.at);
+      const forcedTurn = forcedTurns.find((candidateTurn) => candidateTurn.modules.includes(blockEntry.module)
+        && candidateTurn.atMilliseconds >= blockMilliseconds && candidateTurn.atMilliseconds - blockMilliseconds <= BLOCK_MATCH_MILLISECONDS);
+      if (forcedTurn) blockOutcomes.set(blockEntry, forcedTurn.outcome);
+    }
+  }
+  return blockOutcomes;
+}
+
+// Asks and Stop blocks answered from the transcripts, only for the entries the selection keeps (reading
+// transcripts is the slow part).
+function readOutcomes(logEntries, { sessionId, sinceHours, now = Date.now(), homeDirectory = homedir() }) {
+  const sinceMilliseconds = Number.isFinite(sinceHours) ? now - sinceHours * 3600 * 1000 : -Infinity;
+  const selectedEntries = logEntries.filter((logEntry) => (!sessionId || logEntry.session === sessionId) && Date.parse(logEntry.at) >= sinceMilliseconds);
+  return { askOutcomes: findAskOutcomes(selectedEntries, homeDirectory), blockOutcomes: findStopBlockOutcomes(selectedEntries, homeDirectory) };
+}
+
 export function summarizeAllRepos({ sinceHours, environment = process.env, homeDirectory = homedir(), now = Date.now() } = {}) {
   return readAllDecisionLogs(environment, homeDirectory).map((repoLog) => ({
     repo: repoLog.name,
     path: repoLog.path,
-    ...summarizeDecisionLog(repoLog.entries, { sinceHours, now, askOutcomes: findAskOutcomes(repoLog.entries, homeDirectory) }),
+    ...summarizeDecisionLog(repoLog.entries, { sinceHours, now, ...readOutcomes(repoLog.entries, { sinceHours, now, homeDirectory }) }),
   })).filter((repoSummary) => repoSummary.entries > 0);
 }
 
@@ -138,6 +235,7 @@ export function runLogCommand(sharedRoot, { sessionId, sinceHours, wantsJson, al
     const repoSummaries = summarizeAllRepos({ sinceHours, environment, homeDirectory });
     return wantsJson ? JSON.stringify(repoSummaries, null, 2) : formatAllReposSummary(repoSummaries);
   }
-  const decisionSummary = summarizeDecisionLog(readDecisionLog(sharedRoot, environment, homeDirectory), { sessionId, sinceHours });
+  const logEntries = readDecisionLog(sharedRoot, environment, homeDirectory);
+  const decisionSummary = summarizeDecisionLog(logEntries, { sessionId, sinceHours, ...readOutcomes(logEntries, { sessionId, sinceHours, homeDirectory }) });
   return wantsJson ? JSON.stringify(decisionSummary, null, 2) : formatDecisionSummary(decisionSummary);
 }

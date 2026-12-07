@@ -42,6 +42,12 @@ export function noticeDecision(moduleId, text) {
   return { kind: 'notice', moduleId, text };
 }
 
+// Which of a module's situations led to a decision, as a short code for the decision log
+// (`reason`), so `ai1 log` tells e.g. an okf-upkeep investigation reminder from a files one.
+export function withReasonCode(moduleDecision, reasonCode) {
+  return { ...moduleDecision, reasonCode };
+}
+
 export async function readHookInput(inputStream = process.stdin) {
   let rawInput = '';
   for await (const inputChunk of inputStream) rawInput += inputChunk;

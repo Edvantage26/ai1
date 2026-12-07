@@ -13,7 +13,7 @@
 
 import { existsSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
-import { allowDecision, blockDecision, noticeDecision } from '../core/hook-io.mjs';
+import { allowDecision, blockDecision, noticeDecision, withReasonCode } from '../core/hook-io.mjs';
 import { resolveStateDirectory, sessionStatePath, readStateText, writeStateText, shortHash, claimStopBlock } from '../core/session-state.mjs';
 import {
   resolveBundleDirectory, readBundleIndex, readBundleSpecVersion, newestModificationMilliseconds, buildMaintenanceRules,
@@ -189,7 +189,7 @@ function checkBundleStructure({ hookInput, projectRoot, stateDirectory, bundleDi
   const findingsText = [...conceptsWithoutOverviewReview, '--', ...conceptsMissingFromIndex].join('\n');
   if (!claimStopBlock(structurePath, findingsText, MAX_STRUCTURE_BLOCKS_PER_SESSION)) return allowDecision();
   const overviewPath = `${bundleRelativePath}/${overviewFileName(bundleDirectory)}`;
-  return blockDecision(MODULE_ID, buildStructureReminder(bundleRelativePath, overviewPath, conceptsWithoutOverviewReview, conceptsMissingFromIndex));
+  return withReasonCode(blockDecision(MODULE_ID, buildStructureReminder(bundleRelativePath, overviewPath, conceptsWithoutOverviewReview, conceptsMissingFromIndex)), 'structure');
 }
 
 // `checkStructure`: once the bundle validates (or cannot be validated), go on with checkBundleStructure.
@@ -207,7 +207,7 @@ function checkBundleValidity(validityContext, { checkStructure = false } = {}) {
   if (!validation.errors.length) return continueAfterValidation();
   const validatedPath = sessionStatePath(stateDirectory, hookInput.session_id, projectRoot, 'validated');
   if (!claimStopBlock(validatedPath, validation.errors.join('\n'), MAX_VALIDATION_BLOCKS_PER_SESSION)) return allowDecision();
-  return blockDecision(MODULE_ID, buildValidationReminder(bundleRelativePath, validation.errors));
+  return withReasonCode(blockDecision(MODULE_ID, buildValidationReminder(bundleRelativePath, validation.errors)), 'invalid');
 }
 
 export default {
@@ -292,13 +292,13 @@ export default {
           { projectRoot, bundleDirectory, stateDirectory, sessionStartMilliseconds },
           discardedPaths.map((discardedPath) => ({ path: discardedPath })),
         );
-        return blockDecision(MODULE_ID, buildDiscardedAttemptReminder(bundleRelativePath, discardedPaths, affectedConceptPaths));
+        return withReasonCode(blockDecision(MODULE_ID, buildDiscardedAttemptReminder(bundleRelativePath, discardedPaths, affectedConceptPaths)), 'discarded');
       }
       // Background agents still reading: nothing to write down yet, so the count waits for their reports.
       if (transcriptScan && transcriptScan.investigationCalls >= INVESTIGATION_CALLS_BEFORE_REMINDER && !transcriptScan.pendingBackgroundAgents) {
         scanState.investigationCalls = 0;
         writeStateText(scanStatePath, JSON.stringify(scanState));
-        return blockDecision(MODULE_ID, buildInvestigationReminder(bundleRelativePath, transcriptScan.investigationCalls));
+        return withReasonCode(blockDecision(MODULE_ID, buildInvestigationReminder(bundleRelativePath, transcriptScan.investigationCalls)), 'investigation');
       }
       return bundleChangedInSession ? checkBundleValidity(validityContext, { checkStructure: true }) : allowDecision();
     };
@@ -311,7 +311,7 @@ export default {
       } catch {
         // A broken map only drops the concept names.
       }
-      return blockDecision(MODULE_ID, buildCatchUpInstruction(catchUpsToTell, fileMap));
+      return withReasonCode(blockDecision(MODULE_ID, buildCatchUpInstruction(catchUpsToTell, fileMap)), 'catch-up');
     }
     if (!pendingFilesToRemind.length && !pendingMemories.length) return finishWithoutUpkeepReminder();
 
@@ -331,6 +331,6 @@ export default {
     }
     const specVersion = readBundleSpecVersion(indexText);
     const { affectedConceptPaths, undescribedFilePaths } = listAffectedConcepts({ projectRoot, bundleDirectory, stateDirectory, sessionStartMilliseconds }, pendingFilesToRemind);
-    return blockDecision(MODULE_ID, buildUpkeepReminder(bundleRelativePath, specVersion, pendingFilesToRemind, pendingMemories, affectedConceptPaths, undescribedFilePaths));
+    return withReasonCode(blockDecision(MODULE_ID, buildUpkeepReminder(bundleRelativePath, specVersion, pendingFilesToRemind, pendingMemories, affectedConceptPaths, undescribedFilePaths)), 'files');
   },
 };

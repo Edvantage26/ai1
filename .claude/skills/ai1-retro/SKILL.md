@@ -18,7 +18,9 @@ node bin/ai1 log --all --since 168 --json   # the last week; --since <hours> to 
 
 Use `node bin/ai1` from this repo (the installed `ai1` may be older). Per repo and module it gives
 runs, decisions, ms, characters added, errors by signature, the rules behind asks, and what the person
-answered to each ask (`asks`: approved / refused / unknown, read from the session transcripts). Logs of
+answered to each ask (`asks`: approved / refused / unknown, read from the session transcripts), what
+the agent did in the turn each Stop block forced (`afterBlocks`: bundle / file / command / read /
+nothing / unknown), the `reasons` behind a module's decisions and the ai1 `versions` that decided. Logs of
 repos unused for 7 days are already gone (state files expire), so a quiet repo simply does not appear.
 
 ## 2. Sort the findings
@@ -31,6 +33,8 @@ Go through every repo and module and keep only what calls for a change in ai1:
 | Likely false positive | a module or rule with 5+ asks and 80%+ approved | find the shape behind it (the rule id, the tool), propose a narrower rule, a better default or an `ignore_rules` example; never just drop the guard |
 | Refused often | many `refused` | the guard is doing its job; check its message helps the agent take the right path |
 | Slow | avg above 20 ms, or a max far above the average | profile the module; caches and incremental scans are the usual fix |
+| Empty blocks | a Stop module whose `afterBlocks` is mostly `nothing` or `read` (by `reasons` when it has them) | the situation that does not need a turn: fire less there, or only when something this session did changed |
+| Fixed already | a finding only in old `versions` | check it is gone in the current version before proposing anything |
 | Context-heavy | high `chars` per run on SessionStart / UserPromptSubmit | shorter text, or only when something changed (the prompt cache pays for every changed byte) |
 | Never fires | an enabled module with only `allow` in a week of real use | fine for guards; for briefs and recalls, ask whether it is needed |
 
