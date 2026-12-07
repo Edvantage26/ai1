@@ -202,6 +202,8 @@ test('a guard that asked shows as blocked; a confirmed command is allowed once i
   assert.deepEqual(firstRecord.denied, [{ tool: 'Bash', subject: blockedCommand }]);
 
   resumeDelegation({ sessionId: firstRecord.session_id, answerText: 'sí, hazlo', allowOnceSubject: blockedCommand, launchRoot, environment, runCommand });
+  const resumedArguments = claudeCalls.at(-1).programArguments;
+  assert.ok(resumedArguments.includes(`Bash(${blockedCommand})`), 'Claude Code\'s own prompt for it is allowed too, not only ai1\'s guard');
   const dangerInput = { hookInput: { session_id: firstRecord.session_id, cwd: targetRoot, tool_name: 'Bash', tool_input: { command: blockedCommand } }, projectRoot: targetRoot, moduleOptions: {}, environment };
   assert.equal(dangerModule.run(dangerInput).kind, 'allow', 'the confirmed command goes through once');
   assert.equal(dangerModule.run(dangerInput).kind, 'ask', 'and asks again the next time');

@@ -46,7 +46,12 @@ export function runDelegateCommand(workingDirectory, commandArguments, { readOpt
   }
   if (environment.AI1_DELEGATION && subcommandName !== 'show') throw new Error(ONE_LEVEL_REFUSAL);
   // A background tool call shorter than the run cuts it (seen 2026-11-30: killed at 30 minutes, exit 137).
-  const noticeTimeout = (timeoutMinutes = Number(readOption('--timeout')) || DEFAULT_TIMEOUT_MINUTES) => writeNotice(`ai1 delegate: the run may take up to ${timeoutMinutes} minutes; give the tool call that runs it a longer timeout (${(timeoutMinutes + 5) * 60_000} ms) or it is cut before it ends.`);
+  // The watch line goes with every run, not only in the skill: a conversation that loaded the skill before
+  // `watch` existed keeps its old text (seen 2026-12-07: a run launched after the release was not watched).
+  const noticeTimeout = (timeoutMinutes = Number(readOption('--timeout')) || DEFAULT_TIMEOUT_MINUTES) => writeNotice([
+    `ai1 delegate: the run may take up to ${timeoutMinutes} minutes; give the tool call that runs it a longer timeout (${(timeoutMinutes + 5) * 60_000} ms) or it is cut before it ends.`,
+    'Run it in the background and arm the Monitor tool with `ai1 delegate watch` (timeout 1800000 ms; re-arm it when it expires while the run goes on): each status change and a heartbeat every 15 minutes reach you; tell the person each in a sentence.',
+  ].join('\n'));
 
   if (subcommandName === 'allow') {
     const becauseText = readOption('--because');

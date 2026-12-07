@@ -14,7 +14,8 @@
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { splitSimpleCommands } from '../core/shell-parse.mjs';
 import { describeOwningRepository } from '../core/owning-repo.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 import { resolveClaudeCommand } from '../session/claude-command.mjs';
@@ -365,6 +366,18 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
 // tool the repository does not allow, so a delegated session usually stops at its first write.
 export const NO_PERMISSION_MODE_WARNING = 'no permission mode: the caller\'s mode was not found and none was given, so the delegated session ran in the default mode, where tools outside the repository\'s allow list are denied. Resume (or start) with --permission-mode <the mode of this session> if it was blocked.';
 
+// Claude Code allow rules for a one-time allow: the person confirmed it, but in `claude -p` with
+// `--permission-prompts none` Claude Code's own prompt for it (auto mode's classifier, a file outside the
+// allow list) is a denial that ai1's one-time allow does not lift. Seen 2026-12-06: `rm venv` confirmed with
+// --allow-once was denied twice. A file path gets Edit and Write rules; a command, its whole line and each
+// simple command in it, as written.
+export function allowOnceToolRules(allowOnceSubject) {
+  const subjectText = String(allowOnceSubject || '').trim();
+  if (!subjectText) return [];
+  if (isAbsolute(subjectText) && !/\s/.test(subjectText)) return [`Edit(${subjectText})`, `Write(${subjectText})`];
+  return [...new Set([subjectText, ...splitSimpleCommands(subjectText).map((simpleCommand) => simpleCommand.text)])].map((commandText) => `Bash(${commandText})`);
+}
+
 // Resumes a delegated session with the person's answer; `allowOnceSubject` is a command (or file) a
 // guard asked about that the person confirmed, allowed once in that session.
 export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, environment = process.env, runCommand = runExternalCommand }) {
@@ -384,7 +397,7 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   const commandResult = runClaude({
     repoRoot: baseRecord.repo,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), ...unattendedArguments(), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
+    claudeArguments: ['-p', ...allowedToolArguments([...toAllowedToolRules(repositoryGrants), ...allowOnceToolRules(allowOnceSubject)]), ...unattendedArguments(), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
     claudeCommand: claudeCommand || baseRecord.claude_command,
     environment,
     runCommand,

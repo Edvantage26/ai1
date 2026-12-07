@@ -139,6 +139,7 @@ test('ai1 delegate says how long the run may take, so the tool call that runs it
   const readOption = (optionName) => ({ '--cwd': engineRoot, '--timeout': '90' })[optionName];
   runDelegateCommand(conductorRoot, ['--cwd', engineRoot, '--timeout', '90', 'Do it'], { readOption, environment, runCommand, writeOutput: () => {}, writeNotice: (noticeText) => notices.push(noticeText) });
   assert.match(notices.join('\n'), /up to 90 minutes; give the tool call that runs it a longer timeout \(5700000 ms\)/);
+  assert.match(notices.join('\n'), /arm the Monitor tool with `ai1 delegate watch`/, 'every run reminds the watch, whatever skill text the conversation has');
 });
 
 test('ai1 delegate list shows the delegations of this machine, a running one included [conductor-grants:S10]', () => {

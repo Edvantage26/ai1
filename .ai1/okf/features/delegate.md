@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-06T18:31:28Z'
+  at: '2026-12-07T05:17:40Z'
 ---
 
 # What it does
@@ -156,6 +156,14 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   prints the run's timeout to stderr: a background Bash call (30 minutes by default) killed a 60-minute
   run on 2026-11-30 (exit 137). Under `AI1_DELEGATION`, `ai1 delegate` and `ai1 fork` refuse
   (`ONE_LEVEL_REFUSAL`): the child hands the need back with `needs-input`.
+  Since 2026-12-07 every start and resume also prints, with the timeout notice, the line to arm it: a
+  conversation that loaded the skill before `watch` existed keeps its old text, and a run launched after the
+  release went unwatched.
+- **`--allow-once` reaches Claude Code too (since 2026-12-07):** the resume also passes the confirmed subject
+  as `--allowedTools` rules (`allowOnceToolRules`: the whole command and each simple command in it; a file
+  path, Edit and Write). Before, it lifted only ai1's guards: Claude Code's own prompt (auto mode's
+  classifier) stayed a denial under `--permission-prompts none`; a confirmed `rm venv` was denied twice and the
+  conversation in charge ended up doing the rest of the step itself.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with
