@@ -378,11 +378,26 @@ export function allowOnceToolRules(allowOnceSubject) {
   return [...new Set([subjectText, ...splitSimpleCommands(subjectText).map((simpleCommand) => simpleCommand.text)])].map((commandText) => `Bash(${commandText})`);
 }
 
+// Closes a delegation that stopped (blocked, needs-input, failed, done) and will not be resumed: its work
+// was finished another way or dropped. Its record stays, with the earlier status and why, so
+// `ai1 delegate list` no longer shows it as waiting. Seen 2026-12-06: a run left `blocked` after the
+// conversation in charge finished its step itself kept showing as blocked.
+export function closeDelegation(sessionId, reasonText, environment = process.env) {
+  const delegationRecord = readDelegationRecord(sessionId, environment);
+  if (!delegationRecord) throw new Error(`no delegation ${sessionId} recorded on this machine`);
+  if (!reasonText || !String(reasonText).trim()) throw new Error('say why it is closed (--because "<why>")');
+  if (delegationRecord.status === 'running') throw new Error(`delegation ${sessionId} is still running: wait for it to stop`);
+  const closedRecord = { ...delegationRecord, status: 'closed', closed_from: delegationRecord.status, closed_because: String(reasonText).trim(), updated_at: new Date().toISOString() };
+  closedRecord.record_path = saveRecord(closedRecord, environment);
+  return closedRecord;
+}
+
 // Resumes a delegated session with the person's answer; `allowOnceSubject` is a command (or file) a
 // guard asked about that the person confirmed, allowed once in that session.
 export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, environment = process.env, runCommand = runExternalCommand }) {
   const baseRecord = readDelegationRecord(sessionId, environment);
   if (!baseRecord) throw new Error(`no delegation ${sessionId} recorded on this machine`);
+  if (baseRecord.status === 'closed') throw new Error(`delegation ${sessionId} was closed (${baseRecord.closed_because}): start a new one`);
   if (!answerText || !String(answerText).trim()) throw new Error('give the person\'s answer to resume with');
   if (allowOnceSubject) grantOneTimeAllow(sessionId, baseRecord.repo, allowOnceSubject, environment);
   if (permissionMode) baseRecord.permission_mode = permissionMode;

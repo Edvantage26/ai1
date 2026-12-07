@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DELEGATE_RESULT_SCHEMA, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
+import { DELEGATE_RESULT_SCHEMA, closeDelegation, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
 import { rememberPermissionMode } from '../src/delegate/delegate-state.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import dangerModule from '../src/guards/danger.mjs';
@@ -337,4 +337,16 @@ test('a delegation that overlapped another one in the same repo says so: their c
   assert.ok(reviewRecord.concurrency_warning.includes(`ai1 verify --cwd ${targetRoot}`), 'asks to verify the final branch before pushing');
   const aloneRecord = startDelegation({ targetDirectory: createRepository(join(targetRoot, '..'), 'alone', { features: {} }), briefPath, permissionMode: 'auto', environment, runCommand: fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'ok' } })).runCommand });
   assert.equal(aloneRecord.concurrent_delegations, undefined, 'a delegation alone in its repo says nothing');
+});
+
+test('a stopped delegation that will not be resumed is closed with why, keeps its earlier status, and cannot be resumed', () => {
+  const { targetRoot, environment } = createWorkspace();
+  const { runCommand } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'needs-input', question: 'Approve the design?', report: 'Waiting.' } }));
+  const waitingRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Build it', permissionMode: 'auto', environment, runCommand });
+  assert.throws(() => closeDelegation(waitingRecord.session_id, '', environment), /say why/);
+  const closedRecord = closeDelegation(waitingRecord.session_id, 'finished from the conversation in charge', environment);
+  assert.equal(closedRecord.status, 'closed');
+  assert.equal(closedRecord.closed_from, 'needs-input');
+  assert.equal(closedRecord.closed_because, 'finished from the conversation in charge');
+  assert.throws(() => resumeDelegation({ sessionId: waitingRecord.session_id, answerText: 'yes', environment, runCommand }), /was closed/);
 });

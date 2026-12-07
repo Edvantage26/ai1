@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T05:17:40Z'
+  at: '2026-12-07T05:22:27Z'
 ---
 
 # What it does
@@ -164,6 +164,11 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   path, Edit and Write). Before, it lifted only ai1's guards: Claude Code's own prompt (auto mode's
   classifier) stayed a denial under `--permission-prompts none`; a confirmed `rm venv` was denied twice and the
   conversation in charge ended up doing the rest of the step itself.
+- **`ai1 delegate close <id> --because "<why>"` (since 2026-12-07, `closeDelegation`):** a stopped run
+  (blocked, needs-input, failed, done) that will not be resumed gets status `closed`, with `closed_from` and
+  `closed_because`; a running one is refused, and a closed one cannot be resumed. The skill asks the
+  conversation in charge to close what it finished another way or dropped. Why: a run left `blocked` after the
+  conversation in charge finished its step itself kept showing as waiting in `ai1 delegate list`.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with

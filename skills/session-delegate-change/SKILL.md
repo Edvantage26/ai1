@@ -99,6 +99,10 @@ repository it stops with `needs-input` naming it, and you (the conversation in c
 | `blocked` | A guard of that repository refused or asked to confirm `denied`. Tell the person what it wanted to run and why. Only if they say yes to that exact command: `ai1 delegate --resume <session_id> --allow-once "<command>" "<their answer>"`. A refusal (deny) cannot be lifted this way. |
 | `failed` | Tell the person what is known (`summary`, `exit_code`); do not retry blindly. |
 
+A stopped delegation you will not resume (its work was finished another way, or dropped): close it,
+`ai1 delegate close <session_id> --because "<why>"`, so `ai1 delegate list` does not keep showing it as
+waiting.
+
 A result with `warning` (no permission mode, an older run) usually ends `blocked` at the first write:
 resume it with `--permission-mode <this session's mode>` instead of answering the question it asks about
 permissions.
