@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T07:59:59Z'
+  at: '2026-12-07T08:17:31Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -822,6 +822,13 @@ or built; findings only.
   blanket retries hide bugs ([devops.com](https://devops.com/your-ci-retries-are-hiding-real-bugs)).
 - The AGENTS.md testing section ([agents.md guide](https://mintlify.com/agentsmd/agents.md/guides/what-to-include)):
   where tests live, how to run one, what must pass for done; stale commands mislead agents.
+
+- Claude Code natively (docs read 2026-12-07): bundled `/verify` and `/run` drive the running app
+  *without* tests or type checks and record a launch recipe in `.claude/skills/verify/` or `run-<name>/`
+  (a possible source for a suite's `needs`); the hooks guide's test example is an experimental `agent`
+  Stop hook running the suite (a model call and a full run per stop); command hooks with `async` /
+  `asyncRewake` run in the background and wake Claude on exit code 2, a way to run a slow suite after
+  edits without blocking. No tiers, affected-test selection, environment checks or coverage of suites.
 
 Ideas on the table (not decided): `fast` (+ optional `affected`) per stop and `full` with `paths` and
 `needs` at `worktree finish` / `plan-done`; "not run: missing X" never counted as green; a detector of
