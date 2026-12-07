@@ -84,6 +84,10 @@ its end; a terminal status still comes with the run's own result. The result is 
 and what that repository's ai1 recorded when the session stopped: `verify` (`passed`, `failed`,
 `not-run`, `none`) and `open_plans` (a plan waiting for approval comes back as `needs-input`).
 The delegated run inherits this session's permission mode (`--permission-mode` overrides it).
+It also runs at the person's default effort and model: for mechanical work (a rename, applying a design
+already approved, closing a worktree) pass `--effort medium` or `--effort low` (kept on resume); keep the
+default for design, opinion and review. `--model <model>` only when the person asks for one. The JSON you
+get leaves out the branch heads at start and lists at most 30 changed files (`show` prints it whole).
 Claude Code is started with `claude`; where a plain `claude` is not logged in, pass how to start it
 (`--claude-command "<cmd>"`, or `AI1_CLAUDE_COMMAND`): the person's customization below says which, if any.
 Without any mode it refuses before starting and recommends `--permission-mode auto`.

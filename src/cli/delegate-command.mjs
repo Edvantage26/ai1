@@ -13,14 +13,14 @@
 
 import { resolve } from 'node:path';
 import { describeOwningRepository } from '../core/owning-repo.mjs';
-import { DEFAULT_TIMEOUT_MINUTES, listDelegations, readDelegationRecord, resumeDelegation, startDelegation, closeDelegation } from '../delegate/delegate-session.mjs';
+import { DEFAULT_TIMEOUT_MINUTES, listDelegations, readDelegationRecord, resumeDelegation, startDelegation, closeDelegation, compactRecordForCaller } from '../delegate/delegate-session.mjs';
 import { DEFAULT_HEARTBEAT_MINUTES, watchDelegations } from '../delegate/delegate-watch.mjs';
 import { allowRepository } from '../delegate/delegate-state.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 
-export const DELEGATE_USAGE = 'usage: ai1 delegate --cwd <repo> (--brief <file> | "<task>") [--plan <plan.md>] [--design --joint <joint plan.md>] [--permission-mode <mode>] [--max-turns <n>] [--timeout <minutes>] [--claude-command "<cmd>"] | --resume <session-id> [--allow-once "<command>"] [--permission-mode <mode>] "<answer>" | allow <repo> --because "<the person\'s words>" | show <session-id> | close <session-id> --because "<why>" | list | watch [--every <minutes>]';
+export const DELEGATE_USAGE = 'usage: ai1 delegate --cwd <repo> (--brief <file> | "<task>") [--plan <plan.md>] [--design --joint <joint plan.md>] [--permission-mode <mode>] [--max-turns <n>] [--timeout <minutes>] [--effort <low|medium|high|xhigh|max>] [--model <model>] [--claude-command "<cmd>"] | --resume <session-id> [--allow-once "<command>"] [--permission-mode <mode>] "<answer>" | allow <repo> --because "<the person\'s words>" | show <session-id> | close <session-id> --because "<why>" | list | watch [--every <minutes>]';
 
-const OPTIONS_WITH_VALUE = new Set(['--cwd', '--brief', '--plan', '--joint', '--permission-mode', '--max-turns', '--timeout', '--resume', '--allow-once', '--because', '--claude-command', '--every']);
+const OPTIONS_WITH_VALUE = new Set(['--cwd', '--brief', '--plan', '--joint', '--permission-mode', '--max-turns', '--timeout', '--resume', '--allow-once', '--because', '--claude-command', '--every', '--effort', '--model']);
 
 // Said to a delegated session that tries to delegate or fork: only the conversation in charge does.
 export const ONE_LEVEL_REFUSAL = 'this is a delegated session (AI1_DELEGATION): it does not delegate or fork again. If the work needs a change in another repository, stop with status needs-input and the question `<repo> needs <the change>`; the conversation in charge delegates it.';
@@ -83,14 +83,14 @@ export function runDelegateCommand(workingDirectory, commandArguments, { readOpt
   const positionalText = listPositionalArguments(commandArguments).join(' ').trim();
   if (readOption('--resume')) {
     noticeTimeout();
-    printJson(resumeDelegation({ sessionId: readOption('--resume'), answerText: positionalText, allowOnceSubject: readOption('--allow-once'), permissionMode: readOption('--permission-mode'), timeoutMinutes: readOption('--timeout'), claudeCommand: readOption('--claude-command'), environment, runCommand }));
+    printJson(compactRecordForCaller(resumeDelegation({ sessionId: readOption('--resume'), answerText: positionalText, allowOnceSubject: readOption('--allow-once'), permissionMode: readOption('--permission-mode'), timeoutMinutes: readOption('--timeout'), claudeCommand: readOption('--claude-command'), effort: readOption('--effort'), model: readOption('--model'), environment, runCommand })));
     return 0;
   }
   if (readOption('--cwd')) {
     // `--design`: a design session for that repository's part of a joint plan (`--joint <plan.md>`).
     if (commandArguments.includes('--design') !== Boolean(readOption('--joint'))) throw new Error('--design and --joint <joint plan.md> go together');
     noticeTimeout();
-    printJson(startDelegation({
+    printJson(compactRecordForCaller(startDelegation({
       targetDirectory: resolve(workingDirectory, readOption('--cwd')),
       briefPath: readOption('--brief') ? resolve(workingDirectory, readOption('--brief')) : null,
       taskText: positionalText,
@@ -98,12 +98,14 @@ export function runDelegateCommand(workingDirectory, commandArguments, { readOpt
       planPath: readOption('--plan') ? resolve(workingDirectory, readOption('--plan')) : null,
       permissionMode: readOption('--permission-mode'),
       maxTurns: readOption('--max-turns'),
+      effort: readOption('--effort'),
+      model: readOption('--model'),
       timeoutMinutes: readOption('--timeout'),
       claudeCommand: readOption('--claude-command'),
       callerSessionId,
       environment,
       runCommand,
-    }));
+    })));
     return 0;
   }
   writeOutput(DELEGATE_USAGE);

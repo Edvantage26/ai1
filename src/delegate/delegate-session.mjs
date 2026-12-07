@@ -323,8 +323,30 @@ function finishRun({ baseRecord, commandResult, runCommand, environment }) {
   return delegationRecord;
 }
 
+// Effort levels `claude --effort` takes (Claude Code 2.1.319); a delegated run uses the person's default
+// unless the caller lowers it for mechanical work.
+export const DELEGATE_EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+// --effort and --model for the run, checked; reused on resume unless given again.
+function modelArguments({ effort, model }) {
+  if (effort && !DELEGATE_EFFORT_LEVELS.includes(effort)) throw new Error(`--effort must be one of ${DELEGATE_EFFORT_LEVELS.join(', ')}`);
+  return [...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : [])];
+}
+
+const MAX_LISTED_CHANGED_FILES = 30;
+
+// What the caller gets on stdout: the record without what only ai1 needs (the branch heads at start) and
+// with at most 30 changed files (and their count), so each result does not fill the conversation in charge
+// (seen 2026-12-07: 4 to 11 KB a run, 36 KB with 660 changed files). `ai1 delegate show` prints it whole.
+export function compactRecordForCaller(delegationRecord) {
+  const { start_snapshot: startSnapshot, ...callerRecord } = delegationRecord;
+  const changedFiles = delegationRecord.changed_files || [];
+  if (changedFiles.length <= MAX_LISTED_CHANGED_FILES) return callerRecord;
+  return { ...callerRecord, changed_files: changedFiles.slice(0, MAX_LISTED_CHANGED_FILES), changed_files_count: changedFiles.length, changed_files_note: `first ${MAX_LISTED_CHANGED_FILES} of ${changedFiles.length}; ai1 delegate show ${delegationRecord.session_id} lists them all` };
+}
+
 // Starts a delegated session in `targetDirectory` with the brief (a file) or an inline task.
-export function startDelegation({ targetDirectory, briefPath, taskText, jointPlanPath, planPath, permissionMode, maxTurns, timeoutMinutes, claudeCommand, callerSessionId, environment = process.env, runCommand = runExternalCommand }) {
+export function startDelegation({ targetDirectory, briefPath, taskText, jointPlanPath, planPath, permissionMode, maxTurns, timeoutMinutes, claudeCommand, callerSessionId, effort, model, environment = process.env, runCommand = runExternalCommand }) {
   const repoRoot = describeOwningRepository(resolve(targetDirectory), resolve(targetDirectory))?.repoRoot;
   if (!repoRoot) throw new Error(`${targetDirectory} is not inside a git repository`);
   let briefText = taskText ? String(taskText).trim() : '';
@@ -339,6 +361,7 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
   const finishProtocol = jointPlanPath ? buildDesignProtocol({ jointPlanPath, repoRoot }) : buildChangeProtocol(repositoryGrants);
   const effectivePermissionMode = permissionMode || planPermissionMode || readRememberedPermissionMode(callerSessionId, environment) || null;
   if (!effectivePermissionMode) throw new Error(NO_PERMISSION_MODE_REFUSAL);
+  const runModelArguments = modelArguments({ effort, model });
   const sessionId = randomUUID();
   const startedAt = new Date().toISOString();
   const startSnapshot = snapshotRepository(repoRoot, runCommand);
@@ -347,13 +370,14 @@ export function startDelegation({ targetDirectory, briefPath, taskText, jointPla
     ...(planPath ? { plan_path: resolve(planPath), grants: repositoryGrants.map((grant) => grant.text) } : {}),
     permission_mode: effectivePermissionMode, claude_command: claudeCommand || null, timeout_minutes: Number(timeoutMinutes) || DEFAULT_TIMEOUT_MINUTES,
     start_snapshot: startSnapshot, started_at: startedAt, caller_session_id: callerSessionId || null,
+    ...(effort ? { effort } : {}), ...(model ? { model } : {}),
   };
   // Saved before the run: `ai1 delegate list` shows it while it works, and its ai1 reads the plan from it.
   saveRecord({ ...baseRecord, status: 'running', runs: 0, updated_at: startedAt }, environment);
   const commandResult = runClaude({
     repoRoot,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), ...unattendedArguments(), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), ...promptArguments(`${briefText}\n\n${finishProtocol}`)],
+    claudeArguments: ['-p', ...allowedToolArguments(toAllowedToolRules(repositoryGrants)), ...unattendedArguments(), '--output-format', 'json', '--session-id', sessionId, ...permissionArguments(effectivePermissionMode), ...runModelArguments, ...(maxTurns ? ['--max-turns', String(maxTurns)] : []), ...promptArguments(`${briefText}\n\n${finishProtocol}`)],
     claudeCommand,
     environment,
     runCommand,
@@ -394,13 +418,15 @@ export function closeDelegation(sessionId, reasonText, environment = process.env
 
 // Resumes a delegated session with the person's answer; `allowOnceSubject` is a command (or file) a
 // guard asked about that the person confirmed, allowed once in that session.
-export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, environment = process.env, runCommand = runExternalCommand }) {
+export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, effort, model, environment = process.env, runCommand = runExternalCommand }) {
   const baseRecord = readDelegationRecord(sessionId, environment);
   if (!baseRecord) throw new Error(`no delegation ${sessionId} recorded on this machine`);
   if (baseRecord.status === 'closed') throw new Error(`delegation ${sessionId} was closed (${baseRecord.closed_because}): start a new one`);
   if (!answerText || !String(answerText).trim()) throw new Error('give the person\'s answer to resume with');
   if (allowOnceSubject) grantOneTimeAllow(sessionId, baseRecord.repo, allowOnceSubject, environment);
   if (permissionMode) baseRecord.permission_mode = permissionMode;
+  if (effort) baseRecord.effort = effort;
+  if (model) baseRecord.model = model;
   // The plan's grants as they are now: approved and open, or none (expired, changed after the yes).
   const repositoryGrants = baseRecord.plan_path && readActiveGrants(baseRecord.plan_path, environment).active ? readPlanGrantsFor(baseRecord.plan_path, baseRecord.repo, environment).repositoryGrants : [];
   saveRecord({ ...baseRecord, status: 'running', updated_at: new Date().toISOString() }, environment);
@@ -412,7 +438,7 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   const commandResult = runClaude({
     repoRoot: baseRecord.repo,
     sessionId,
-    claudeArguments: ['-p', ...allowedToolArguments([...toAllowedToolRules(repositoryGrants), ...allowOnceToolRules(allowOnceSubject)]), ...unattendedArguments(), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...promptArguments(resumeText)],
+    claudeArguments: ['-p', ...allowedToolArguments([...toAllowedToolRules(repositoryGrants), ...allowOnceToolRules(allowOnceSubject)]), ...unattendedArguments(), '--output-format', 'json', '--resume', sessionId, ...permissionArguments(permissionMode || baseRecord.permission_mode), ...modelArguments({ effort: baseRecord.effort, model: baseRecord.model }), ...promptArguments(resumeText)],
     claudeCommand: claudeCommand || baseRecord.claude_command,
     environment,
     runCommand,

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DELEGATE_RESULT_SCHEMA, closeDelegation, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
+import { DELEGATE_RESULT_SCHEMA, closeDelegation, compactRecordForCaller, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
 import { rememberPermissionMode } from '../src/delegate/delegate-state.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import dangerModule from '../src/guards/danger.mjs';
@@ -349,4 +349,28 @@ test('a stopped delegation that will not be resumed is closed with why, keeps it
   assert.equal(closedRecord.closed_from, 'needs-input');
   assert.equal(closedRecord.closed_because, 'finished from the conversation in charge');
   assert.throws(() => resumeDelegation({ sessionId: waitingRecord.session_id, answerText: 'yes', environment, runCommand }), /was closed/);
+});
+
+test('effort and model go to the delegated run, are kept for its resume, and a wrong effort refuses before starting', () => {
+  const { targetRoot, environment } = createWorkspace();
+  const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'needs-input', question: 'Which branch?', report: 'Waiting.' } }));
+  const firstRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Rename the helper', permissionMode: 'auto', effort: 'low', model: 'sonnet', environment, runCommand });
+  const startArguments = claudeCalls[0].programArguments;
+  assert.equal(startArguments[startArguments.indexOf('--effort') + 1], 'low');
+  assert.equal(startArguments[startArguments.indexOf('--model') + 1], 'sonnet');
+  resumeDelegation({ sessionId: firstRecord.session_id, answerText: 'main', environment, runCommand });
+  const resumeArguments = claudeCalls[1].programArguments;
+  assert.equal(resumeArguments[resumeArguments.indexOf('--effort') + 1], 'low', 'the resume keeps the effort');
+  assert.throws(() => startDelegation({ targetDirectory: targetRoot, taskText: 'x', permissionMode: 'auto', effort: 'tiny', environment, runCommand }), /--effort must be one of/);
+  assert.equal(claudeCalls.length, 2, 'nothing ran for the wrong effort');
+});
+
+test('the caller gets the record without the start snapshot and at most 30 changed files; show keeps it whole', () => {
+  const changedFiles = Array.from({ length: 45 }, (_, fileIndex) => `src/file-${fileIndex}.js`);
+  const callerRecord = compactRecordForCaller({ session_id: 's-1', status: 'done', start_snapshot: { branchHeads: { main: 'abc' } }, changed_files: changedFiles });
+  assert.equal(callerRecord.start_snapshot, undefined);
+  assert.equal(callerRecord.changed_files.length, 30);
+  assert.equal(callerRecord.changed_files_count, 45);
+  assert.match(callerRecord.changed_files_note, /ai1 delegate show s-1/);
+  assert.deepEqual(compactRecordForCaller({ session_id: 's-2', changed_files: ['a.js'] }).changed_files, ['a.js']);
 });

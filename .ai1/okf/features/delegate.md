@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T06:34:41Z'
+  at: '2026-12-07T08:43:18Z'
 ---
 
 # What it does
@@ -174,6 +174,12 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   checkout of a repo with worktrees). The refusal for a `.ai1/work/handoffs/` path now says to run `brief-path`
   from the conversation's own folder; the skill says it too. Seen that day: an agent did that, blamed the
   guard, wrote its briefs to /tmp and offered a personal rule to keep doing so.
+- **Leaner runs and results (since 2026-12-07):** `--effort <low|medium|high|xhigh|max>` and `--model` go to
+  `claude -p` and are kept in the record for resume (a wrong effort refuses before anything runs); the skill
+  lowers the effort for mechanical work only. The JSON printed to the caller (`compactRecordForCaller`) drops
+  `start_snapshot` and caps `changed_files` at 30 with their count; the saved record and `show` keep all. Measured
+  that day: 4 to 11 KB per result, 36 KB with 660 changed files; a design run, 28 turns and ~50k output tokens.
+  `--bare` was ruled out: it skips hooks (no ai1 in the target), CLAUDE.md discovery and subscription auth.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with
