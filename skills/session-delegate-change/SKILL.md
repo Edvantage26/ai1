@@ -29,8 +29,9 @@ skills, plugins or MCP servers; name in the brief the files already changed from
 
 ## 1. Write the brief
 
-Get a path with `ai1 fork brief-path <slug>` and write there what the delegated session needs, and only
-that: it does not see this conversation.
+Get a path with `ai1 fork brief-path <slug>`, run from this conversation's own folder (it answers for the
+repository it runs in: after `cd` into the other repository it gives a path there, which its guards refuse),
+and write there what the delegated session needs, and only that: it does not see this conversation.
 
 Write it for **that repository's purpose**, not this project's: read what it is for first (its CLAUDE.md,
 the overview of its bundle). A shared engine, library or plugin serves many projects: ask for the

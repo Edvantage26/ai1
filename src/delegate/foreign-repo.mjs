@@ -161,7 +161,14 @@ export function describeForeignEdits(hookInput, projectRoot, launchHasAi1, envir
   return { delegatedRepositories, plainRepositories, allowedTargets, hotTargets };
 }
 
+// A delegation brief written into the other repository: `ai1 fork brief-path` run after `cd` into it gives a
+// path there (seen 2026-12-07: the agent then wrote briefs to /tmp, blaming the guard).
+const HANDOFF_PATH_PATTERN = /[\\/]\.ai1[\\/]work[\\/]handoffs[\\/]/;
+
 function describeMainCheckoutEdit(mainCheckout, rawPath) {
+  if (HANDOFF_PATH_PATTERN.test(rawPath)) {
+    return `${quotePath(rawPath)} is a handoff in ${quotePath(mainCheckout)}, the other repository: a brief you delegate lives in this conversation's own repository. Run \`ai1 fork brief-path <slug>\` from this conversation's folder, without \`cd\` into the other repository, and pass that path to \`ai1 delegate --brief\`.`;
+  }
   return [
     `${quotePath(rawPath)} is in the main checkout of ${quotePath(mainCheckout)}, a repository with ai1 that works in worktrees: hot edits go in a worktree of it.`,
     `Create one there (\`cd ${mainCheckout} && ai1 worktree create <name>\`), make the change inside it, commit in its branch and close it with \`ai1 worktree finish <name>\` from that repository (nothing is pushed).`,

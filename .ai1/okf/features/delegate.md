@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T05:22:27Z'
+  at: '2026-12-07T06:34:41Z'
 ---
 
 # What it does
@@ -169,6 +169,11 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   `closed_because`; a running one is refused, and a closed one cannot be resumed. The skill asks the
   conversation in charge to close what it finished another way or dropped. Why: a run left `blocked` after the
   conversation in charge finished its step itself kept showing as waiting in `ai1 delegate list`.
+- **A brief written into the other repo (since 2026-12-07):** `ai1 fork brief-path` answers for the repo it
+  runs in, so after `cd` into the target it gives a handoff path there, which `foreign-repo` refuses (main
+  checkout of a repo with worktrees). The refusal for a `.ai1/work/handoffs/` path now says to run `brief-path`
+  from the conversation's own folder; the skill says it too. Seen that day: an agent did that, blamed the
+  guard, wrote its briefs to /tmp and offered a personal rule to keep doing so.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with

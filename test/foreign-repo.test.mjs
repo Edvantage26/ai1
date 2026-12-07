@@ -322,3 +322,12 @@ test('reading another repo with its own bundle through the shell points to that 
   const subagentOutput = runHookEvent('PreToolUse', shellPayload(`cd ${siblingRoot} && grep -rn app src`, 'agent-1'), { environment, reportInternalError: () => {} });
   assert.ok(subagentOutput.hookSpecificOutput.additionalContext.includes(bundleIndex), 'a subagent gets its own pointer');
 });
+
+test('a delegation brief written into the other repo is refused saying to run brief-path from this conversation\'s folder', () => {
+  const { workspaceRoot, launchRoot, environment } = createWorkspace();
+  const hotRoot = createRepository(workspaceRoot, 'hot-worktrees', HOT_SIBLING_WITH_WORKTREES);
+  const handoffPath = join(hotRoot, '.ai1', 'work', 'handoffs', 'fix-it.md');
+  const hookOutput = runHookEvent('PreToolUse', { ...editPayload(launchRoot, handoffPath, 'Write'), tool_input: { file_path: handoffPath, content: '# brief\n' } }, { environment, reportInternalError: () => {} });
+  assert.equal(decisionOf(hookOutput), 'deny');
+  assert.match(hookOutput.hookSpecificOutput.permissionDecisionReason, /brief you delegate lives in this conversation's own repository[\s\S]*without `cd` into the other repository/);
+});
