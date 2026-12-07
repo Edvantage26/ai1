@@ -100,7 +100,7 @@ repository it stops with `needs-input` naming it, and you (the conversation in c
 | status | What you do |
 |---|---|
 | `done` | Tell the person what changed there (summary, commits, files, worktrees left to integrate per that repo's rules). If the report says the change also goes to another repository and it is pending, delegate that part too (one level: a delegated session cannot). |
-| `needs-input` | Ask the person the `question`, word for word, and wait. Resume with their answer: `ai1 delegate --resume <session_id> "<their answer>"`. |
+| `needs-input` | Ask the person the `question`, word for word, and wait. Resume with their answer, copied word for word from their message: `ai1 delegate --resume <session_id> "<their answer>"`. Only a verbatim answer reaches that session as the person's own words (`answer_verbatim` in the result), so only it can approve a design waiting there. |
 | `blocked` | A guard of that repository refused or asked to confirm `denied`. Tell the person what it wanted to run and why. Only if they say yes to that exact command: `ai1 delegate --resume <session_id> --allow-once "<command>" "<their answer>"`. A refusal (deny) cannot be lifted this way. |
 | `failed` | Tell the person what is known (`summary`, `exit_code`); do not retry blindly. |
 

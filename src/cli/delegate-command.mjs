@@ -83,7 +83,7 @@ export function runDelegateCommand(workingDirectory, commandArguments, { readOpt
   const positionalText = listPositionalArguments(commandArguments).join(' ').trim();
   if (readOption('--resume')) {
     noticeTimeout();
-    printJson(compactRecordForCaller(resumeDelegation({ sessionId: readOption('--resume'), answerText: positionalText, allowOnceSubject: readOption('--allow-once'), permissionMode: readOption('--permission-mode'), timeoutMinutes: readOption('--timeout'), claudeCommand: readOption('--claude-command'), effort: readOption('--effort'), model: readOption('--model'), environment, runCommand })));
+    printJson(compactRecordForCaller(resumeDelegation({ sessionId: readOption('--resume'), answerText: positionalText, allowOnceSubject: readOption('--allow-once'), permissionMode: readOption('--permission-mode'), timeoutMinutes: readOption('--timeout'), claudeCommand: readOption('--claude-command'), effort: readOption('--effort'), model: readOption('--model'), callerSessionId, environment, runCommand })));
     return 0;
   }
   if (readOption('--cwd')) {

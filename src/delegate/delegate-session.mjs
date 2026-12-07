@@ -19,7 +19,7 @@ import { splitSimpleCommands } from '../core/shell-parse.mjs';
 import { describeOwningRepository } from '../core/owning-repo.mjs';
 import { runExternalCommand } from '../session/fork-session.mjs';
 import { resolveClaudeCommand } from '../session/claude-command.mjs';
-import { findTranscriptPath } from '../session/conversation-turns.mjs';
+import { findTranscriptPath, readLastPersonText } from '../session/conversation-turns.mjs';
 import { resolveStateDirectory } from '../core/session-state.mjs';
 import { delegationRecordPath, delegationReportPath, grantOneTimeAllow, readRememberedPermissionMode } from './delegate-state.mjs';
 import { findMainCheckout } from '../core/project-roots.mjs';
@@ -225,7 +225,7 @@ export function readDelegationRecord(sessionId, environment = process.env) {
   return existsSync(savedPath) ? JSON.parse(readFileSync(savedPath, 'utf8')) : null;
 }
 
-function runClaude({ repoRoot, sessionId, claudeArguments, claudeCommand, environment, runCommand, timeoutMinutes }) {
+function runClaude({ repoRoot, sessionId, claudeArguments, claudeCommand, environment, runCommand, timeoutMinutes, extraEnvironment = {} }) {
   const [launcherProgram, ...launcherArguments] = resolveClaudeCommand(claudeCommand, environment);
   // A report left by an earlier run must not pass for this one's.
   rmSync(delegationReportPath(sessionId, environment), { force: true });
@@ -235,7 +235,7 @@ function runClaude({ repoRoot, sessionId, claudeArguments, claudeCommand, enviro
     // Its hooks resolve the project from CLAUDE_PROJECT_DIR: the other repository, not this session's.
     // AI1_DELEGATION tells that repository's ai1 it runs a delegated session (delegate-report, and no
     // nudges meant for a person watching: personOnly modules).
-    extraEnvironment: { CLAUDE_PROJECT_DIR: repoRoot, AI1_DELEGATION: sessionId },
+    extraEnvironment: { CLAUDE_PROJECT_DIR: repoRoot, AI1_DELEGATION: sessionId, ...extraEnvironment },
   });
 }
 
@@ -418,7 +418,17 @@ export function closeDelegation(sessionId, reasonText, environment = process.env
 
 // Resumes a delegated session with the person's answer; `allowOnceSubject` is a command (or file) a
 // guard asked about that the person confirmed, allowed once in that session.
-export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, effort, model, environment = process.env, runCommand = runExternalCommand }) {
+// Whether the answer relayed is the person's last message in the calling session, word for word (spaces
+// aside): only then does it reach the delegated session's ai1 as the person's own words (AI1_PERSON_ANSWER),
+// where it can approve a design. Seen 2026-12-07: a relayed "Si adelante" was wrapped in the resume text
+// (long, with "before") and did not approve the delegated session's design.
+export function isPersonAnswerVerbatim(answerText, callerSessionId, environment = process.env) {
+  const normalizeAnswer = (answerValue) => String(answerValue || '').replace(/\s+/g, ' ').trim();
+  const lastPersonText = callerSessionId ? readLastPersonText(callerSessionId, environment) : null;
+  return Boolean(lastPersonText) && normalizeAnswer(lastPersonText) === normalizeAnswer(answerText);
+}
+
+export function resumeDelegation({ sessionId, answerText, allowOnceSubject, permissionMode, timeoutMinutes, claudeCommand, effort, model, callerSessionId, environment = process.env, runCommand = runExternalCommand }) {
   const baseRecord = readDelegationRecord(sessionId, environment);
   if (!baseRecord) throw new Error(`no delegation ${sessionId} recorded on this machine`);
   if (baseRecord.status === 'closed') throw new Error(`delegation ${sessionId} was closed (${baseRecord.closed_because}): start a new one`);
@@ -429,6 +439,8 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   if (model) baseRecord.model = model;
   // The plan's grants as they are now: approved and open, or none (expired, changed after the yes).
   const repositoryGrants = baseRecord.plan_path && readActiveGrants(baseRecord.plan_path, environment).active ? readPlanGrantsFor(baseRecord.plan_path, baseRecord.repo, environment).repositoryGrants : [];
+  const answerIsVerbatim = isPersonAnswerVerbatim(answerText, callerSessionId, environment);
+  baseRecord.answer_verbatim = answerIsVerbatim;
   saveRecord({ ...baseRecord, status: 'running', updated_at: new Date().toISOString() }, environment);
   const resumeText = [
     `The person answered: ${String(answerText).trim()}`,
@@ -443,6 +455,7 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
     environment,
     runCommand,
     timeoutMinutes,
+    extraEnvironment: answerIsVerbatim ? { AI1_PERSON_ANSWER: String(answerText).trim() } : {},
   });
   return finishRun({ baseRecord, commandResult, runCommand, environment });
 }

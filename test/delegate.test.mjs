@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DELEGATE_RESULT_SCHEMA, closeDelegation, compactRecordForCaller, interpretRun, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
+import { DELEGATE_RESULT_SCHEMA, closeDelegation, compactRecordForCaller, interpretRun, isPersonAnswerVerbatim, resumeDelegation, startDelegation } from '../src/delegate/delegate-session.mjs';
 import { rememberPermissionMode } from '../src/delegate/delegate-state.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import dangerModule from '../src/guards/danger.mjs';
@@ -373,4 +373,21 @@ test('the caller gets the record without the start snapshot and at most 30 chang
   assert.equal(callerRecord.changed_files_count, 45);
   assert.match(callerRecord.changed_files_note, /ai1 delegate show s-1/);
   assert.deepEqual(compactRecordForCaller({ session_id: 's-2', changed_files: ['a.js'] }).changed_files, ['a.js']);
+});
+
+test('a relayed answer counts as the person\'s own words only when it is their last message word for word', () => {
+  const { workspaceRoot, environment } = createWorkspace();
+  const projectsDirectory = join(workspaceRoot, '.claude', 'projects', 'launch');
+  mkdirSync(projectsDirectory, { recursive: true });
+  const transcriptLines = [
+    { type: 'user', uuid: 'u1', message: { content: 'Diseña la lista cerrada' } },
+    { type: 'assistant', uuid: 'a1', parentUuid: 'u1', message: { content: [{ type: 'text', text: '¿Lo apruebas?' }] } },
+    { type: 'user', uuid: 'u2', parentUuid: 'a1', message: { content: 'Si  adelante' } },
+    { type: 'user', uuid: 'u3', parentUuid: 'u2', message: { content: '<task-notification>done</task-notification>' } },
+  ];
+  writeFileSync(join(projectsDirectory, 'caller-session.jsonl'), transcriptLines.map((transcriptLine) => JSON.stringify(transcriptLine)).join('\n'));
+  const checkEnvironment = { ...environment, CLAUDE_CONFIG_DIR: join(workspaceRoot, '.claude') };
+  assert.equal(isPersonAnswerVerbatim('Si adelante', 'caller-session', checkEnvironment), true, 'spaces aside, notifications skipped');
+  assert.equal(isPersonAnswerVerbatim('Sí, Edgar lo aprueba', 'caller-session', checkEnvironment), false, 'a paraphrase is not their words');
+  assert.equal(isPersonAnswerVerbatim('Si adelante', null, checkEnvironment), false);
 });

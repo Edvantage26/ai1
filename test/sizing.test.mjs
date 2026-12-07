@@ -546,3 +546,19 @@ test('sizing-gate names the ways round it seen in real sessions, without refusin
   const gateDecision = runHookEvent('PreToolUse', { session_id: 'test-session', hook_event_name: 'PreToolUse', ...abandonEdit }, { environment: { AI1_DECISION_LOG: '0' } });
   assert.notEqual(gateDecision?.hookSpecificOutput?.permissionDecision, 'deny', 'only named, never refused');
 });
+
+test('sizing-approval: in a delegated session the person\'s relayed yes approves, only when ai1 delegate checked it was their own words', () => {
+  const resumePrompt = 'The person answered: Si adelante\nCarry on and finish as described before (status done, or needs-input and the question), with the complete report in your structured result.';
+  const approveWith = (extraEnvironment) => {
+    const projectRoot = createSizingRepo();
+    const options = hookOptions();
+    Object.assign(options.environment, extraEnvironment);
+    startSession(projectRoot, options);
+    const planPath = writePlan(projectRoot, 'billing', 'ready');
+    sendPrompt(projectRoot, options, resumePrompt);
+    return readFileSync(planPath, 'utf8');
+  };
+  assert.match(approveWith({ AI1_DELEGATION: 'run-1', AI1_PERSON_ANSWER: 'Si adelante' }), /status: approved/);
+  assert.match(approveWith({ AI1_DELEGATION: 'run-1' }), /status: ready/, 'without the checked answer the wrapped text approves nothing');
+  assert.match(approveWith({ AI1_PERSON_ANSWER: 'Si adelante' }), /status: ready/, 'only in a delegated session');
+});

@@ -47,8 +47,11 @@ export default {
   event: 'UserPromptSubmit',
   feature: 'sizing',
   description: 'Records the person\'s approval of a deep design marked ready.',
-  run({ hookInput, projectRoot, sharedRoot = projectRoot, environment }) {
-    if (!isApprovalMessage(hookInput.prompt)) return allowDecision();
+  run({ hookInput, projectRoot, sharedRoot = projectRoot, environment = process.env }) {
+    // In a session resumed by `ai1 delegate`, the prompt wraps the person's answer in the resume text; only
+    // their own words count, and only when ai1 delegate checked them against their last message.
+    const relayedAnswer = environment.AI1_DELEGATION && environment.AI1_PERSON_ANSWER && String(hookInput.prompt || '').startsWith(`The person answered: ${environment.AI1_PERSON_ANSWER}`) ? environment.AI1_PERSON_ANSWER : null;
+    if (!isApprovalMessage(relayedAnswer ?? hookInput.prompt)) return allowDecision();
     // A yes in this session approves this session's design, never one another session has waiting.
     const sessionPlanSlugs = readSessionPlanSlugs(hookInput, sharedRoot, environment);
     const readyPlan = listWorkPlans(listPlanRoots(projectRoot, sharedRoot))

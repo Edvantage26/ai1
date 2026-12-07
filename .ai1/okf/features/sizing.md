@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:24:26Z'
+  at: '2026-12-07T10:27:03Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -292,6 +292,10 @@ approves it once and it runs through.
   despliega) with no `run` grant; the approval still counts and the agent tells the person in one line
   (add the grant lines and a new yes, or the push waits for their yes at that step). Delegated runs are told
   a step's words are not an approval. Seen that day: a run pushed and deployed on a step's words alone.
+- **Relayed approvals in a delegated session (since 2026-12-07):** with `AI1_DELEGATION` and `AI1_PERSON_ANSWER`
+  set by `ai1 delegate --resume` (only when the answer is the person's last message word for word) and a prompt
+  that starts `The person answered: <that answer>`, the approval check reads only the answer. See
+  [delegate](delegate.md).
 - **Where they act:** `repo-rules` lifts an ask when every flagged simple command is granted (in the
   conversation in charge, from this repo's approved plans; in a delegated run, from the plan in its
   delegation record); `foreign-repo` treats `edit here` as `delegate allow`; `ai1 delegate --plan`

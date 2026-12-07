@@ -76,6 +76,17 @@ export function listPersonTurns(transcriptText) {
   return personTurns;
 }
 
+// The text of the person's last message in a session (not a notification or reminder the harness added as
+// a user entry), or null when there is no transcript or no such message.
+export function readLastPersonText(sessionId, environment = process.env) {
+  const transcriptPath = findTranscriptPath(sessionId, environment);
+  if (!transcriptPath) return null;
+  const personTexts = parseTranscriptEntries(readFileSync(transcriptPath, 'utf8'))
+    .map(readPersonText)
+    .filter((personText) => personText !== null && !personText.trim().startsWith('<'));
+  return personTexts.length ? personTexts.at(-1) : null;
+}
+
 export function readPersonTurns(sessionId, environment = process.env) {
   const transcriptPath = findTranscriptPath(sessionId, environment);
   if (!transcriptPath) throw new Error(`no transcript found for session ${sessionId} under ${join(environment.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')}`);

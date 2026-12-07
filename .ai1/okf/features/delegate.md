@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:43:18Z'
+  at: '2026-12-07T10:27:03Z'
 ---
 
 # What it does
@@ -180,6 +180,13 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   `start_snapshot` and caps `changed_files` at 30 with their count; the saved record and `show` keep all. Measured
   that day: 4 to 11 KB per result, 36 KB with 660 changed files; a design run, 28 turns and ~50k output tokens.
   `--bare` was ruled out: it skips hooks (no ai1 in the target), CLAUDE.md discovery and subscription auth.
+- **A relayed yes can approve (since 2026-12-07):** `--resume` checks the answer against the person's last
+  message in the calling session (`isPersonAnswerVerbatim`: its transcript, spaces aside, harness entries
+  starting with `<` skipped) and records `answer_verbatim`; only then it sets `AI1_PERSON_ANSWER` for the run, and
+  `sizing-approval` there judges those words instead of the whole resume prompt. Seen that day: a relayed
+  "Si adelante" arrived wrapped in the resume text (long, with "before") and did not approve the delegated
+  session's design; the conductor fell back to copying the approval into a joint plan. A paraphrase never
+  counts: the conductor cannot approve for the person.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with
