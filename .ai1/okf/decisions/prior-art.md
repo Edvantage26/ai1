@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:17:31Z'
+  at: '2026-12-07T08:31:24Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -829,6 +829,16 @@ or built; findings only.
   Stop hook running the suite (a model call and a full run per stop); command hooks with `async` /
   `asyncRewake` run in the background and wake Claude on exit code 2, a way to run a slow suite after
   edits without blocking. No tiers, affected-test selection, environment checks or coverage of suites.
+
+- Agentic flows with a paid model (asked 2026-12-07, for a shared multi-tenant engine whose suite mocks
+  the model and whose graded conversation tests run only after deploy, against production keys): the
+  common split is record/replay cassettes per change at no cost ([evalcraft](https://github.com/beyhangl/evalcraft),
+  [Docker cagent](https://www.docker.com/blog/deterministic-ai-testing-with-session-recording-in-cagent/);
+  re-record when prompts change), a small budgeted live eval before deploy or nightly, never per PR
+  ([Block](https://engineering.block.xyz/blog/testing-pyramid-for-ai-agents),
+  [LangChain](https://docs.langchain.com/oss/python/langchain/test/integration-testing)), and production
+  monitoring after it. Mapped here: cassettes as a `full` command, a costly `release` tier run only with the
+  person's yes and its cost, post-deploy left to [watches](../features/watches.md).
 
 Ideas on the table (not decided): `fast` (+ optional `affected`) per stop and `full` with `paths` and
 `needs` at `worktree finish` / `plan-done`; "not run: missing X" never counted as green; a detector of
