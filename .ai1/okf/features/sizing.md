@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T10:27:03Z'
+  at: '2026-12-09T06:57:30Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -337,7 +337,18 @@ contract first, each repo designs and builds its part under its own rules, one a
 - Classification is a prompt: a task wrongly sized as quick is caught only by the escalation size.
 - Shell write detection is heuristic; inline interpreter scripts are not resolved to paths, so while
   a design waits the gate asks before any of them, even one that only reads. A script saved to a
-  file and then run (`python3 tool.py`) is not seen.
+  file and then run (`python3 tool.py`) is not seen. In an unattended permission mode
+  (`bypassPermissions`, `auto`, `dontAsk`) that ask is relaxed to allow (`relaxedAsk` in the decision
+  log, `src/core/hook-dispatch.mjs`), so the gate does not stop inline scripts at all: in a real session
+  (2026-12-07) a whole importer was written with ~45 `python3 - <<EOF` edits while the design was
+  unapproved, and the gate only refused at the first `sed`. Pending the person's decision (refuse them
+  unattended, or keep the ask).
+- Plans are read from the hook's checkout and the main one: a session whose `cwd` is the main checkout
+  editing a file inside a linked worktree does not see the plans of that worktree, so the edit passes.
+- A yes the person gives before the plan exists, or while it is not `ready`, records no approval.
+- To check how the gate decided on a past session: replay it, calling the module's `run` with each
+  tool call of the transcript cut at that line, a temporary `AI1_PLUGIN_DATA` and `CLAUDE_PROJECT_DIR`,
+  and compare with that session's entries in `decisions-<hash>.jsonl`.
 - The plan size has a file but no gate: nothing checks the agent writes it, and its checkboxes are
   ticked by hand (`ai1 step-done` logs a step in `progress.md` if the agent uses it).
 - Behaviour scenarios prove a tagged test exists and the suite is green, not that the test proves the
