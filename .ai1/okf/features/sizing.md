@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-09T06:57:30Z'
+  at: '2026-12-09T07:10:40Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -198,7 +198,7 @@ done while an agreed behaviour has no test - the verify gate alone only knows th
 |---|---|---|
 | `sizing-brief` | SessionStart | Injects the sizing recipe (byte-stable, skipped on `resume`), lists unfinished plan and deep plans (at most 3, titles cut to 60 characters, a list the budget can shorten), and after `compact` restores the active plans with the last 15 lines of `progress.md`. Records the session base HEAD and writes `.ai1/work/.gitignore` (`*`). |
 | `sizing-approval` | UserPromptSubmit | When a plan of this session has `status: ready` and the person sends a short plain yes (`aprobado`, `adelante`, `ok`, `acepto`, `go ahead`, `accept`... with no `pero`/`but`/`no`, at most 120 chars, no `?`; `si` counts only as the first word of the message or of a line, after an item number when answering by points (`1 si`; on 2026-11-28 "1 si\n2 todos de momento" approved nothing), since inside a sentence it is the conditional "if" - on 2026-11-09 "o que si hay un error..., eso cuadraría?" approved a design), records the approval in ai1's state dir (outside the repo) and sets `status: approved`. The yes must follow a turn in which the agent wrote that plan (per the transcript tail: Write/Edit or a writing shell command on its `plan.md`, named in full or as a bare `plan.md` after a `cd` into its folder - issue #5; a background task's `<task-notification>` does not start a new turn: on 2026-11-22 one cut the turn that presented the plan and the yes to it approved nothing); otherwise it approves nothing and tells the agent to re-present the plan in the turn where it asks, with Write/Edit or its full path if a Bash write was not recognised. On 2026-11-15 a "Si" to "shall I change the design and present it again?" approved the old design; whether the agent wrote the plan does not depend on its wording. Without a transcript the ready plan alone decides. |
-| `sizing-gate` | PreToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash) | While a deep plan of this session is `draft`/`ready`, or not approved by the person, refuses writes to project files outside `.ai1/work/`, the knowledge bundle and, with the [later feature](later.md), `.ai1/later/`. Shell writes come from `src/core/shell-writes.mjs`; an inline interpreter script (`python3 - <<EOF`, `node -e`), whose writes it cannot tell, asks the person instead. Always (any plan, approved or not): refuses closing a plan with behaviour scenarios by hand or dropping its approved scenarios (see above). Names in the [decision log](../architecture/decision-log.md), without refusing, the ways round it seen in real sessions: a plan.md moved, removed, re-dated, its status rewritten by sed or set abandoned, a `wt/` branch merged by hand (`bypass-*` reasons). |
+| `sizing-gate` | PreToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash) | While a deep plan of this session is `draft`/`ready`, or not approved by the person, refuses writes to project files outside `.ai1/work/`, the knowledge bundle and, with the [later feature](later.md), `.ai1/later/`. Shell writes come from `src/core/shell-writes.mjs`; an inline interpreter script (`python3 - <<EOF`, `node -e`), whose writes it cannot tell, asks the person instead, and in an unattended permission mode (`bypassPermissions`, `auto`, `dontAsk`, where the dispatcher would relax that ask to allow) is refused (`inline-script-unattended`). A session in the main checkout editing a file of one of the repo's linked worktrees is gated as if it worked there: that worktree's plans count and its design folders stay free. Always (any plan, approved or not): refuses closing a plan with behaviour scenarios by hand or dropping its approved scenarios (see above). Names in the [decision log](../architecture/decision-log.md), without refusing, the ways round it seen in real sessions: a plan.md moved, removed, re-dated, its status rewritten by sed or set abandoned, a `wt/` branch merged by hand (`bypass-*` reasons). |
 | `sizing-escalate` | PreToolUse (same tools) | With no active plan, once per session, tells the person (a notice, not a permission prompt; it asked until 2026-11-09) when the session's changes pass `max_files` (6) or `max_lines` (300), options under `modules.sizing-escalate`. |
 | `plan-runner` | Stop | Holds an approved `run: through` deep plan of this session to the end: blocks the stop with the next step; lets it through at a `(consent)` step (offering `/compact` once when the context holds 100k+ tokens), after `ai1 plan-pause`, in a turn the person started with no progress, or after 3 stalled blocks (notice). See [Run-through plans](#run-through-plans-since-2026-12-05). |
 
@@ -336,16 +336,14 @@ contract first, each repo designs and builds its part under its own rules, one a
 
 - Classification is a prompt: a task wrongly sized as quick is caught only by the escalation size.
 - Shell write detection is heuristic; inline interpreter scripts are not resolved to paths, so while
-  a design waits the gate asks before any of them, even one that only reads. A script saved to a
-  file and then run (`python3 tool.py`) is not seen. In an unattended permission mode
-  (`bypassPermissions`, `auto`, `dontAsk`) that ask is relaxed to allow (`relaxedAsk` in the decision
-  log, `src/core/hook-dispatch.mjs`), so the gate does not stop inline scripts at all: in a real session
-  (2026-12-07) a whole importer was written with ~45 `python3 - <<EOF` edits while the design was
-  unapproved, and the gate only refused at the first `sed`. Pending the person's decision (refuse them
-  unattended, or keep the ask).
-- Plans are read from the hook's checkout and the main one: a session whose `cwd` is the main checkout
-  editing a file inside a linked worktree does not see the plans of that worktree, so the edit passes.
-- A yes the person gives before the plan exists, or while it is not `ready`, records no approval.
+  a design waits the gate asks before any of them, even one that only reads, and refuses them
+  unattended (until 2026-12-09 that ask was relaxed to allow, and a real session wrote a whole importer
+  with ~45 `python3 - <<EOF` edits on an unapproved design). A script saved to a file and then run
+  (`python3 tool.py`) is not seen.
+- An inline script run from the main checkout cannot be tied to a worktree, so only the plans of the
+  main checkout gate it.
+- A yes the person gives before the plan exists, or while it is not `ready`, records no approval (the
+  skill tells the agent to present it and ask again).
 - To check how the gate decided on a past session: replay it, calling the module's `run` with each
   tool call of the transcript cut at that line, a temporary `AI1_PLUGIN_DATA` and `CLAUDE_PROJECT_DIR`,
   and compare with that session's entries in `decisions-<hash>.jsonl`.

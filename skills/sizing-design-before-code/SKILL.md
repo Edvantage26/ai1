@@ -160,7 +160,8 @@ the end of each phase, which they may drop; if they decline, remove `run: throug
 edits, but only right after a turn of yours that wrote the plan: ask in the same turn you set it
 ready or update it. If they ask for changes or question the design, update the plan, keep
 `status: ready` and ask again in that turn; a yes to any other question ("shall I change it?")
-approves nothing.
+approves nothing, and neither does one given before the plan was written or while it was not ready:
+present it and ask again. Never set `status: approved` yourself.
 
 ## 7. Build step by step
 

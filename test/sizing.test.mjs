@@ -174,6 +174,25 @@ test('sizing-gate: inline interpreter scripts ask while the design waits, and pa
   assert.equal(useTool(projectRoot, options, 'Bash', { command: inlineScript }), null);
 });
 
+test('sizing-gate: unattended, an inline script is refused while the design waits, not let through', () => {
+  const projectRoot = createSizingRepo();
+  const options = hookOptions();
+  startSession(projectRoot, options);
+  writePlan(projectRoot, 'billing', 'ready');
+  const inlineScript = "python3 - <<'EOF'\nopen('src/app.js', 'w').write('x')\nEOF";
+  for (const permissionMode of ['bypassPermissions', 'auto', 'dontAsk']) {
+    const scriptOutput = runHookEvent('PreToolUse', {
+      session_id: 'session-1', cwd: projectRoot, permission_mode: permissionMode, tool_name: 'Bash', tool_input: { command: inlineScript },
+    }, options);
+    assert.equal(scriptOutput.hookSpecificOutput.permissionDecision, 'deny', permissionMode);
+    assert.match(scriptOutput.hookSpecificOutput.permissionDecisionReason, /nobody to ask/);
+  }
+  sendPrompt(projectRoot, options, 'aprobado');
+  assert.equal(runHookEvent('PreToolUse', {
+    session_id: 'session-1', cwd: projectRoot, permission_mode: 'bypassPermissions', tool_name: 'Bash', tool_input: { command: inlineScript },
+  }, options), null, 'approved, scripts run');
+});
+
 test('sizing-gate: inline scripts pass when no design waits', () => {
   const projectRoot = createSizingRepo();
   const options = hookOptions();
@@ -304,6 +323,21 @@ test('sizing-gate: from a worktree, a plan is free to write in the main checkout
   }, { ...options, environment: { ...options.environment, CLAUDE_PROJECT_DIR: mainRoot } });
   assert.equal(runCommand(`cd ${mainRoot} && sed -i 's/a/b/' .ai1/work/feature/plan.md`), null);
   assert.equal(runCommand("sed -i 's/a/b/' .ai1/work/feature/plan.md"), null, 'the worktree plan too');
+});
+
+test('sizing-gate: from the main checkout, an edit inside a worktree is gated by that worktree\'s design', () => {
+  const mainRoot = createSizingRepo();
+  const worktreeRoot = join(mainRoot, '.claude', 'worktrees', 'feature');
+  runGit(mainRoot, ['worktree', 'add', '-q', '-b', 'feature', worktreeRoot]);
+  const options = hookOptions();
+  const runFromMain = (toolName, toolInput) => runHookEvent('PreToolUse', {
+    session_id: 'session-1', cwd: mainRoot, tool_name: toolName, tool_input: toolInput,
+  }, { ...options, environment: { ...options.environment, CLAUDE_PROJECT_DIR: mainRoot } });
+  startSession(mainRoot, options);
+  writePlan(worktreeRoot, 'feature', 'draft');
+  assert.match(runFromMain('Edit', editCode(worktreeRoot)).hookSpecificOutput.permissionDecisionReason, /feature\/plan\.md/);
+  assert.equal(runFromMain('Bash', { command: `sed -i 's/a/b/' ${join(worktreeRoot, '.ai1', 'work', 'feature', 'plan.md')}` }), null, 'its plan stays free');
+  assert.equal(runFromMain('Edit', editCode(mainRoot)), null, 'the main checkout has no waiting design');
 });
 
 // A transcript whose tool calls are `toolUses` ({ name, input }), for a session with that id.

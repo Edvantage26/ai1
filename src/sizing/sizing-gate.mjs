@@ -2,12 +2,15 @@
 // plan, which needs no approval) is not approved
 // by the person, refuses edits to project files outside `.ai1/`, the knowledge bundle and later entries (Edit,
 // Write, MultiEdit, NotebookEdit, and shell commands that write files) and asks before inline
-// interpreter scripts, whose writes cannot be told from the command line. Designing, asking and
-// reading stay free; building waits for the approval that sizing-approval records.
+// interpreter scripts, whose writes cannot be told from the command line (refuses them when nobody is
+// there to answer: an unattended permission mode relaxed that ask to allow, and a whole importer was
+// written with inline scripts on 2026-12-07). Designing, asking and reading stay free; building waits
+// for the approval that sizing-approval records.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { allowDecision, askDecision, denyDecision, withReasonCode } from '../core/hook-io.mjs';
+import { allowDecision, askDecision, denyDecision, withReasonCode, UNATTENDED_PERMISSION_MODES } from '../core/hook-io.mjs';
+import { findMainCheckout, findWorkingTreeTop } from '../core/project-roots.mjs';
 import { readSessionBase } from '../core/session-base.mjs';
 import { listShellWriteTargets } from '../core/shell-writes.mjs';
 import { baseName, splitSimpleCommands } from '../core/shell-parse.mjs';
@@ -33,6 +36,18 @@ export function listEditedProjectPaths(hookInput, projectRoot) {
   return candidatePaths
     .map((candidatePath) => projectRelativePath(projectRoot, candidatePath, workingDirectory))
     .filter((relativePath) => relativePath !== null);
+}
+
+// A session in the main checkout editing a file of one of the repository's linked worktrees is gated
+// as if it worked there (that worktree's plans count, its design folders stay free): the worktree
+// root, or null.
+function findEditedWorktreeRoot(hookInput, projectRoot, sharedRoot) {
+  if (projectRoot !== sharedRoot) return null;
+  for (const relativePath of listEditedProjectPaths(hookInput, projectRoot)) {
+    const treeTop = findWorkingTreeTop(dirname(join(projectRoot, relativePath)));
+    if (treeTop && treeTop !== projectRoot && findMainCheckout(treeTop) === sharedRoot) return treeTop;
+  }
+  return null;
 }
 
 function isPathInside(relativePath, directoryPath) {
@@ -108,7 +123,8 @@ export default {
   toolNames: [...FILE_EDITING_TOOLS, 'Bash'],
   feature: 'sizing',
   description: 'Refuses code edits while a deep design of this session waits for the person\'s approval.',
-  run({ hookInput, config, projectRoot, sharedRoot = projectRoot, environment }) {
+  run({ hookInput, config, projectRoot: hookProjectRoot, sharedRoot = hookProjectRoot, environment }) {
+    const projectRoot = findEditedWorktreeRoot(hookInput, hookProjectRoot, sharedRoot) || hookProjectRoot;
     // A session isolated in a worktree writes its plans there (it cannot write the main checkout); the
     // gate, the approval and `ai1 step-done` read both, and finish or drop moves them home. The
     // worktree's `.ai1/work/` must ignore itself before the first plan, or it would be committed.
@@ -131,6 +147,9 @@ export default {
     const unapprovedPlan = findUnapprovedPlan(planRoots, sessionBase?.sessionStartMilliseconds, readApprovals(sharedRoot, environment),
       readSessionPlanSlugs(hookInput, sharedRoot, environment));
     if (!unapprovedPlan) return allowAndNameBypass();
+    if (editedPaths.length === 0 && UNATTENDED_PERMISSION_MODES.has(hookInput.permission_mode)) {
+      return withReasonCode(denyDecision(MODULE_ID, `Deep task: the design \`${unapprovedPlan.relativePath}\` is not approved yet and an inline script may write project files, which cannot be checked; with nobody to ask in this permission mode it is refused. Read with plain commands (cat, grep, rg) meanwhile; scripts and edits wait for the person's approval of the design.`), 'inline-script-unattended');
+    }
     if (editedPaths.length === 0) {
       return withReasonCode(askDecision(MODULE_ID, `Deep task: the design \`${unapprovedPlan.relativePath}\` is not approved yet and this inline script may write project files. Confirm only if it just reads; edits wait for the approval.`), 'inline-script');
     }

@@ -3,7 +3,7 @@
 // Decides with module metadata (MODULE_INDEX) and runs only the modules the caller loaded, so the
 // hook entry point can import just the modules of its event.
 
-import { combineDecisions, buildHookOutput, contextDecision, allowDecision } from './hook-io.mjs';
+import { combineDecisions, buildHookOutput, contextDecision, allowDecision, UNATTENDED_PERMISSION_MODES } from './hook-io.mjs';
 import { loadHarnessConfig, isModuleEnabled, getModuleOptions, CONFIG_RELATIVE_PATH } from './config.mjs';
 import { resolveProjectRoots } from './project-roots.mjs';
 import { MODULE_INDEX, KNOWN_MODULE_IDS, modulesForEvent } from './module-index.mjs';
@@ -11,11 +11,10 @@ import { hasLegacyLayout } from './legacy-layout.mjs';
 import { appendDecisionLog, decisionCharacters, errorSignature } from './decision-log.mjs';
 import { recordPendingErrors } from './pending-errors.mjs';
 
-// Permission modes where the person chose not to be asked (bypass, auto): only the asks that guard
-// against losing work or data for good (danger) and the repo's own rules (repo-rules) still reach
-// them; the other modules' asks (config-guard, test-guard, sizing-gate scripts) let the call through.
-// A decision marked `keptUnattended` is kept too (another repository's guards applied by foreign-repo).
-const UNATTENDED_PERMISSION_MODES = new Set(['bypassPermissions', 'auto', 'dontAsk']);
+// In an unattended permission mode only the asks that guard against losing work or data for good
+// (danger) and the repo's own rules (repo-rules) still reach the person; the other modules' asks
+// (config-guard, test-guard) let the call through. A decision marked `keptUnattended` is kept too
+// (another repository's guards applied by foreign-repo). sizing-gate refuses its scripts there itself.
 const ASKS_KEPT_UNATTENDED = new Set(['danger', 'repo-rules']);
 
 export function relaxAskForPermissionMode(moduleId, moduleDecision, permissionMode) {

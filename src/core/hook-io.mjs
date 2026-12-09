@@ -5,6 +5,9 @@
 
 import { isContextList, renderContextParts } from './context-list.mjs';
 
+// Permission modes where the person chose not to be asked (bypass, auto): an ask there reaches nobody.
+export const UNATTENDED_PERMISSION_MODES = new Set(['bypassPermissions', 'auto', 'dontAsk']);
+
 export const DECISION_KINDS = ['allow', 'ask', 'deny', 'block', 'context', 'notice'];
 
 // Higher rank wins when several modules decide on the same event.
