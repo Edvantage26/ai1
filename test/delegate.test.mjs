@@ -391,3 +391,28 @@ test('a relayed answer counts as the person\'s own words only when it is their l
   assert.equal(isPersonAnswerVerbatim('Sí, Edgar lo aprueba', 'caller-session', checkEnvironment), false, 'a paraphrase is not their words');
   assert.equal(isPersonAnswerVerbatim('Si adelante', null, checkEnvironment), false);
 });
+
+test('resuming a run with nothing open sends a new request, not the person\'s answer; a design waiting still takes their yes', () => {
+  const { workspaceRoot, launchRoot, targetRoot, environment } = createWorkspace();
+  const projectsDirectory = join(workspaceRoot, '.claude', 'projects', 'launch');
+  mkdirSync(projectsDirectory, { recursive: true });
+  writeFileSync(join(projectsDirectory, 'caller-session.jsonl'), `${JSON.stringify({ type: 'user', uuid: 'u1', message: { content: 'Sí, actualízalo' } })}\n`);
+  const checkEnvironment = { ...environment, CLAUDE_CONFIG_DIR: join(workspaceRoot, '.claude') };
+  const { runCommand, claudeCalls } = fakeRunner((programArguments) => claudeJson({ session_id: readSessionId(programArguments), structured_output: { status: 'done', report: 'Done.' } }));
+  const finishedRecord = startDelegation({ targetDirectory: targetRoot, taskText: 'Ship the feature', launchRoot, callerSessionId: 'caller-session', environment: checkEnvironment, runCommand });
+  const resumedRecord = resumeDelegation({ sessionId: finishedRecord.session_id, answerText: 'Sí, actualízalo', callerSessionId: 'caller-session', environment: checkEnvironment, runCommand });
+  const resumePrompt = claudeCalls[1].programArguments.at(-1);
+  assert.match(resumePrompt, /You had no open question: this is a new request from the caller: Sí, actualízalo/);
+  assert.match(resumePrompt, /do not guess .* stop with needs-input/);
+  assert.doesNotMatch(resumePrompt, /The person answered/);
+  assert.equal(resumedRecord.answer_verbatim, false, 'a bare yes approves nothing there');
+  assert.equal(claudeCalls[1].commandOptions.extraEnvironment.AI1_PERSON_ANSWER, undefined);
+
+  const recordPath = join(checkEnvironment.CLAUDE_PLUGIN_DATA, 'state', 'delegations', `${finishedRecord.session_id}.json`);
+  const savedRecord = JSON.parse(readFileSync(recordPath, 'utf8'));
+  writeFileSync(recordPath, JSON.stringify({ ...savedRecord, open_plans: [{ slug: 'new-design', status: 'ready', path: join(targetRoot, '.ai1', 'work', 'new-design', 'plan.md') }] }));
+  const approvedRecord = resumeDelegation({ sessionId: finishedRecord.session_id, answerText: 'Sí, actualízalo', callerSessionId: 'caller-session', environment: checkEnvironment, runCommand });
+  assert.equal(approvedRecord.answer_verbatim, true, 'a design waiting is an open question');
+  assert.match(claudeCalls[2].programArguments.at(-1), /Your question was: approve the design .*new-design\/plan\.md\?\nThe person answered: Sí, actualízalo/);
+  assert.equal(claudeCalls[2].commandOptions.extraEnvironment.AI1_PERSON_ANSWER, 'Sí, actualízalo');
+});

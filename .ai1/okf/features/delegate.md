@@ -5,7 +5,7 @@ description: An edit to a file of another repository with ai1 active is delegate
 tags: [delegate, foreign-repo, cross-repo, claude-p, submodules, hot-edits]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T10:27:03Z'
+  at: '2026-12-09T15:36:38Z'
 ---
 
 # What it does
@@ -187,6 +187,12 @@ delegation (past the cap, or from its main checkout) inherits it. Then, from a s
   "Si adelante" arrived wrapped in the resume text (long, with "before") and did not approve the delegated
   session's design; the conductor fell back to copying the approval into a joint plan. A paraphrase never
   counts: the conductor cannot approve for the person.
+- **Only something open takes an answer (since 2026-12-09):** a run is waiting on the person when it stopped
+  with a `question`, `blocked`, or with a design `ready` in `open_plans`; then the resume says "Your question
+  was: ... The person answered: ...". Otherwise the resume is "a new request from the caller", is never
+  verbatim (no approval), and a bare yes or no makes the session ask what is wanted. Seen that day: a finished
+  run resumed twice with only "Sí, actualízalo", the person's reply to a question the conductor had asked
+  itself, and both times it updated something from its own report instead.
 - **End to end with plan grants** (2026-11-30): two throwaway repos, the engine a clone of a local bare
   remote with a repo rule that asks on `^git push`; a plan with `- engine: push main`, approved with
   `recordGrantApproval`; `ai1 delegate --plan` run from the worktree's `bin/ai1` with

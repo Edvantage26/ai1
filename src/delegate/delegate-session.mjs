@@ -439,11 +439,20 @@ export function resumeDelegation({ sessionId, answerText, allowOnceSubject, perm
   if (model) baseRecord.model = model;
   // The plan's grants as they are now: approved and open, or none (expired, changed after the yes).
   const repositoryGrants = baseRecord.plan_path && readActiveGrants(baseRecord.plan_path, environment).active ? readPlanGrantsFor(baseRecord.plan_path, baseRecord.repo, environment).repositoryGrants : [];
-  const answerIsVerbatim = isPersonAnswerVerbatim(answerText, callerSessionId, environment);
+  // Only a stop that waits on the person (its question, or a guard's block) takes their reply as an
+  // answer. A finished run resumed with a reply to a question the caller asked itself ("Sí,
+  // actualízalo") read it as an answer to something in its own report (2026-12-09), so there it is a
+  // new request, and a bare reply that does not say what to do makes it ask instead of guessing.
+  const designsWaiting = (baseRecord.open_plans || []).filter((openPlan) => openPlan.status === 'ready');
+  const hasOpenQuestion = Boolean(baseRecord.question) || baseRecord.status === 'blocked' || designsWaiting.length > 0;
+  const answerIsVerbatim = hasOpenQuestion && isPersonAnswerVerbatim(answerText, callerSessionId, environment);
   baseRecord.answer_verbatim = answerIsVerbatim;
   saveRecord({ ...baseRecord, status: 'running', updated_at: new Date().toISOString() }, environment);
+  const openQuestionText = baseRecord.question || (designsWaiting.length > 0 ? `approve the design ${designsWaiting.map((openPlan) => openPlan.path).join(', ')}?` : null);
   const resumeText = [
-    `The person answered: ${String(answerText).trim()}`,
+    hasOpenQuestion
+      ? `${openQuestionText ? `Your question was: ${openQuestionText}\n` : ''}The person answered: ${String(answerText).trim()}`
+      : `You had no open question: this is a new request from the caller: ${String(answerText).trim()}\nIf it does not say what to do (a bare yes or no), do not guess what it refers to: stop with needs-input and ask what is wanted.`,
     ...(allowOnceSubject ? [`They confirmed this action once; run it exactly as written: ${allowOnceSubject}`] : []),
     'Carry on and finish as described before (status done, or needs-input and the question), with the complete report in your structured result: the caller receives only that, so repeat what an earlier report said instead of pointing to it.',
   ].join('\n');
