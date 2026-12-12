@@ -5,7 +5,7 @@ description: What a repo chooses in .ai1/config.json; each hook module belongs t
 tags: [features, config]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T13:25:00Z'
+  at: '2026-12-12T11:04:06Z'
 sources:
   - id: features-source
     resource: src/core/features.mjs
@@ -21,7 +21,7 @@ when that feature is on, unless the repo switches the single module off with `mo
 
 | Feature | Default | Modules | Ships |
 |---|---|---|---|
-| `okf` | on | `okf-index` (SessionStart), `okf-claude-md` (SessionStart), `okf-recall` (UserPromptSubmit), `okf-file-context` (PostToolUse Read/Edit/Write/MultiEdit), `okf-upkeep` (Stop) | OKF pack skills and agents, see [okf feature](/features/okf.md) |
+| `okf` | on | `okf-index` (SessionStart), `okf-claude-md` (SessionStart), `okf-recall` and `project-rule-offer` (UserPromptSubmit), `okf-file-context` (PostToolUse Read/Edit/Write/MultiEdit), `okf-upkeep` (Stop) | OKF pack skills and agents, see [okf feature](/features/okf.md) |
 | `danger` | on | `danger` (PreToolUse Bash), `config-guard` and `repo-rules` (PreToolUse Edit/Write/MultiEdit/NotebookEdit/Bash), `rule-offer` (UserPromptSubmit) | `/ai1:danger-write-rule`, see [danger guard](/guards/danger.md), [config-guard](/guards/config-guard.md), [repo-rules](/guards/repo-rules.md) |
 | `craft` | on | `craft-brief` (SessionStart) | see [craft feature](/features/craft.md) |
 | `verify` | on | `verify-gate` (Stop), `test-guard` (PreToolUse Edit/Write/MultiEdit/Bash, see [test-guard](/guards/test-guard.md)), `fix-loop` (PostToolUse Edit/Write/MultiEdit), `tool-loop` (PreToolUse Bash/Edit/Write/MultiEdit/NotebookEdit), `llm-brief` (SessionStart) | `ai1 verify`, `ai1 step-done`, `/ai1:verify-debug-systematically`, `/ai1:verify-evaluate-llm-prompts`, `/ai1:verify-preflight-audit`, see [verify feature](/features/verify.md) |

@@ -131,6 +131,7 @@ export const HOOK_README_INDEX = {
   'okf-catch-up-prompt': { description: 'the same catch-up check as `okf-catch-up-start`, on the next message after HEAD moves', ...NO_ORIGIN },
   'okf-project': { description: 'at session start, once the project context is started: the rule to ask before guessing what neither the code nor the bundle answers and its gaps in one line; started or not, the open questions with how many to ask each person (`ai1 okf project`, `/ai1:okf-interview-project`)', ...NO_ORIGIN },
   'okf-recall': { description: 'on every message, points the agent to the OKF concepts related to it', ...NO_ORIGIN },
+  'project-rule-offer': { description: 'when you repeat or correct how work is done in the project ("ya te lo he dicho", "a partir de ahora", "I told you"), has the agent offer to add it to CLAUDE.md as a project rule, citing past sessions of the repo that asked the same', ...NO_ORIGIN },
   'okf-file-context': { description: 'when the agent reads or edits a file, names the concept that describes it (from `resource`, `sources` and code paths in concepts)', ...NO_ORIGIN },
   'danger': { description: 'confirms or refuses `git reset --hard`, force push, `rm -rf`, `--no-verify`, `DROP TABLE`...', ...NO_ORIGIN },
   'config-guard': {

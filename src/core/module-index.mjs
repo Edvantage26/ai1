@@ -26,6 +26,7 @@ export const MODULE_INDEX = [
   { id: 'okf-project', event: 'SessionStart', feature: 'okf', modulePath: '../okf/okf-project-brief.mjs' },
   { id: 'okf-catch-up-prompt', event: 'UserPromptSubmit', feature: 'okf', modulePath: '../okf/okf-catch-up-prompt.mjs' },
   { id: 'okf-recall', event: 'UserPromptSubmit', feature: 'okf', modulePath: '../okf/okf-recall.mjs' },
+  { id: 'project-rule-offer', personOnly: true, event: 'UserPromptSubmit', feature: 'okf', modulePath: '../okf/project-rule-offer.mjs' },
   { id: 'okf-file-context', event: 'PostToolUse', feature: 'okf', toolNames: ['Read', 'Edit', 'Write', 'MultiEdit'], modulePath: '../okf/okf-file-context.mjs' },
   { id: 'danger', event: 'PreToolUse', feature: 'danger', toolNames: ['Bash'], modulePath: '../guards/danger.mjs' },
   { id: 'config-guard', event: 'PreToolUse', feature: 'danger', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../guards/config-guard.mjs' },

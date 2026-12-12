@@ -5,7 +5,7 @@ description: One entry point per hook event that loads .ai1/config.json and runs
 tags: [hooks, runtime, modules]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:54:53Z'
+  at: '2026-12-12T11:04:06Z'
 ---
 
 # Flow
@@ -110,6 +110,7 @@ logged with an error signature and offered to the person as an issue ([issue rep
 | `okf-claude-md` | SessionStart | okf |
 | `okf-catch-up-start`, `okf-catch-up-prompt` | SessionStart, UserPromptSubmit | okf: merges of branches without a bundle, see [okf](../features/okf.md) |
 | `okf-recall` | UserPromptSubmit | okf |
+| `project-rule-offer` | UserPromptSubmit | okf: a repeated direction ("ya te lo he dicho", "from now on") -> offer a CLAUDE.md project rule, see [okf](../features/okf.md) |
 | `okf-file-context` | PostToolUse (Read, Edit, Write, MultiEdit) | okf |
 | `danger` | PreToolUse (Bash) | danger |
 | `config-guard`, `repo-rules` | PreToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash) | danger |

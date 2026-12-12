@@ -20,7 +20,7 @@ const LASTING_CORRECTION_PATTERNS = [
 
 export const RULE_OFFER_TEXT = 'ai1/rule-offer: the person is correcting something that must not happen again. Do what they asked first. '
   + 'Then, if it is a command or an edit an agent could repeat in this repo, offer in one line at the end to turn it into a guard rule with /ai1:danger-write-rule; write nothing without their yes. '
-  + 'A correction of how an ai1 skill works is a customization (/ai1:core-customize-skill) instead; a personal preference is neither.';
+  + 'A correction of how an ai1 skill works is a customization (/ai1:core-customize-skill) instead; a way of working in this project that no guard can check is a project rule for CLAUDE.md, offered the same way; a personal preference is none of them.';
 
 export function isLastingCorrection(promptText) {
   return LASTING_CORRECTION_PATTERNS.some((correctionPattern) => correctionPattern.test(String(promptText || '')));

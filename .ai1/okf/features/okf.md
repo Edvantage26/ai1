@@ -1,11 +1,11 @@
 ---
 type: Component
 title: okf feature
-description: Project knowledge in an OKF bundle - index and bundle health notes at session start, project context (purpose, scope, open questions, how it runs in production) with its interview, CLAUDE.md drift hint, catch-up after merging a branch without a bundle, related concepts per message and per file read or edited, upkeep reminder at stop, OKF toolkit skills.
+description: Project knowledge in an OKF bundle - index and bundle health notes at session start, project context (purpose, scope, open questions, how it runs in production) with its interview, CLAUDE.md drift hint, offer of a CLAUDE.md project rule when the person repeats how work is done, catch-up after merging a branch without a bundle, related concepts per message and per file read or edited, upkeep reminder at stop, OKF toolkit skills.
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T10:58:42Z'
+  at: '2026-12-12T11:04:06Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -34,6 +34,9 @@ sources:
   - id: okf-recall
     resource: src/okf/okf-recall.mjs
     title: UserPromptSubmit module
+  - id: project-rule-offer
+    resource: src/okf/project-rule-offer.mjs
+    title: UserPromptSubmit module - offer a CLAUDE.md project rule
   - id: okf-file-context
     resource: src/okf/okf-file-context.mjs
     title: PostToolUse module
@@ -141,6 +144,24 @@ sources:
   set, not better. The limit is the language gap (Spanish messages, an English bundle), which
   keyword matching cannot bridge. To try a change again: score both sets with `rankConceptsForPrompt`
   and keep it only if the held-out set improves too.
+- **project-rule-offer (UserPromptSubmit, since 2026-12-12):** when the person repeats or corrects how
+  work is done in the project ("ya te lo he dicho", "como te dije", "te lo repito", "a partir de
+  ahora", "en este proyecto siempre", "I told you", "as I said", "from now on", "in this repo we
+  always"), tells the agent to do what was asked first and then, only if it is a lasting rule of the
+  project and not about that task alone, run `ai1 reuse search` for the same request in this repo's
+  past sessions and offer in one line to add it to CLAUDE.md as a project rule, citing what it found.
+  Nothing is written without a yes; on a yes, one line in CLAUDE.md's rules section (rule and short
+  why), a longer why in a decision concept linked from it; a rule already written is followed and
+  its wording offered for clarity. Routing: a command or edit that must never happen is a guard rule
+  ([repo-rules](../guards/repo-rules.md), whose `rule-offer` owns "never again" phrases, so both never
+  fire on one message), an ai1 skill's behaviour a customization, a preference for every project the
+  person's user-level CLAUDE.md. Why (asked 2026-12-12): corrections of direction ("generic methods
+  that work for future regulations, not one-off fixes") had to be repeated session after session; a
+  CLAUDE.md line reaches every session and every person of the repo, auto-memory only one machine.
+  The phrase triggers; the repetition found in past sessions is evidence, not a requirement. Kept
+  narrow ("siempre" or "genérico" alone are usually about the product); off with
+  `modules.project-rule-offer: false`; silent in delegated sessions (`personOnly`). Tests:
+  `test/skill-routes.test.mjs`.
 - **okf-file-context (PostToolUse Read/Edit/Write/MultiEdit, since v0.15.0):** when the agent reads
   or edits a file a concept describes, names that concept right then (``ai1/okf: `src/x` is described
   by `.ai1/okf/y.md` (title). Read it before changing this code...``), so the knowledge arrives when

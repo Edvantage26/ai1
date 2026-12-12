@@ -19,7 +19,7 @@ sources:
     title: Later 0006
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-18T18:28:49Z'
+  at: '2026-12-12T11:04:06Z'
 ---
 
 Feature `danger` (on by default), PreToolUse on Edit, Write, MultiEdit, NotebookEdit and Bash.
@@ -64,7 +64,9 @@ rules are versioned with the repo.
 Its route (2026-11-18): `rule-offer` (UserPromptSubmit, feature `danger`) matches a lasting correction
 ("no vuelvas a", "que no pase más", "nunca más", "never do that again", "don't ever") and tells the
 agent to do what was asked first, then offer the rule in one line; a correction of how an ai1 skill
-works goes to /ai1:core-customize-skill. Narrow on purpose: "bloquea" alone is usually about the
+works goes to /ai1:core-customize-skill, and a way of working no guard can check to a CLAUDE.md
+project rule (since 2026-12-12; repeated directions without "never again" have their own route,
+`project-rule-offer` in [okf](../features/okf.md)). Narrow on purpose: "bloquea" alone is usually about the
 product. Tests: `test/skill-routes.test.mjs`.
 
 This repo uses it on itself (2026-11-09): `no-npm-dependencies` (deny adding dependencies to
