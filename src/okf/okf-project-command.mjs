@@ -1,6 +1,7 @@
 // `ai1 okf project ...`: the project context of the bundle (src/okf/okf-project.mjs) from the command
-// line, called by /ai1:okf-interview-project and by hand. Question numbering and status are written
-// only here.
+// line, called by /ai1:okf-interview-project and by hand. Also `ai1 okf question|request ...`, the same
+// subcommands without `project`. The numbering and status of questions and requests are written only
+// here.
 
 import { basename } from 'node:path';
 import { findRepoRoot } from '../cli/setup-repo.mjs';
@@ -10,12 +11,12 @@ import { loadHarnessConfig } from '../core/config.mjs';
 import { resolveBundleDirectory } from './okf-bundle.mjs';
 import { buildStackCatalog } from './okf-stack.mjs';
 import {
-  buildGapMap, initProjectContext, addQuestion, settleQuestion, listQuestions, listPendingQuestions, PROJECT_CATEGORIES,
+  buildGapMap, initProjectContext, addQuestion, addRequest, settleQuestion, closeRequest, listQuestionsAndRequests, listPendingItems, PROJECT_CATEGORIES,
   isProjectContextEnabled, PROJECT_CONTEXT_MODULE_ID,
 } from './okf-project.mjs';
 
-export const OKF_PROJECT_USAGE = 'ai1 okf project init [--title "..."] | gaps [--json] | question add [--about <category|concept.md>] [--ask <who>] "<question>" | question assume <id> "<assumption>" | question answer <id> "<answer>" [--to <concept>] | question list [--ask <who>] [--json]';
-const OPTIONS_WITH_VALUE = new Set(['--title', '--about', '--to', '--ask']);
+export const OKF_PROJECT_USAGE = 'ai1 okf project init [--title "..."] | gaps [--json] | ai1 okf question add [--about <category|concept.md>] [--ask <who>] "<question>" | question assume <id> "<assumption>" | question answer <id> "<answer>" [--to <concept>] | request add --ask <who> [--about <category|concept.md>] [--blocks "<what>"] "<request>" | request done <id> "<note>" [--to <concept>] | request cancel <id> "<why>" | question|request list [--ask <who>] [--json] (both kinds)';
+const OPTIONS_WITH_VALUE = new Set(['--title', '--about', '--to', '--ask', '--blocks']);
 
 function parseArguments(commandArguments) {
   const positionalArguments = [];
@@ -53,14 +54,24 @@ export function formatGapMap(gapMap) {
     ...gapMap.categories.map((projectCategory) => `  ${statusMarks[projectCategory.status]} ${projectCategory.label}: ${projectCategory.status}${projectCategory.why ? ` (${projectCategory.why})` : ''}`),
   ];
   if (gapMap.others.length) lines.push(`warning: several Product concepts; using ${gapMap.product}, not ${gapMap.others.join(', ')}`);
-  lines.push(`Open questions: ${gapMap.questions.filter((question) => question.status === 'open').length} open, ${gapMap.questions.filter((question) => question.status === 'assumed').length} assumed`);
+  lines.push(`Open questions: ${gapMap.questions.filter((question) => question.status === 'open').length} open, ${gapMap.questions.filter((question) => question.status === 'assumed').length} assumed; open requests: ${gapMap.items.filter((item) => item.kind === 'request' && item.status === 'open').length}`);
   return lines.join('\n');
 }
 
-// One line per question: id, status, who to ask and what it is about, the text and its assumption.
-function formatQuestionLine(question) {
-  const labels = [question.status, question.ask ? `ask ${question.ask}` : '', question.about].filter(Boolean).join(', ');
-  return `${question.id} [${labels}] ${question.text}${question.status === 'assumed' && question.assumption ? ` (assumed: ${question.assumption})` : ''}`;
+// One line per question or request: id, status, who it is for, what it is about and what it blocks,
+// the text, and its assumption or how it was closed.
+function formatItemLine(item) {
+  const labels = [item.status, item.ask ? `ask ${item.ask}` : '', item.about, item.blocks ? `blocks ${item.blocks}` : ''].filter(Boolean).join(', ');
+  const notes = [item.status === 'assumed' && item.assumption ? `assumed: ${item.assumption}` : '', item.done ? `done: ${item.done}` : '', item.canceled ? `canceled: ${item.canceled}` : ''].filter(Boolean);
+  return `${item.id} [${labels}] ${item.text}${notes.length ? ` (${notes.join('; ')})` : ''}`;
+}
+
+// `--ask` matched to the project's contacts; prints the note when it is not one.
+function resolveAddressee(projectRoot, askedName, writeOutput) {
+  if (!askedName) return '';
+  const addressee = resolveQuestionAddressee(loadContacts(projectRoot, findMainCheckout(projectRoot)), askedName);
+  if (addressee.warning) writeOutput(`note: ${addressee.warning}`);
+  return addressee.name;
 }
 
 // Prints the result and returns the exit code.
@@ -83,12 +94,32 @@ export function runOkfProjectCommand(workingDirectory, commandArguments, writeOu
       else writeOutput([moduleOffNote, formatGapMap(gapMap)].filter(Boolean).join('\n'));
       return 0;
     }
+    if ((subcommandName === 'question' || subcommandName === 'request') && actionName === 'list') {
+      const items = options.ask ? listPendingItems(bundleDirectory, { ask: options.ask }) : listQuestionsAndRequests(bundleDirectory);
+      if (options.json) printJson(items);
+      else writeOutput(items.map(formatItemLine).join('\n') || (options.ask ? `nothing pending with ${options.ask}` : 'no questions or requests'));
+      return 0;
+    }
+    if (subcommandName === 'request') {
+      if (actionName === 'add') {
+        const itemLines = [];
+        const askedName = resolveAddressee(projectRoot, options.ask, (noteLine) => itemLines.push(noteLine));
+        const { id } = addRequest(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: askedName, blocks: options.blocks || '' });
+        writeOutput([`${id}: open, asked of ${askedName}${options.blocks ? `, blocks ${options.blocks}` : ''}`, ...itemLines].join('\n'));
+        return 0;
+      }
+      if (actionName === 'done' || actionName === 'cancel') {
+        const { id } = closeRequest(bundleDirectory, firstArgument, { status: actionName === 'done' ? 'done' : 'canceled', text: positionalArguments.slice(3).join(' '), where: options.to || '' });
+        writeOutput(`${id}: ${actionName === 'done' ? 'done' : 'canceled'}`);
+        return 0;
+      }
+    }
     if (subcommandName === 'question') {
       if (actionName === 'add') {
-        const addressee = options.ask ? resolveQuestionAddressee(loadContacts(projectRoot, findMainCheckout(projectRoot)), options.ask) : { name: '' };
-        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: addressee.name });
-        writeOutput(`${id}: open${addressee.name ? `, to ask ${addressee.name}` : ''}`);
-        if (addressee.warning) writeOutput(`note: ${addressee.warning}`);
+        const itemLines = [];
+        const askedName = resolveAddressee(projectRoot, options.ask, (noteLine) => itemLines.push(noteLine));
+        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: askedName });
+        writeOutput([`${id}: open${askedName ? `, to ask ${askedName}` : ''}`, ...itemLines].join('\n'));
         return 0;
       }
       if (actionName === 'assume' || actionName === 'answer') {
@@ -96,12 +127,6 @@ export function runOkfProjectCommand(workingDirectory, commandArguments, writeOu
         const { id, previousAssumption } = settleQuestion(bundleDirectory, firstArgument, { status: actionName === 'assume' ? 'assumed' : 'answered', text: settledText, where: options.to || '' });
         writeOutput(`${id}: ${actionName === 'assume' ? 'assumed' : 'answered'}`);
         if (previousAssumption) writeOutput(`the work went on assuming: ${previousAssumption}. If the answer differs, review what was built on it.`);
-        return 0;
-      }
-      if (actionName === 'list') {
-        const questions = options.ask ? listPendingQuestions(bundleDirectory, { ask: options.ask }) : listQuestions(bundleDirectory);
-        if (options.json) printJson(questions);
-        else writeOutput(questions.map(formatQuestionLine).join('\n') || (options.ask ? `nothing pending to ask ${options.ask}` : 'no questions'));
         return 0;
       }
     }

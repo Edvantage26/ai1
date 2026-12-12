@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T11:04:06Z'
+  at: '2026-12-12T11:53:00Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -354,11 +354,13 @@ the okf hooks.
 - **Where it lives** (ai1 conventions on top of OKF, which demands only `type`):
   `product.md` (`type: Product`, shared with the [design feature](design.md); an existing Product
   concept elsewhere is reused) with one `## <heading>` per category: scope holds what is in and what is
-  out with its reason, technical vision the developer's picture; `questions.md` at the bundle root
-  (`type: OpenQuestions`, `## Q<nn>: <question>` open | assumed | answered, with `about: <category or
-  concept path>` and `ask: <who>`), written only by `ai1 okf project question`. It is the one place for
-  any doubt of the project (see [open questions by who to ask](#open-questions-by-who-to-ask-2026-12-12)). A bundle that already has `requirements/questions.md`
-  keeps using it in place, and `init` does not add a second one nor a second link.
+  out with its reason, technical vision the developer's picture; `questions-and-requests.md` at the bundle
+  root (`type: QuestionsAndRequests`, `## Q<nn>: <question>` open | assumed | answered and `## R<nn>:
+  <request>` open | done | canceled, with `about`, `ask` and, for a request, `blocks`), written only by
+  `ai1 okf question|request`. It is the one place for whatever is pending with someone (see
+  [questions and requests by who to ask](#questions-and-requests-by-who-to-ask-2026-12-12)). A bundle
+  that already has `questions.md` (2026-12) or `requirements/questions.md` (before 2026-12-05) keeps
+  using it in place, and `init` does not add a second one nor a second link.
 - **Gap map** (`ai1 okf project gaps`, no model): categories purpose, users, scope, constraints, stack,
   technical-vision, run-test, deploy, operations, stack-pieces, integrations-data, decision-makers.
   Clear when its Product section has text (run-test also by `verify` commands, technical-vision also by
@@ -395,8 +397,9 @@ the okf hooks.
   catalog it asks as before. `integrated` only after the piece's `check` passed. Tests:
   `test/okf-stack.test.mjs`. Decision: [stack](../decisions/stack.md).
 - **`ai1 okf project`**: `init` (Product skeleton, Operations skeleton, questions file, links in the
-  root index), `gaps`, `question add [--about] [--ask]|assume|answer|list [--ask]`. Anything else gets
-  the usage error.
+  root index), `gaps`, `question add [--about] [--ask]|assume|answer`, `request add --ask [--about]
+  [--blocks]|done|cancel`, `question|request list [--ask]` (both kinds); `question` and `request` also
+  as `ai1 okf question|request`. Anything else gets the usage error.
 - **okf-project (SessionStart):** before the project context starts, only the open questions when there
   are any; otherwise silent: the session start has no room to spare in the worst case
   (`test/session-start-budget.test.mjs`). Once started: ask before guessing what neither code nor bundle
@@ -454,14 +457,24 @@ ignored. Tests: `test/okf-project.test.mjs` (`[requirements-trim:S1..S5]`).
 - **Not built (ruling):** per-project custom categories (a customization of the skill can add
   questions).
 
-## Open questions by who to ask (2026-12-12)
+## Questions and requests by who to ask (2026-12-12)
 
 Asked by the person on 2026-12-12: when a project moves on many fronts at once, the doubts to put to
-the client pile up scattered (in conversations, plans, decisions marked pending review). `questions.md`
-became the one place for any open doubt of the project, grouped by who has to answer it, so all of one
-client's go together whatever front raised them.
+the client pile up scattered (in conversations, plans, decisions marked pending review), and so do the
+things others have to do or send (an access, material, an account). One file became the one place for
+both, grouped by who has to answer or do them, so all of one client's go together whatever front raised
+them. First built for questions only in `questions.md`; the same day requests joined and the file was
+renamed `questions-and-requests.md` (the person's name; `pending.md`, `asks.md`, `open-items.md`,
+`waiting-on.md` and `follow-ups.md` were considered). Two repos on the person's machine had questions
+in `requirements/questions.md`: older locations are read and written in place, never migrated.
 
-- `ask: <who>` per question (`question add --ask "<who>"`): a contact of the project, "the team"; left
+- Requests: `## R<nn>`, numbered apart from questions; always for someone (`--ask` required);
+  `blocks: <what it holds up>` optional, listed first at session start; closed as `done` (a note, and
+  `--to <concept>` when what came changed one) or `canceled` (why). They do not count in the gap map.
+- Closed items (answered questions, done or canceled requests) go under `# Closed`, so the pending ones
+  come first; within each block, questions before requests, each by number.
+
+- `ask: <who>` per item (`--ask "<who>"`): a contact of the project, "the team"; left
   out when it is the person. Matched case-insensitive. `add` looks the name up in the
   [messages](messages.md) contacts (shared and the person's own): a match stores the contact's exact
   name; an unknown one is stored as given with a note naming the likely contact (a unique partial
@@ -469,25 +482,29 @@ client's go together whatever front raised them.
   ...", "el/la/los/las ...") and a project without contacts are not checked.
 - `about` takes a gap-map category or the path of a concept of the bundle (`--about features/x.md`,
   which must exist; no `..`). Only categories count in the gap map.
-- `question list --ask <who>` lists only what is still pending for them, assumptions included.
+- `question list --ask <who>` (or `request list`) lists everything still pending with them, questions
+  and requests, assumptions and what each blocks included. The session start and `ai1 contacts` count
+  them per person ("Laura 1 question, 2 requests (1 blocking)").
 - Answering an assumed question prints the assumption the work went on with, so what was built on it is
   reviewed when the answer differs.
-- The first question creates `questions.md` and links it from the root index without `init`: any task
+- The first item creates `questions-and-requests.md` and links it from the root index without `init`: any task
   can add one, not only the interview.
 - Who writes them: the doubt rule of the session start and the interview (`--ask`), its **review mode**
   for a project already built or documented ("repasa la documentación y saca las dudas": reads every
   concept, the client's documents and the code, and records gaps, contradictions, unsourced claims and
-  what is taken for granted, each with who to ask and the concept it is about, without asking; what
+  what is taken for granted, each with who to ask and the concept it is about, and the requests the
+  work needs (an access, material), without asking; what
   reading more resolves is written instead; closes with the count per person and the offer to send
   them), a decision written
   as pending review in /ai1:okf-maintain-knowledge (`--about <decision>`), and
-  /ai1:messages-draft-message gathers a contact's pending ones in one numbered message and writes each
-  answer of the reply into its concept and `question answer`.
-- Like contacts, questions for a client are written only in a repo that is not public.
+  /ai1:messages-draft-message gathers a contact's pending ones in one numbered message (questions, then
+  what we need from them, blocking first) and applies the reply: each answer into its concept and
+  `question answer`, each request `done` or `cancel`.
+- Like contacts, questions and requests for a client are written only in a repo that is not public.
 - Not in it: undecided features (later), task blockers (the person's task board), questions that only
   matter inside a plan (they close with it).
 
-Tests: `test/okf-project.test.mjs` (questions by who to ask, session start before the project context).
+Tests: `test/okf-project.test.mjs` (questions by who to ask, requests, session start counts and order).
 
 # Limits
 

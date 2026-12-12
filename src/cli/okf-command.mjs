@@ -21,6 +21,7 @@ export function runOkfCommand(commandArguments) {
   if (subcommandName === 'file-map') return runOkfFileMapCommand(process.cwd(), subcommandArguments);
   if (subcommandName === 'catch-up') return runOkfCatchUpCommand(process.cwd(), subcommandArguments);
   if (subcommandName === 'project') return runOkfProjectCommand(process.cwd(), subcommandArguments);
+  if (subcommandName === 'question' || subcommandName === 'request') return runOkfProjectCommand(process.cwd(), commandArguments);
   if (subcommandName === 'stack') return runOkfStackCommand(process.cwd(), subcommandArguments);
   if (subcommandName === 'scan-secrets') return runOkfScanSecretsCommand(process.cwd(), subcommandArguments);
   console.error(`usage: ${OKF_USAGE}`);

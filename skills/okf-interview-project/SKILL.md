@@ -33,7 +33,7 @@ Where it lives (all in the bundle, `.ai1/okf/`):
 |---|---|---|
 | Purpose, users, scope (what is in and what is out, with why), constraints, stack, technical vision, run and test, deploy, integrations and data, decision makers | `product.md` (`type: Product`), one `## <heading>` each | you, editing the concept |
 | How it runs in production: deploy, environments, logs, database, access, monitoring, alerts | `operations.md` (`type: Operations`), one `## <heading>` each | you, editing the concept |
-| Questions the person cannot answer now, and assumptions | `questions.md` (`requirements/questions.md` in older bundles) | `ai1 okf project question add\|assume\|answer` only |
+| Questions the person cannot answer now, and assumptions; requests (what someone has to do or send) | `questions-and-requests.md` (`questions.md` or `requirements/questions.md` in older bundles) | `ai1 okf project question add\|assume\|answer` and `ai1 okf project request add\|done\|cancel` only |
 | The pieces the project uses (hosting, data, logs, monitoring, auth...): integrated, pending or none | `stack.md` (`type: Stack`) | `ai1 okf stack adopt\|add\|set` only |
 | A technical choice worth its own why (architecture, payments, auth...) | `decisions/<slug>.md` (`type: Decision`, tag `technical-vision`) | you, with /ai1:okf-maintain-knowledge |
 
@@ -106,18 +106,22 @@ itself). After steps 1 and 2 (the draft is written, nothing asked yet):
    - something taken for granted that changes what gets built (limits, volumes, who may do what, what
      happens on failure).
    Leave out what the code or the documents answer, and what would not change anything.
-3. Run `ai1 okf project question list` and skip what is already there.
+   Also what someone has to do or send for the work to go on (an access not given yet, material that
+   has not arrived, an account to create): those are requests, not questions.
+3. Run `ai1 okf project question list` (questions and requests) and skip what is already there.
 4. Record each one: `ai1 okf project question add --about <concept.md or category> --ask "<who>"
    "<question>"`. The question stands alone (the person sends it to someone who does not read the
    repo) and, when you have one, ends with your recommended answer. Who to ask: the contact who owns
    that part (`ai1 contacts`: the client for product and scope, a provider for its service, the
    decision makers of `product.md`), "the team" for what another developer knows, nobody (`--ask`
    left out) for what the person decides. A name that is not a contact gets a note from the command:
-   use the contact's exact name, or tell the person who is missing from the contacts.
+   use the contact's exact name, or tell the person who is missing from the contacts. A request:
+   `ai1 okf project request add --ask "<who>" --about <concept.md or category> [--blocks "<what it
+   holds up>"] "<request>"`.
 5. A doubt you can resolve by reading more (git history, the live system read-only): resolve it and
    write it where it belongs instead of recording it.
-6. Close with the count per person (`ai1 okf project question list --ask "<who>"` for each) and the
-   most important ones of each, and offer to gather each person's in one message
+6. Close with the count of questions and requests per person (`ai1 okf project question list --ask
+   "<who>"` for each), the blocking requests and the most important questions of each, and offer to gather each person's in one message
    (/ai1:messages-draft-message). Validate the bundle (/ai1:okf-validate-bundle .ai1/okf).
 
 ## 3. Ask, one question at a time
@@ -165,6 +169,8 @@ itself). After steps 1 and 2 (the draft is written, nothing asked yet):
   team"; left out when it is the person), so the questions for each one can be sent together
   (/ai1:messages-draft-message); when you must go on anyway, `ai1 okf project question assume <id>
   "<assumption>"` and say you are working on it.
+- Something someone has to do or send ("me tiene que dar acceso", "nos manda el logo"): `ai1 okf
+  project request add --ask "<who>" [--blocks "<what>"] "<request>"`.
 - An answer to an open question: `ai1 okf project question answer <id> "<answer>" --to <concept>`,
   after writing it into that concept.
 

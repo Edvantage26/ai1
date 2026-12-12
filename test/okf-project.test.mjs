@@ -13,7 +13,7 @@ import { setupRepo } from '../src/cli/setup-repo.mjs';
 import { closePlan } from '../src/cli/verify-run.mjs';
 import { createTemporaryProject } from './helpers.mjs';
 import {
-  buildGapMap, initProjectContext, addQuestion, settleQuestion, listQuestions, isProjectContextEnabled,
+  buildGapMap, initProjectContext, addQuestion, addRequest, settleQuestion, listQuestions, isProjectContextEnabled,
 } from '../src/okf/okf-project.mjs';
 import { MAINTENANCE_TASKS, shouldShowMaintenanceTask } from '../src/maintenance/maintenance-tasks.mjs';
 import { runMaintenanceReminder } from '../src/maintenance/maintenance-reminder.mjs';
@@ -144,11 +144,11 @@ test('operations stay generic: the interview skill asks for them with no tool, h
 test('init writes Product, Operations and questions at the bundle root, links them, creates no requirements folder; run again it writes nothing; the bundle stays conformant [requirements-trim:S2] [project-operations:S2]', () => {
   const { bundleDirectory } = createBundle();
   const writtenPaths = initProjectContext(bundleDirectory, { projectTitle: 'Shop', now: FIXED_NOW });
-  assert.deepEqual(writtenPaths.sort(), ['index.md', 'operations.md', 'product.md', 'questions.md']);
+  assert.deepEqual(writtenPaths.sort(), ['index.md', 'operations.md', 'product.md', 'questions-and-requests.md']);
   const rootIndexText = readFileSync(join(bundleDirectory, 'index.md'), 'utf8');
   assert.match(rootIndexText, /\]\(product\.md\)/);
   assert.match(rootIndexText, /\[Operations\]\(operations\.md\)/);
-  assert.match(rootIndexText, /\[Open questions\]\(questions\.md\)/);
+  assert.match(rootIndexText, /\[Questions and requests\]\(questions-and-requests\.md\)/);
   assert.doesNotMatch(rootIndexText, /requirements/);
   assert.throws(() => readFileSync(join(bundleDirectory, 'requirements', 'index.md')), /ENOENT/);
   const productText = readFileSync(join(bundleDirectory, 'product.md'), 'utf8');
@@ -196,7 +196,7 @@ test('questions: open, assumed and answered, each with its date and where the an
   assert.deepEqual(questions.map((question) => [question.id, question.status, question.about]), [['Q01', 'assumed', 'deploy'], ['Q02', 'answered', 'decision-makers']]);
   assert.equal(questions[0].assumption, 'containers on a VPS, like the other projects (2026-11-21)');
   assert.equal(questions[1].answer, 'the client (2026-11-21, in product.md)');
-  assert.ok(readFileSync(join(bundleDirectory, 'questions.md'), 'utf8').includes('## Q02: Who approves releases?'));
+  assert.ok(readFileSync(join(bundleDirectory, 'questions-and-requests.md'), 'utf8').includes('## Q02: Who approves releases?'));
   assert.throws(() => addQuestion(bundleDirectory, { text: 'x?', about: 'nonsense' }), /--about/);
 });
 
@@ -209,10 +209,10 @@ test('ai1 okf project from the command line: init, question add/assume/list and 
   assert.equal(runCli('question', 'list'), 'Q01 [assumed, deploy] Where is it deployed? (assumed: containers like the rest (2026-11-21))'.replace('2026-11-21', new Date().toISOString().slice(0, 10)));
   const gapsText = runCli('gaps');
   assert.match(gapsText, /✗ deploy: missing \(Q01 pending\)/);
-  assert.match(gapsText, /Open questions: 0 open, 1 assumed/);
+  assert.match(gapsText, /Open questions: 0 open, 1 assumed; open requests: 0/);
   assert.doesNotMatch(gapsText, /Requirements:/);
   assert.equal(JSON.parse(runCli('gaps', '--json')).started, true);
-  assert.ok(readFileSync(join(bundleDirectory, 'questions.md'), 'utf8').includes('- assumption: containers like the rest'));
+  assert.ok(readFileSync(join(bundleDirectory, 'questions-and-requests.md'), 'utf8').includes('- assumption: containers like the rest'));
   for (const removedArguments of [['req', 'list'], ['verify'], ['review'], ['conflicts', 'x'], ['decision', 'list']]) {
     assert.throws(() => runCli(...removedArguments), (cliFailure) => cliFailure.status === 2 && /usage: ai1 okf project init/.test(cliFailure.stderr));
   }
@@ -223,18 +223,49 @@ test('questions by who to ask: about a concept of the bundle, ask a contact, lis
   writeFileSync(join(bundleDirectory, 'payments.md'), '---\ntype: Component\ntitle: Payments\n---\n\nCard checkout.\n');
   const runCli = (...cliArguments) => execFileSync(process.execPath, [AI1_CLI, 'okf', 'project', ...cliArguments], { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   assert.equal(runCli('question', 'add', '--about', 'payments.md', '--ask', 'Laura', 'Refund on cancel?'), 'Q01: open, to ask Laura');
-  assert.match(readFileSync(join(bundleDirectory, 'index.md'), 'utf8'), /\[Open questions\]\(questions\.md\) - doubts still open, by who to ask/, 'linked from the root index with no project context');
+  assert.match(readFileSync(join(bundleDirectory, 'index.md'), 'utf8'), /\[Questions and requests\]\(questions-and-requests\.md\) - doubts and requests still open, by who has to answer or do them/, 'linked from the root index with no project context');
   assert.equal(runCli('question', 'add', '--ask', 'the team', 'Which queue?'), 'Q02: open, to ask the team');
   assert.equal(runCli('question', 'add', '--about', 'users', '--ask', 'laura', 'Who else buys?'), 'Q03: open, to ask laura');
   runCli('question', 'assume', 'Q01', 'no refund');
   runCli('question', 'answer', 'Q03', 'shops', '--to', 'product.md');
   assert.equal(runCli('question', 'list', '--ask', 'LAURA'), `Q01 [assumed, ask Laura, payments.md] Refund on cancel? (assumed: no refund (${new Date().toISOString().slice(0, 10)}))`, 'pending only, name case-insensitive');
-  assert.equal(runCli('question', 'list', '--ask', 'Pedro'), 'nothing pending to ask Pedro');
+  assert.equal(runCli('question', 'list', '--ask', 'Pedro'), 'nothing pending with Pedro');
   assert.match(runCli('question', 'answer', 'Q01', 'refund', 'within', '14', 'days', '--to', 'payments.md'), /^Q01: answered\nthe work went on assuming: no refund \(\d{4}-\d{2}-\d{2}\)\. If the answer differs, review what was built on it\.$/);
   assert.equal(runCli('question', 'answer', 'Q02', 'none'), 'Q02: answered', 'no reminder without an assumption');
-  assert.match(readFileSync(join(bundleDirectory, 'questions.md'), 'utf8'), /## Q01: Refund on cancel\?\n\n- status: answered\n- about: payments\.md\n- ask: Laura\n/);
+  assert.match(readFileSync(join(bundleDirectory, 'questions-and-requests.md'), 'utf8'), /# Closed\n\n## Q01: Refund on cancel\?\n\n- status: answered\n- about: payments\.md\n- ask: Laura\n/);
   assert.throws(() => addQuestion(bundleDirectory, { text: 'x?', about: 'missing.md' }), /--about/);
   assert.throws(() => addQuestion(bundleDirectory, { text: 'x?', about: '../outside.md' }), /--about/);
+});
+
+test('requests live with the questions: always for someone, what they block, done or canceled with a note; list shows both kinds; ai1 okf question|request without project; a question id is not a request', () => {
+  const { projectRoot, bundleDirectory } = createBundle();
+  writeFileSync(join(bundleDirectory, 'payments.md'), '---\ntype: Component\ntitle: Payments\n---\n\nCard checkout.\n');
+  const runOkf = (...cliArguments) => execFileSync(process.execPath, [AI1_CLI, 'okf', ...cliArguments], { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  assert.equal(runOkf('question', 'add', '--ask', 'Laura', 'Refund on cancel?'), 'Q01: open, to ask Laura');
+  assert.equal(runOkf('request', 'add', '--ask', 'Laura', '--about', 'payments.md', '--blocks', 'card checkout', 'Access to the Stripe dashboard'), 'R01: open, asked of Laura, blocks card checkout');
+  assert.equal(runOkf('project', 'request', 'add', '--ask', 'Laura', 'The logo as SVG'), 'R02: open, asked of Laura', 'also under ai1 okf project');
+  assert.throws(() => runOkf('request', 'add', 'Nobody to do it'), (cliFailure) => cliFailure.status === 1 && /a request needs who has to do it/.test(cliFailure.stderr));
+  assert.throws(() => runOkf('request', 'done', 'Q01', 'x'), (cliFailure) => /Q01 is a question, not a request/.test(cliFailure.stderr));
+  assert.equal(runOkf('question', 'list', '--ask', 'laura'), ['Q01 [open, ask Laura] Refund on cancel?', 'R01 [open, ask Laura, payments.md, blocks card checkout] Access to the Stripe dashboard', 'R02 [open, ask Laura] The logo as SVG'].join('\n'));
+  assert.equal(runOkf('request', 'done', 'R01', 'access given', '--to', 'payments.md'), 'R01: done');
+  assert.equal(runOkf('request', 'cancel', 'R02', 'they use the PNG'), 'R02: canceled');
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(runOkf('request', 'list', '--ask', 'Laura'), 'Q01 [open, ask Laura] Refund on cancel?', 'closed requests are not pending');
+  assert.match(runOkf('request', 'list'), new RegExp(`R01 \\[done, ask Laura, payments\\.md, blocks card checkout\\] Access to the Stripe dashboard \\(done: access given \\(${today}, in payments\\.md\\)\\)\\nR02 \\[canceled, ask Laura\\] The logo as SVG \\(canceled: they use the PNG \\(${today}\\)\\)`));
+  const fileText = readFileSync(join(bundleDirectory, 'questions-and-requests.md'), 'utf8');
+  assert.match(fileText, /^type: QuestionsAndRequests$/m);
+  assert.match(fileText, /## Q01: Refund on cancel\?[\s\S]*# Closed\n\n## R01: Access to the Stripe dashboard\n\n- status: done\n- about: payments\.md\n- ask: Laura\n- blocks: card checkout\n/);
+  assert.deepEqual(listQuestions(bundleDirectory).map((question) => question.id), ['Q01'], 'requests are not questions');
+});
+
+test('okf-project at session start counts questions and requests per person and puts the blocking requests first', () => {
+  const { projectRoot, bundleDirectory } = createBundle();
+  addQuestion(bundleDirectory, { text: 'Refund on cancel?', ask: 'Laura', now: FIXED_NOW });
+  addRequest(bundleDirectory, { text: 'The logo as SVG', ask: 'Laura', now: FIXED_NOW });
+  addRequest(bundleDirectory, { text: 'Access to the Stripe dashboard', ask: 'Laura', blocks: 'card checkout', now: FIXED_NOW });
+  const sessionStartText = readSessionStart(projectRoot);
+  assert.match(sessionStartText, /Pending by who has to answer or do it: Laura 1 question, 2 requests \(1 blocking\)/);
+  assert.match(sessionStartText, /- R02 \[Laura\] Access to the Stripe dashboard \(blocks card checkout\)\n- Q01 \[Laura\] Refund on cancel\?\n- \.\.\. and 1 more/);
 });
 
 test('okf-project at session start before the project context starts: only the open questions, counted per person to ask', () => {
@@ -244,7 +275,7 @@ test('okf-project at session start before the project context starts: only the o
   addQuestion(bundleDirectory, { text: 'Which queue?', now: FIXED_NOW });
   const sessionStartText = readSessionStart(projectRoot);
   assert.doesNotMatch(sessionStartText, /Project doubts|Project context \(/);
-  assert.match(sessionStartText, /Open questions by who to ask: Laura 2, the person 1 \(`ai1 okf project question list --ask <who>`; when the person is about to write to them, offer to gather them in one message\)\./);
+  assert.match(sessionStartText, /Pending by who has to answer or do it: Laura 2 questions; the person 1 question \(`ai1 okf question list --ask <who>`; when the person is about to write to them, offer to gather them in one message\)\./);
   assert.match(sessionStartText, /- Q01 \[Laura\] Refund on cancel\?\n- Q02 \[Laura\] Which colour\?\n- \.\.\. and 1 more/);
 });
 
@@ -268,9 +299,10 @@ test('/ai1:okf-interview-project fits a project already built or documented, and
   const reviewStep = skillText.slice(skillText.indexOf('## Review mode'), skillText.indexOf('## 3. Ask'));
   assert.match(reviewStep, /Read every concept of the bundle/);
   assert.match(reviewStep, /a contradiction: two concepts, a concept and a client document, or a document and the code/);
-  assert.match(reviewStep, /`ai1 okf project question list` and skip what is already there/);
+  assert.match(reviewStep, /`ai1 okf project question list` \(questions and requests\) and skip what is already there/);
+  assert.match(reviewStep, /those are requests, not questions[\s\S]*ai1 okf project request add --ask "<who>"/);
   assert.match(reviewStep, /question add --about <concept\.md or category> --ask "<who>"/);
-  assert.match(reviewStep, /count per person[\s\S]*\/ai1:messages-draft-message/);
+  assert.match(reviewStep, /count of questions and requests per person[\s\S]*\/ai1:messages-draft-message/);
   assert.match(skillText, /Review mode asks\s+none: it only records them/);
   assert.match(skillText, /Questions for a client are recorded only in a repo that is not public/);
 });
@@ -300,7 +332,7 @@ test('okf-project at session start: nothing before the project context starts; t
   assert.match(startedText, /Project doubts: when a decision depends on something neither the code nor the bundle answers/);
   assert.match(startedText, /Project context \(`\.ai1\/okf\/product\.md`, scope and what is out in its `## Scope`\): missing users, constraints, stack and structure, technical vision, run and test, deploy, operations, integrations and data, decision makers\./);
   assert.match(startedText, /\/ai1:okf-interview-project \(never in the middle of a task\)/);
-  assert.match(startedText, /- Q01 Where is it deployed\? \(assumed: containers\)\n- Q02 Who approves releases\?\n- \.\.\. and 1 more: `ai1 okf project question list`/);
+  assert.match(startedText, /- Q01 Where is it deployed\? \(assumed: containers\)\n- Q02 Who approves releases\?\n- \.\.\. and 1 more: `ai1 okf question list`/);
   assert.doesNotMatch(startedText, /[Rr]equirement|req add|R00\d/);
   assert.doesNotMatch(readSessionStart(projectRoot, 'resume'), /Project doubts/);
 });
@@ -339,6 +371,7 @@ test('a bundle from the requirements machinery keeps working: questions in place
   assert.equal(runCli('question', 'add', '--about', 'users', 'Who else buys?'), 'Q02: open');
   assert.match(readFileSync(join(requirementsDirectory, 'questions.md'), 'utf8'), /## Q02: Who else buys\?/);
   assert.throws(() => readFileSync(join(bundleDirectory, 'questions.md')), /ENOENT/, 'no second questions file');
+  assert.throws(() => readFileSync(join(bundleDirectory, 'questions-and-requests.md')), /ENOENT/, 'no second questions file');
   assert.deepEqual(initProjectContext(bundleDirectory, { projectTitle: 'Shop', now: FIXED_NOW }), ['operations.md', 'index.md'], 'only what is missing: the old link covers the questions');
   assert.doesNotMatch(readFileSync(join(bundleDirectory, 'index.md'), 'utf8'), /\[Open questions\]/);
   const planDirectory = join(projectRoot, '.ai1', 'work', 'checkout');

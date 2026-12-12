@@ -52,17 +52,20 @@ export function loadContacts(repoRoot, sharedRoot = repoRoot) {
   return [...mergedContacts.values()].map((contact) => Object.fromEntries(Object.entries(contact).filter(([, fieldValue]) => fieldValue !== undefined)));
 }
 
-// `pendingQuestions`: the bundle's open questions; each contact gets a line with the ids of those
-// whose `ask` is their name.
-export function formatContacts(contacts, pendingQuestions = []) {
+// `pendingItems`: the bundle's pending questions and requests; each contact gets a line with the ids of
+// those whose `ask` is their name, and what each request blocks.
+export function formatContacts(contacts, pendingItems = []) {
   if (!contacts.length) return `no contacts yet: the project's in ${SHARED_CONTACTS_PATH} (committed), your relation with each in .ai1/local/${LOCAL_CONTACTS_FILE_NAME} (only yours)`;
   return contacts.map((contact) => {
-    const questionIds = pendingQuestions.filter((question) => question.ask.toLowerCase() === contact.name.toLowerCase()).map((question) => question.id);
+    const theirItems = pendingItems.filter((item) => item.ask.toLowerCase() === contact.name.toLowerCase());
+    const questionIds = theirItems.filter((item) => item.kind === 'question').map((item) => item.id);
+    const requestLabels = theirItems.filter((item) => item.kind === 'request').map((item) => `${item.id}${item.blocks ? ` (blocks ${item.blocks})` : ''}`);
+    const pendingParts = [questionIds.length ? `questions ${questionIds.join(', ')}` : '', requestLabels.length ? `requests ${requestLabels.join(', ')}` : ''].filter(Boolean);
     return [
       `## ${contact.name}${contact.role ? ` - ${contact.role}` : ''}${contact.email ? ` <${contact.email}>` : ''}`,
       ...(contact.projectNotes ? [`project: ${contact.projectNotes.replace(/\n/g, ' ')}`] : []),
       ...(contact.myNotes ? [`you: ${contact.myNotes.replace(/\n/g, ' ')}`] : []),
-      ...(questionIds.length ? [`open questions to ask them: ${questionIds.join(', ')} (ai1 okf project question list --ask "${contact.name}")`] : []),
+      ...(pendingParts.length ? [`pending with them: ${pendingParts.join('; ')} (ai1 okf question list --ask "${contact.name}")`] : []),
     ].join('\n');
   }).join('\n\n');
 }

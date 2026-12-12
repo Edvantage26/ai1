@@ -5,8 +5,10 @@
 // - `operations.md` (`type: Operations`): how the project runs in production, one `## <heading>` per
 //   topic (deploy, environments, logs, database, access, monitoring, alerts), naming where each secret
 //   lives, never its value.
-// - `questions.md` (`type: OpenQuestions`): `## Q<nn>: <question>` with status open | assumed |
-//   answered. A bundle from before 2026-12-05 keeps it in `requirements/questions.md`, used in place.
+// - `questions-and-requests.md` (`type: QuestionsAndRequests`): what is pending with someone, by who
+//   has to answer or do it. `## Q<nn>: <question>` open | assumed | answered, `## R<nn>: <request>` open
+//   | done | canceled. An older bundle keeps `questions.md` (2026-12) or `requirements/questions.md`
+//   (before 2026-12-05), used in place.
 // The gap map (clear / partial / missing per category) is computed here, without a model, and read by
 // the okf-project SessionStart hook and the `ai1 okf project` CLI. Requirements as numbered files
 // (`requirements/R<nnn>-*.md`) were removed on 2026-12-05: old ones stay as plain concepts.
@@ -27,13 +29,17 @@ export function isProjectContextEnabled(config) {
 }
 
 export const PRODUCT_FILE = 'product.md';
-export const QUESTIONS_FILE = 'questions.md';
+export const QUESTIONS_AND_REQUESTS_FILE = 'questions-and-requests.md';
+// Where older bundles keep their questions, read and written in place.
+const LEGACY_QUESTIONS_FILES = ['questions.md', 'requirements/questions.md'];
 // Where bundles from before 2026-12-05 keep their requirement files and open questions.
 const LEGACY_REQUIREMENTS_DIRECTORY = 'requirements';
 const LEGACY_REQUIREMENT_FILE_PATTERN = /^R\d{3,}-.+\.md$/;
 export const QUESTION_STATUSES = ['open', 'assumed', 'answered'];
+export const REQUEST_STATUSES = ['open', 'done', 'canceled'];
 const WRITER_ACTOR = 'process:ai1-okf-project';
-const QUESTION_HEADING_PATTERN = /^## (Q\d{2,}): (.*)$/;
+const ITEM_HEADING_PATTERN = /^## ([QR]\d{2,}): (.*)$/;
+const ITEM_FIELD_PATTERN = /^- (status|about|ask|blocks|asked|assumption|answer|done|canceled): (.*)$/;
 const PLACEHOLDER_PATTERN = /\b(TBD|TODO)\b|^\?+$/i;
 const TECHNICAL_VISION_TAG = 'technical-vision';
 
@@ -63,8 +69,8 @@ function nowTimestamp(now = new Date()) {
   return `${now.toISOString().slice(0, 19)}Z`;
 }
 
-function padQuestionNumber(questionNumber) {
-  return `Q${String(questionNumber).padStart(2, '0')}`;
+function padItemNumber(idPrefix, itemNumber) {
+  return `${idPrefix}${String(itemNumber).padStart(2, '0')}`;
 }
 
 // A frontmatter scalar that YAML reads back as the same string.
@@ -160,114 +166,162 @@ const OPERATIONS_TEMPLATE = (projectTitle, now) => [
   ...OPERATIONS_SECTIONS.flatMap((operationsSection) => [`## ${operationsSection.heading}`, '', `<!-- ${operationsSection.hint} -->`, '']),
 ].join('\n').trimEnd() + '\n';
 
-// --- Open questions ----------------------------------------------------------------------------
+// --- Questions and requests ------------------------------------------------------------------
 
-// `questions.md` at the bundle root; a bundle that only has the old `requirements/questions.md` keeps
-// using it. { filePath, relativePath }.
+// `questions-and-requests.md` at the bundle root; an older bundle keeps its `questions.md` or
+// `requirements/questions.md` in place. { filePath, relativePath }.
 function locateQuestionsFile(bundleDirectory) {
-  const legacyRelativePath = `${LEGACY_REQUIREMENTS_DIRECTORY}/${QUESTIONS_FILE}`;
-  if (!existsSync(join(bundleDirectory, QUESTIONS_FILE)) && existsSync(join(bundleDirectory, legacyRelativePath))) {
-    return { filePath: join(bundleDirectory, legacyRelativePath), relativePath: legacyRelativePath };
-  }
-  return { filePath: join(bundleDirectory, QUESTIONS_FILE), relativePath: QUESTIONS_FILE };
+  const relativePath = [QUESTIONS_AND_REQUESTS_FILE, ...LEGACY_QUESTIONS_FILES].find((candidatePath) => existsSync(join(bundleDirectory, candidatePath))) || QUESTIONS_AND_REQUESTS_FILE;
+  return { filePath: join(bundleDirectory, relativePath), relativePath };
 }
 
 const QUESTIONS_HEADER = (now) => [
   '---',
-  'type: OpenQuestions',
-  'title: Open questions',
-  'description: Doubts still open, each with who to ask (the person, a client, the team) and what it is about, and the assumptions the work goes on with until they answer.',
-  'tags: [project-context, questions]',
+  'type: QuestionsAndRequests',
+  'title: Questions and requests',
+  'description: What is pending with someone - doubts to answer and things to do or send - each with who it is for and what it is about, the assumptions the work goes on with, and what each blocks.',
+  'tags: [project-context, questions, requests]',
   `generated: { by: '${WRITER_ACTOR}', at: '${nowTimestamp(now)}' }`,
   '---',
   '',
-  'Change it with `ai1 okf project question add|assume|answer`, not by hand; `ai1 okf project question list --ask <who>` gives what to ask someone.',
+  'Change it with `ai1 okf question add|assume|answer` and `ai1 okf request add|done|cancel`, not by hand; `ai1 okf question list --ask <who>` gives everything pending with someone.',
   '',
 ].join('\n');
 
-// Every question: { id, number, text, status, about, ask, asked, assumption, answer }. `about` is a
-// category of the gap map or a concept path of the bundle; `ask` who has to answer it (a contact's name,
-// "the team"...), empty when it is the person.
-export function listQuestions(bundleDirectory) {
+const isPendingItem = (item) => item.kind === 'question' ? item.status !== 'answered' : item.status === 'open';
+
+// Every question and request: { id, kind, number, text, status, about, ask, blocks, asked, assumption,
+// answer, done, canceled }. `about` is a category of the gap map or a concept path of the bundle; `ask`
+// who has to answer or do it (a contact's name, "the team"...), empty for a question of the person;
+// `blocks` what a request holds up.
+export function listQuestionsAndRequests(bundleDirectory) {
   const { filePath } = locateQuestionsFile(bundleDirectory);
   if (!existsSync(filePath)) return [];
-  const questions = [];
-  let currentQuestion = null;
+  const items = [];
+  let currentItem = null;
   for (const line of splitFrontmatter(readFileSync(filePath, 'utf8')).bodyText.split(/\r?\n/)) {
-    const headingMatch = QUESTION_HEADING_PATTERN.exec(line);
+    const headingMatch = ITEM_HEADING_PATTERN.exec(line);
     if (headingMatch) {
-      currentQuestion = { id: headingMatch[1], number: Number(headingMatch[1].slice(1)), text: headingMatch[2].trim(), status: 'open', about: '', ask: '', asked: '', assumption: '', answer: '' };
-      questions.push(currentQuestion);
+      currentItem = { id: headingMatch[1], kind: headingMatch[1].startsWith('R') ? 'request' : 'question', number: Number(headingMatch[1].slice(1)), text: headingMatch[2].trim(), status: 'open', about: '', ask: '', blocks: '', asked: '', assumption: '', answer: '', done: '', canceled: '' };
+      items.push(currentItem);
       continue;
     }
-    const fieldMatch = /^- (status|about|ask|asked|assumption|answer): (.*)$/.exec(line);
-    if (currentQuestion && fieldMatch) currentQuestion[fieldMatch[1]] = fieldMatch[2].trim();
+    const fieldMatch = ITEM_FIELD_PATTERN.exec(line);
+    if (currentItem && fieldMatch) currentItem[fieldMatch[1]] = fieldMatch[2].trim();
   }
-  return questions;
+  return items;
 }
 
-function renderQuestions(questions, now) {
-  return QUESTIONS_HEADER(now) + questions.map((question) => [
-    `## ${question.id}: ${question.text}`,
-    '',
-    `- status: ${question.status}`,
-    ...(question.about ? [`- about: ${question.about}`] : []),
-    ...(question.ask ? [`- ask: ${question.ask}`] : []),
-    `- asked: ${question.asked}`,
-    ...(question.assumption ? [`- assumption: ${question.assumption}`] : []),
-    ...(question.answer ? [`- answer: ${question.answer}`] : []),
-    '',
-  ].join('\n')).join('\n');
+export function listQuestions(bundleDirectory) {
+  return listQuestionsAndRequests(bundleDirectory).filter((item) => item.kind === 'question');
 }
 
-// Writes the questions where they are read from; returns that path relative to the bundle.
-function writeQuestions(bundleDirectory, questions, now) {
+// What is still pending with `ask` (case-insensitive; '' = everything pending): open and assumed
+// questions, open requests.
+export function listPendingItems(bundleDirectory, { ask = '' } = {}) {
+  const askedPerson = String(ask || '').trim().toLowerCase();
+  return listQuestionsAndRequests(bundleDirectory).filter((item) => isPendingItem(item) && (!askedPerson || item.ask.toLowerCase() === askedPerson));
+}
+
+function renderItem(item) {
+  return [
+    `## ${item.id}: ${item.text}`,
+    '',
+    `- status: ${item.status}`,
+    ...['about', 'ask', 'blocks'].filter((fieldName) => item[fieldName]).map((fieldName) => `- ${fieldName}: ${item[fieldName]}`),
+    `- asked: ${item.asked}`,
+    ...['assumption', 'answer', 'done', 'canceled'].filter((fieldName) => item[fieldName]).map((fieldName) => `- ${fieldName}: ${item[fieldName]}`),
+    '',
+  ].join('\n');
+}
+
+// Pending items first, the closed ones under `# Closed` so they do not get in the way; questions before
+// requests, each by number.
+function renderQuestions(items, now) {
+  const sortedItems = [...items].sort((firstItem, secondItem) => firstItem.kind.localeCompare(secondItem.kind) || firstItem.number - secondItem.number);
+  const closedItems = sortedItems.filter((item) => !isPendingItem(item));
+  return `${QUESTIONS_HEADER(now)}\n` + [
+    ...sortedItems.filter(isPendingItem).map(renderItem),
+    ...(closedItems.length ? ['# Closed\n', ...closedItems.map(renderItem)] : []),
+  ].join('\n');
+}
+
+// Writes the items where they are read from; returns that path relative to the bundle.
+function writeQuestions(bundleDirectory, items, now) {
   const { filePath, relativePath } = locateQuestionsFile(bundleDirectory);
   mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, renderQuestions(questions, now));
+  writeFileSync(filePath, renderQuestions(items, now));
   return relativePath;
 }
 
-// `about` a gap-map category or the path of a concept of the bundle (`features/booking.md`); `ask` who
-// has to answer it. The first question of a bundle creates `questions.md` and links it from the root
+const normalizeText = (rawText) => String(rawText || '').replace(/\s+/g, ' ').trim();
+
+// A question (`Q<nn>`) or a request (`R<nn>`, always for someone). `about` a gap-map category or the
+// path of a concept of the bundle (`features/booking.md`); `ask` who has to answer or do it; `blocks`
+// what a request holds up. The first item of a bundle creates the file and links it from the root
 // index, with or without the project context started.
-export function addQuestion(bundleDirectory, { text, about = '', ask = '', now = new Date() }) {
-  const questionText = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!questionText) throw new Error('a question needs its text');
+function addItem(bundleDirectory, { kind, text, about = '', ask = '', blocks = '', now = new Date() }) {
+  const itemText = normalizeText(text);
+  if (!itemText) throw new Error(`a ${kind} needs its text`);
   const aboutTarget = String(about || '').trim().split('\\').join('/');
   if (aboutTarget && !CATEGORY_IDS.has(aboutTarget) && !(aboutTarget.endsWith('.md') && !aboutTarget.split('/').includes('..') && existsSync(join(bundleDirectory, aboutTarget)))) {
     throw new Error(`--about must be one of ${[...CATEGORY_IDS].join(', ')} or the path of a concept of the bundle (features/x.md)`);
   }
-  const askedPerson = String(ask || '').replace(/\s+/g, ' ').trim();
+  const askedPerson = normalizeText(ask);
+  if (kind === 'request' && !askedPerson) throw new Error('a request needs who has to do it: --ask "<who>"');
   const isNewFile = !existsSync(locateQuestionsFile(bundleDirectory).filePath);
-  const questions = listQuestions(bundleDirectory);
-  const questionId = padQuestionNumber(Math.max(0, ...questions.map((question) => question.number)) + 1);
-  const relativePath = writeQuestions(bundleDirectory, [...questions, { id: questionId, number: 0, text: questionText, status: 'open', about: aboutTarget, ask: askedPerson, asked: todayDate(now), assumption: '', answer: '' }], now);
+  const items = listQuestionsAndRequests(bundleDirectory);
+  const idPrefix = kind === 'request' ? 'R' : 'Q';
+  const itemNumber = Math.max(0, ...items.filter((item) => item.kind === kind).map((item) => item.number)) + 1;
+  const itemId = padItemNumber(idPrefix, itemNumber);
+  const relativePath = writeQuestions(bundleDirectory, [...items, { id: itemId, kind, number: itemNumber, text: itemText, status: 'open', about: aboutTarget, ask: askedPerson, blocks: kind === 'request' ? normalizeText(blocks) : '', asked: todayDate(now), assumption: '', answer: '', done: '', canceled: '' }], now);
   if (isNewFile) linkFromRootIndex(bundleDirectory, [[relativePath, QUESTIONS_INDEX_LINE(relativePath)]]);
-  return { id: questionId, relativePath };
+  return { id: itemId, relativePath };
 }
 
-// The questions still to ask `ask` (case-insensitive; '' = every pending one), open and assumed.
-export function listPendingQuestions(bundleDirectory, { ask = '' } = {}) {
-  const askedPerson = String(ask || '').trim().toLowerCase();
-  return listQuestions(bundleDirectory).filter((question) => question.status !== 'answered' && (!askedPerson || question.ask.toLowerCase() === askedPerson));
+export function addQuestion(bundleDirectory, options) {
+  return addItem(bundleDirectory, { ...options, kind: 'question' });
+}
+
+export function addRequest(bundleDirectory, options) {
+  return addItem(bundleDirectory, { ...options, kind: 'request' });
+}
+
+function findItem(items, itemId, kind, bundleDirectory) {
+  const item = items.find((candidateItem) => candidateItem.id.toLowerCase() === String(itemId).toLowerCase());
+  if (!item) throw new Error(`no ${kind} ${itemId} in ${locateQuestionsFile(bundleDirectory).relativePath}`);
+  if (item.kind !== kind) throw new Error(`${item.id} is a ${item.kind}, not a ${kind}`);
+  return item;
 }
 
 // `assume`: the agent works on an assumption until the person confirms; `answer`: the question is
 // settled, and `where` names the concept the answer went into.
 export function settleQuestion(bundleDirectory, questionId, { status, text, where = '', now = new Date() }) {
   if (!['assumed', 'answered'].includes(status)) throw new Error('a question is settled as assumed or answered');
-  const settledText = String(text || '').replace(/\s+/g, ' ').trim();
+  const settledText = normalizeText(text);
   if (!settledText) throw new Error(`${status === 'assumed' ? 'assume' : 'answer'} needs its text`);
-  const questions = listQuestions(bundleDirectory);
-  const question = questions.find((candidateQuestion) => candidateQuestion.id.toLowerCase() === String(questionId).toLowerCase());
-  if (!question) throw new Error(`no question ${questionId} in ${locateQuestionsFile(bundleDirectory).relativePath}`);
+  const items = listQuestionsAndRequests(bundleDirectory);
+  const question = findItem(items, questionId, 'question', bundleDirectory);
   const previousAssumption = question.status === 'assumed' ? question.assumption : '';
   question.status = status;
   if (status === 'assumed') question.assumption = `${settledText} (${todayDate(now)})`;
   else question.answer = `${settledText} (${todayDate(now)}${where ? `, in ${where}` : ''})`;
-  const relativePath = writeQuestions(bundleDirectory, questions, now);
+  const relativePath = writeQuestions(bundleDirectory, items, now);
   return { id: question.id, relativePath, previousAssumption: status === 'answered' ? previousAssumption : '' };
+}
+
+// `done`: what was asked was done or sent, with a note (and `where`, when what came changed a
+// concept); `canceled`: no longer needed, with why.
+export function closeRequest(bundleDirectory, requestId, { status, text, where = '', now = new Date() }) {
+  if (!['done', 'canceled'].includes(status)) throw new Error('a request is closed as done or canceled');
+  const closingText = normalizeText(text);
+  if (!closingText) throw new Error(`${status === 'done' ? 'done' : 'cancel'} needs its note`);
+  const items = listQuestionsAndRequests(bundleDirectory);
+  const request = findItem(items, requestId, 'request', bundleDirectory);
+  request.status = status;
+  request[status] = `${closingText} (${todayDate(now)}${where ? `, in ${where}` : ''})`;
+  const relativePath = writeQuestions(bundleDirectory, items, now);
+  return { id: request.id, relativePath };
 }
 
 // --- Gap map -----------------------------------------------------------------------------------
@@ -298,8 +352,9 @@ function hasTechnicalVisionDecision(bundleConcepts) {
 export function buildGapMap(bundleDirectory, { verifyCommands = [], stackCatalogPieceCount = 0 } = {}) {
   const bundleConcepts = existsSync(bundleDirectory) ? listBundleConcepts(bundleDirectory) : [];
   const product = findProductConcept(bundleDirectory, bundleConcepts);
-  const questions = listQuestions(bundleDirectory);
-  const pendingQuestions = questions.filter((question) => question.status !== 'answered');
+  const items = listQuestionsAndRequests(bundleDirectory);
+  const questions = items.filter((item) => item.kind === 'question');
+  const pendingQuestions = questions.filter(isPendingItem);
   const operationsConcept = findOperationsConcept(bundleDirectory, bundleConcepts);
   const categories = PROJECT_CATEGORIES.map((projectCategory) => {
     const sectionText = product ? readSectionText(product.bodyText, projectCategory.heading) : null;
@@ -321,6 +376,7 @@ export function buildGapMap(bundleDirectory, { verifyCommands = [], stackCatalog
     others: product?.others || [],
     categories,
     questions,
+    items,
   };
 }
 
@@ -364,7 +420,7 @@ export function initProjectContext(bundleDirectory, { projectTitle, now = new Da
   return writtenPaths;
 }
 
-const QUESTIONS_INDEX_LINE = (questionsRelativePath) => `* [Open questions](${questionsRelativePath}) - doubts still open, by who to ask, and the assumptions in use.`;
+const QUESTIONS_INDEX_LINE = (questionsRelativePath) => `* [Questions and requests](${questionsRelativePath}) - doubts and requests still open, by who has to answer or do them.`;
 
 // Appends to the bundle's root index the `[target, line]` links it does not have yet (an old
 // `requirements/` link covers the questions); true when it wrote. No root index, nothing to do.

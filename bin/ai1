@@ -24,6 +24,7 @@
 //   ai1 okf file-map <file>... [--json]          which concepts ai1 names for each file (from the project root)
 //   ai1 okf catch-up [--json] [--brief <sha>]    merges of branches without a bundle not yet documented, and the brief to catch one up
 //   ai1 okf project init|gaps|question  the project context: purpose, scope, open questions (src/okf/okf-project-command.mjs)
+//   ai1 okf question|request add|...|list   what is pending with someone, by who has to answer or do it (same command)
 //   ai1 config init|clone|adopt|status|sync|commit|push|new-skill|machine|off|on  the person's config repo (src/config/config-command.mjs)
 //   ai1 papers search "<query>" [--source openalex|semantic-scholar] [--limit 10] [--json]  scientific papers with exact citations (src/ideas/papers-search.mjs)
 //   ai1 okf visualize <bundle-dir> [-o viz.html] [...]  the bundle as an interactive HTML graph
@@ -44,7 +45,7 @@ const RETIRED_COMMANDS = {
   routine: 'ai1 routine was retired in v0.69.0 with the routines feature: schedule periodic work in your agent manager; ai1\'s built-in maintenance reminders are muted with `ai1 maintain`.',
 };
 import { loadContacts, formatContacts } from '../src/messages/contacts.mjs';
-import { listPendingQuestions } from '../src/okf/okf-project.mjs';
+import { listPendingItems } from '../src/okf/okf-project.mjs';
 import { findRecordedBrands, formatRecordedBrands } from '../src/design/brand-find.mjs';
 import { runKeysCommand, runLocalCommand, SEAL_USAGE, PASSWORD_SUBCOMMANDS, refreshPublishedKeysBefore } from '../src/cli/seal-command.mjs';
 import { readPasswordFor } from '../src/cli/secret-input.mjs';
@@ -240,7 +241,7 @@ try {
   } else if (commandName === 'contacts') {
     const [contactName] = commandArguments.filter((commandArgument) => !commandArgument.startsWith('--'));
     const contacts = loadContacts(repoRoot, findMainCheckout(repoRoot)).filter((contact) => !contactName || contact.name.toLowerCase().includes(contactName.toLowerCase()));
-    console.log(wantsJson ? JSON.stringify(contacts, null, 2) : formatContacts(contacts, listPendingQuestions(resolveBundleDirectory(repoRoot))));
+    console.log(wantsJson ? JSON.stringify(contacts, null, 2) : formatContacts(contacts, listPendingItems(resolveBundleDirectory(repoRoot))));
   } else if (commandName === 'brand') {
     const [subcommandName, ownerName] = commandArguments.filter((commandArgument) => !commandArgument.startsWith('--'));
     if (subcommandName !== 'find' || !ownerName) {

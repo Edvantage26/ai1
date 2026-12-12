@@ -53,7 +53,7 @@ test('open questions are linked to contacts: --ask takes the contact\'s exact na
   runCli('okf', 'project', 'question', 'add', '--ask', 'Nora', 'Logo size?');
   runCli('okf', 'project', 'question', 'answer', 'Q05', 'small');
   const contactsText = runCli('contacts');
-  assert.match(contactsText, /## Laura Pérez[^#]*\nopen questions to ask them: Q01 \(ai1 okf project question list --ask "Laura Pérez"\)/);
+  assert.match(contactsText, /## Laura Pérez[^#]*\npending with them: questions Q01 \(ai1 okf question list --ask "Laura Pérez"\)/);
   assert.doesNotMatch(contactsText, /## Nora[^#]*open questions/, 'answered ones are not listed');
   assert.doesNotMatch(contactsText, /## Marc[^#]*open questions/);
 });

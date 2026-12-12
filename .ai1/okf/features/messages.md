@@ -5,7 +5,7 @@ description: /ai1:messages-draft-message drafts a message to a contact of the pr
 tags: [messages, contacts, skills, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T09:19:37Z'
+  at: '2026-12-12T11:53:00Z'
 sources:
   - id: contacts
     resource: src/messages/contacts.mjs
@@ -33,12 +33,12 @@ message or an email with what is known about each contact and their relation wit
   text. ai1 itself sends nothing ([host tooling stays out](../decisions/host-tooling-out-of-plugin.md)).
   Before creating the shared file it asks whether the repo is public: contacts never go into a public
   repository (ai1 cannot tell without the network).
-- **Pending questions (2026-12-12)**: `ai1 contacts` adds to each contact the ids of the open questions
-  still to ask them; `question add --ask` resolves the name against these contacts. When writing to a contact, the skill lists the open questions
+- **Pending questions and requests (2026-12-12)**: `ai1 contacts` adds to each contact the ids of the
+  questions and requests still pending with them (what each request blocks); `question add --ask` resolves the name against these contacts. When writing to a contact, the skill lists the questions and requests
   whose `ask` is that contact (`ai1 okf project question list --ask <name>`), offers to include them
   numbered and self-contained, and when the reply comes writes each answer into its concept and
-  `question answer`, telling the person what was built on an assumption the answer contradicts. See
-  [open questions by who to ask](okf.md#open-questions-by-who-to-ask-2026-12-12).
+  `question answer` (each request `done` or `cancel`), telling the person what was built on an assumption the answer contradicts. See
+  [questions and requests by who to ask](okf.md#questions-and-requests-by-who-to-ask-2026-12-12).
 
 No hook: the feature only ships the skill and the command; switching it off hides the skill.
 
