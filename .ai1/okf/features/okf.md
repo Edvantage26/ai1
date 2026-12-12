@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T17:46:30Z'
+  at: '2026-12-12T18:29:08Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -467,6 +467,11 @@ them. First built for questions only in `questions.md`; the same day requests jo
 renamed `questions-and-requests.md` (the person's name; `pending.md`, `asks.md`, `open-items.md`,
 `waiting-on.md` and `follow-ups.md` were considered). Two repos on the person's machine had questions
 in `requirements/questions.md`: older locations are read and written in place, never migrated.
+Moving one by hand when the person asks: `git mv` the old file to `questions-and-requests.md` (running
+`question add` first does not help: with the old file present it writes there), put who each item is for
+in `ask:` and requests as `R<nn>`, fix the index links, check with `ai1 okf question list` and the
+validator. Done on 2026-12-12 in three of the person's repos by delegated sessions; requirement files
+(`R001-*.md`) stay where they are as plain concepts.
 
 - Requests: `## R<nn>`, numbered apart from questions; always for someone (`--ask` required);
   `blocks: <what it holds up>` optional, listed first at session start; closed as `done` (a note, and
