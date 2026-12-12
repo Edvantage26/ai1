@@ -42,6 +42,22 @@ test('contacts: the project\'s and the person\'s own joined by name, case-insens
   assert.doesNotMatch(cliOutput, /Nora/);
 });
 
+test('open questions are linked to contacts: --ask takes the contact\'s exact name, warns on an unknown one with the likely contact, a group is not checked; ai1 contacts lists their pending questions', () => {
+  const projectRoot = createRepoWithContacts();
+  const ai1Cli = fileURLToPath(new URL('../bin/ai1', import.meta.url));
+  const runCli = (...cliArguments) => execFileSync(process.execPath, [ai1Cli, ...cliArguments], { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  assert.equal(runCli('okf', 'project', 'question', 'add', '--ask', 'LAURA PÉREZ', 'Refund on cancel?'), 'Q01: open, to ask Laura Pérez');
+  assert.equal(runCli('okf', 'project', 'question', 'add', '--ask', 'Laura', 'Which colour?'), 'Q02: open, to ask Laura\nnote: "Laura" is not a contact of the project: did you mean "Laura Pérez"? Use that exact name so the question shows with them.');
+  assert.match(runCli('okf', 'project', 'question', 'add', '--ask', 'Pedro', 'Budget?'), /note: "Pedro" is not a contact of the project: add them to \.ai1\/okf\/people\/contacts\.md/);
+  assert.equal(runCli('okf', 'project', 'question', 'add', '--ask', 'the team', 'Which queue?'), 'Q04: open, to ask the team');
+  runCli('okf', 'project', 'question', 'add', '--ask', 'Nora', 'Logo size?');
+  runCli('okf', 'project', 'question', 'answer', 'Q05', 'small');
+  const contactsText = runCli('contacts');
+  assert.match(contactsText, /## Laura Pérez[^#]*\nopen questions to ask them: Q01 \(ai1 okf project question list --ask "Laura Pérez"\)/);
+  assert.doesNotMatch(contactsText, /## Nora[^#]*open questions/, 'answered ones are not listed');
+  assert.doesNotMatch(contactsText, /## Marc[^#]*open questions/);
+});
+
 test('contacts: none yet says where they go', () => {
   assert.match(formatContacts(loadContacts(createTemporaryProject({}))), /\.ai1\/okf\/people\/contacts\.md \(committed\).*\.ai1\/local\/contacts\.md \(only yours\)/);
 });

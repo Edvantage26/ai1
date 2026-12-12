@@ -52,11 +52,34 @@ export function loadContacts(repoRoot, sharedRoot = repoRoot) {
   return [...mergedContacts.values()].map((contact) => Object.fromEntries(Object.entries(contact).filter(([, fieldValue]) => fieldValue !== undefined)));
 }
 
-export function formatContacts(contacts) {
+// `pendingQuestions`: the bundle's open questions; each contact gets a line with the ids of those
+// whose `ask` is their name.
+export function formatContacts(contacts, pendingQuestions = []) {
   if (!contacts.length) return `no contacts yet: the project's in ${SHARED_CONTACTS_PATH} (committed), your relation with each in .ai1/local/${LOCAL_CONTACTS_FILE_NAME} (only yours)`;
-  return contacts.map((contact) => [
-    `## ${contact.name}${contact.role ? ` - ${contact.role}` : ''}${contact.email ? ` <${contact.email}>` : ''}`,
-    ...(contact.projectNotes ? [`project: ${contact.projectNotes.replace(/\n/g, ' ')}`] : []),
-    ...(contact.myNotes ? [`you: ${contact.myNotes.replace(/\n/g, ' ')}`] : []),
-  ].join('\n')).join('\n\n');
+  return contacts.map((contact) => {
+    const questionIds = pendingQuestions.filter((question) => question.ask.toLowerCase() === contact.name.toLowerCase()).map((question) => question.id);
+    return [
+      `## ${contact.name}${contact.role ? ` - ${contact.role}` : ''}${contact.email ? ` <${contact.email}>` : ''}`,
+      ...(contact.projectNotes ? [`project: ${contact.projectNotes.replace(/\n/g, ' ')}`] : []),
+      ...(contact.myNotes ? [`you: ${contact.myNotes.replace(/\n/g, ' ')}`] : []),
+      ...(questionIds.length ? [`open questions to ask them: ${questionIds.join(', ')} (ai1 okf project question list --ask "${contact.name}")`] : []),
+    ].join('\n');
+  }).join('\n\n');
+}
+
+// A group rather than a person ("the team", "el equipo"): not looked up among the contacts.
+const GROUP_NAME_PATTERN = /^(the|el|la|los|las)\s/i;
+
+// Who a question is for, matched to the project's contacts: { name } with the contact's exact name
+// (case-insensitive match), or { name, warning } naming the one it may be (unique partial match) or
+// how to add it. No contacts at all, or a group: the name as given, no warning.
+export function resolveQuestionAddressee(contacts, askedName) {
+  const trimmedName = String(askedName || '').replace(/\s+/g, ' ').trim();
+  if (!trimmedName || !contacts.length || GROUP_NAME_PATTERN.test(trimmedName)) return { name: trimmedName };
+  const lowerName = trimmedName.toLowerCase();
+  const exactContact = contacts.find((contact) => contact.name.toLowerCase() === lowerName);
+  if (exactContact) return { name: exactContact.name };
+  const partialContacts = contacts.filter((contact) => contact.name.toLowerCase().includes(lowerName) || lowerName.includes(contact.name.toLowerCase()));
+  const hint = partialContacts.length === 1 ? `did you mean "${partialContacts[0].name}"? Use that exact name so the question shows with them` : `add them to ${SHARED_CONTACTS_PATH} (or .ai1/local/${LOCAL_CONTACTS_FILE_NAME}) with that name`;
+  return { name: trimmedName, warning: `"${trimmedName}" is not a contact of the project: ${hint}.` };
 }

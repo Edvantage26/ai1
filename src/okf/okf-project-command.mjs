@@ -4,6 +4,8 @@
 
 import { basename } from 'node:path';
 import { findRepoRoot } from '../cli/setup-repo.mjs';
+import { findMainCheckout } from '../core/project-roots.mjs';
+import { loadContacts, resolveQuestionAddressee } from '../messages/contacts.mjs';
 import { loadHarnessConfig } from '../core/config.mjs';
 import { resolveBundleDirectory } from './okf-bundle.mjs';
 import { buildStackCatalog } from './okf-stack.mjs';
@@ -83,8 +85,10 @@ export function runOkfProjectCommand(workingDirectory, commandArguments, writeOu
     }
     if (subcommandName === 'question') {
       if (actionName === 'add') {
-        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: options.ask || '' });
-        writeOutput(`${id}: open${options.ask ? `, to ask ${options.ask}` : ''}`);
+        const addressee = options.ask ? resolveQuestionAddressee(loadContacts(projectRoot, findMainCheckout(projectRoot)), options.ask) : { name: '' };
+        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: addressee.name });
+        writeOutput(`${id}: open${addressee.name ? `, to ask ${addressee.name}` : ''}`);
+        if (addressee.warning) writeOutput(`note: ${addressee.warning}`);
         return 0;
       }
       if (actionName === 'assume' || actionName === 'answer') {

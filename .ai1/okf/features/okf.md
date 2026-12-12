@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T08:53:15Z'
+  at: '2026-12-12T09:19:37Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -440,9 +440,12 @@ the client pile up scattered (in conversations, plans, decisions marked pending 
 became the one place for any open doubt of the project, grouped by who has to answer it, so all of one
 client's go together whatever front raised them.
 
-- `ask: <who>` per question (`question add --ask "<who>"`): a contact of the project (by the name of
-  [messages](messages.md)' contacts), "the team"; left out when it is the person. Matched
-  case-insensitive.
+- `ask: <who>` per question (`question add --ask "<who>"`): a contact of the project, "the team"; left
+  out when it is the person. Matched case-insensitive. `add` looks the name up in the
+  [messages](messages.md) contacts (shared and the person's own): a match stores the contact's exact
+  name; an unknown one is stored as given with a note naming the likely contact (a unique partial
+  match) or where to add it, so a question does not end up orphaned from its contact. A group ("the
+  ...", "el/la/los/las ...") and a project without contacts are not checked.
 - `about` takes a gap-map category or the path of a concept of the bundle (`--about features/x.md`,
   which must exist; no `..`). Only categories count in the gap map.
 - `question list --ask <who>` lists only what is still pending for them, assumptions included.

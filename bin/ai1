@@ -44,6 +44,7 @@ const RETIRED_COMMANDS = {
   routine: 'ai1 routine was retired in v0.69.0 with the routines feature: schedule periodic work in your agent manager; ai1\'s built-in maintenance reminders are muted with `ai1 maintain`.',
 };
 import { loadContacts, formatContacts } from '../src/messages/contacts.mjs';
+import { listPendingQuestions } from '../src/okf/okf-project.mjs';
 import { findRecordedBrands, formatRecordedBrands } from '../src/design/brand-find.mjs';
 import { runKeysCommand, runLocalCommand, SEAL_USAGE, PASSWORD_SUBCOMMANDS, refreshPublishedKeysBefore } from '../src/cli/seal-command.mjs';
 import { readPasswordFor } from '../src/cli/secret-input.mjs';
@@ -239,7 +240,7 @@ try {
   } else if (commandName === 'contacts') {
     const [contactName] = commandArguments.filter((commandArgument) => !commandArgument.startsWith('--'));
     const contacts = loadContacts(repoRoot, findMainCheckout(repoRoot)).filter((contact) => !contactName || contact.name.toLowerCase().includes(contactName.toLowerCase()));
-    console.log(wantsJson ? JSON.stringify(contacts, null, 2) : formatContacts(contacts));
+    console.log(wantsJson ? JSON.stringify(contacts, null, 2) : formatContacts(contacts, listPendingQuestions(resolveBundleDirectory(repoRoot))));
   } else if (commandName === 'brand') {
     const [subcommandName, ownerName] = commandArguments.filter((commandArgument) => !commandArgument.startsWith('--'));
     if (subcommandName !== 'find' || !ownerName) {
