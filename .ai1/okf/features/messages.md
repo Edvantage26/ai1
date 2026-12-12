@@ -5,7 +5,7 @@ description: /ai1:messages-draft-message drafts a message to a contact of the pr
 tags: [messages, contacts, skills, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-28T20:29:36Z'
+  at: '2026-12-12T08:53:15Z'
 sources:
   - id: contacts
     resource: src/messages/contacts.mjs
@@ -33,6 +33,11 @@ message or an email with what is known about each contact and their relation wit
   text. ai1 itself sends nothing ([host tooling stays out](../decisions/host-tooling-out-of-plugin.md)).
   Before creating the shared file it asks whether the repo is public: contacts never go into a public
   repository (ai1 cannot tell without the network).
+- **Pending questions (2026-12-12)**: when writing to a contact, the skill lists the open questions
+  whose `ask` is that contact (`ai1 okf project question list --ask <name>`), offers to include them
+  numbered and self-contained, and when the reply comes writes each answer into its concept and
+  `question answer`, telling the person what was built on an assumption the answer contradicts. See
+  [open questions by who to ask](okf.md#open-questions-by-who-to-ask-2026-12-12).
 
 No hook: the feature only ships the skill and the command; switching it off hides the skill.
 

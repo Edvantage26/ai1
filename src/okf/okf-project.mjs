@@ -176,16 +176,18 @@ const QUESTIONS_HEADER = (now) => [
   '---',
   'type: OpenQuestions',
   'title: Open questions',
-  'description: What the agent asked and the person could not answer yet, and the assumptions it works with until they do.',
+  'description: Doubts still open, each with who to ask (the person, a client, the team) and what it is about, and the assumptions the work goes on with until they answer.',
   'tags: [project-context, questions]',
   `generated: { by: '${WRITER_ACTOR}', at: '${nowTimestamp(now)}' }`,
   '---',
   '',
-  'Change it with `ai1 okf project question add|assume|answer`, not by hand.',
+  'Change it with `ai1 okf project question add|assume|answer`, not by hand; `ai1 okf project question list --ask <who>` gives what to ask someone.',
   '',
 ].join('\n');
 
-// Every question: { id, number, text, status, about, asked, assumption, answer }.
+// Every question: { id, number, text, status, about, ask, asked, assumption, answer }. `about` is a
+// category of the gap map or a concept path of the bundle; `ask` who has to answer it (a contact's name,
+// "the team"...), empty when it is the person.
 export function listQuestions(bundleDirectory) {
   const { filePath } = locateQuestionsFile(bundleDirectory);
   if (!existsSync(filePath)) return [];
@@ -194,11 +196,11 @@ export function listQuestions(bundleDirectory) {
   for (const line of splitFrontmatter(readFileSync(filePath, 'utf8')).bodyText.split(/\r?\n/)) {
     const headingMatch = QUESTION_HEADING_PATTERN.exec(line);
     if (headingMatch) {
-      currentQuestion = { id: headingMatch[1], number: Number(headingMatch[1].slice(1)), text: headingMatch[2].trim(), status: 'open', about: '', asked: '', assumption: '', answer: '' };
+      currentQuestion = { id: headingMatch[1], number: Number(headingMatch[1].slice(1)), text: headingMatch[2].trim(), status: 'open', about: '', ask: '', asked: '', assumption: '', answer: '' };
       questions.push(currentQuestion);
       continue;
     }
-    const fieldMatch = /^- (status|about|asked|assumption|answer): (.*)$/.exec(line);
+    const fieldMatch = /^- (status|about|ask|asked|assumption|answer): (.*)$/.exec(line);
     if (currentQuestion && fieldMatch) currentQuestion[fieldMatch[1]] = fieldMatch[2].trim();
   }
   return questions;
@@ -210,6 +212,7 @@ function renderQuestions(questions, now) {
     '',
     `- status: ${question.status}`,
     ...(question.about ? [`- about: ${question.about}`] : []),
+    ...(question.ask ? [`- ask: ${question.ask}`] : []),
     `- asked: ${question.asked}`,
     ...(question.assumption ? [`- assumption: ${question.assumption}`] : []),
     ...(question.answer ? [`- answer: ${question.answer}`] : []),
@@ -225,14 +228,29 @@ function writeQuestions(bundleDirectory, questions, now) {
   return relativePath;
 }
 
-export function addQuestion(bundleDirectory, { text, about = '', now = new Date() }) {
+// `about` a gap-map category or the path of a concept of the bundle (`features/booking.md`); `ask` who
+// has to answer it. The first question of a bundle creates `questions.md` and links it from the root
+// index, with or without the project context started.
+export function addQuestion(bundleDirectory, { text, about = '', ask = '', now = new Date() }) {
   const questionText = String(text || '').replace(/\s+/g, ' ').trim();
   if (!questionText) throw new Error('a question needs its text');
-  if (about && !CATEGORY_IDS.has(about)) throw new Error(`--about must be one of ${[...CATEGORY_IDS].join(', ')}`);
+  const aboutTarget = String(about || '').trim().split('\\').join('/');
+  if (aboutTarget && !CATEGORY_IDS.has(aboutTarget) && !(aboutTarget.endsWith('.md') && !aboutTarget.split('/').includes('..') && existsSync(join(bundleDirectory, aboutTarget)))) {
+    throw new Error(`--about must be one of ${[...CATEGORY_IDS].join(', ')} or the path of a concept of the bundle (features/x.md)`);
+  }
+  const askedPerson = String(ask || '').replace(/\s+/g, ' ').trim();
+  const isNewFile = !existsSync(locateQuestionsFile(bundleDirectory).filePath);
   const questions = listQuestions(bundleDirectory);
   const questionId = padQuestionNumber(Math.max(0, ...questions.map((question) => question.number)) + 1);
-  const relativePath = writeQuestions(bundleDirectory, [...questions, { id: questionId, number: 0, text: questionText, status: 'open', about, asked: todayDate(now), assumption: '', answer: '' }], now);
+  const relativePath = writeQuestions(bundleDirectory, [...questions, { id: questionId, number: 0, text: questionText, status: 'open', about: aboutTarget, ask: askedPerson, asked: todayDate(now), assumption: '', answer: '' }], now);
+  if (isNewFile) linkFromRootIndex(bundleDirectory, [[relativePath, QUESTIONS_INDEX_LINE(relativePath)]]);
   return { id: questionId, relativePath };
+}
+
+// The questions still to ask `ask` (case-insensitive; '' = every pending one), open and assumed.
+export function listPendingQuestions(bundleDirectory, { ask = '' } = {}) {
+  const askedPerson = String(ask || '').trim().toLowerCase();
+  return listQuestions(bundleDirectory).filter((question) => question.status !== 'answered' && (!askedPerson || question.ask.toLowerCase() === askedPerson));
 }
 
 // `assume`: the agent works on an assumption until the person confirms; `answer`: the question is
@@ -244,11 +262,12 @@ export function settleQuestion(bundleDirectory, questionId, { status, text, wher
   const questions = listQuestions(bundleDirectory);
   const question = questions.find((candidateQuestion) => candidateQuestion.id.toLowerCase() === String(questionId).toLowerCase());
   if (!question) throw new Error(`no question ${questionId} in ${locateQuestionsFile(bundleDirectory).relativePath}`);
+  const previousAssumption = question.status === 'assumed' ? question.assumption : '';
   question.status = status;
   if (status === 'assumed') question.assumption = `${settledText} (${todayDate(now)})`;
   else question.answer = `${settledText} (${todayDate(now)}${where ? `, in ${where}` : ''})`;
   const relativePath = writeQuestions(bundleDirectory, questions, now);
-  return { id: question.id, relativePath };
+  return { id: question.id, relativePath, previousAssumption: status === 'answered' ? previousAssumption : '' };
 }
 
 // --- Gap map -----------------------------------------------------------------------------------
@@ -336,16 +355,25 @@ export function initProjectContext(bundleDirectory, { projectTitle, now = new Da
   }
   if (!existsSync(locateQuestionsFile(bundleDirectory).filePath)) writtenPaths.push(writeQuestions(bundleDirectory, [], now));
   const questionsRelativePath = locateQuestionsFile(bundleDirectory).relativePath;
-  const rootIndexPath = join(bundleDirectory, 'index.md');
-  const rootIndexText = readFileSync(rootIndexPath, 'utf8');
-  const missingLinks = [
+  const linkedIndex = linkFromRootIndex(bundleDirectory, [
     [PRODUCT_FILE, `* [Product](${PRODUCT_FILE}) - what the project is for, its users, scope, constraints, how it runs and ships, who decides.`],
     [OPERATIONS_FILE, `* [Operations](${OPERATIONS_FILE}) - how it is deployed and run in production: environments, logs, databases, access, monitoring, alerts.`],
-    [questionsRelativePath, `* [Open questions](${questionsRelativePath}) - what the person could not answer yet, and the assumptions in use.`],
-  ].filter(([linkTarget]) => !rootIndexText.includes(`](${linkTarget}`) && !(linkTarget.startsWith(`${LEGACY_REQUIREMENTS_DIRECTORY}/`) && rootIndexText.includes(`](${LEGACY_REQUIREMENTS_DIRECTORY}/`)));
-  if (missingLinks.length) {
-    writeFileSync(rootIndexPath, `${rootIndexText.trimEnd()}\n${missingLinks.map(([, linkLine]) => linkLine).join('\n')}\n`);
-    writtenPaths.push('index.md');
-  }
+    [questionsRelativePath, QUESTIONS_INDEX_LINE(questionsRelativePath)],
+  ]);
+  if (linkedIndex) writtenPaths.push('index.md');
   return writtenPaths;
+}
+
+const QUESTIONS_INDEX_LINE = (questionsRelativePath) => `* [Open questions](${questionsRelativePath}) - doubts still open, by who to ask, and the assumptions in use.`;
+
+// Appends to the bundle's root index the `[target, line]` links it does not have yet (an old
+// `requirements/` link covers the questions); true when it wrote. No root index, nothing to do.
+function linkFromRootIndex(bundleDirectory, links) {
+  const rootIndexPath = join(bundleDirectory, 'index.md');
+  if (!existsSync(rootIndexPath)) return false;
+  const rootIndexText = readFileSync(rootIndexPath, 'utf8');
+  const missingLinks = links.filter(([linkTarget]) => !rootIndexText.includes(`](${linkTarget}`) && !(linkTarget.startsWith(`${LEGACY_REQUIREMENTS_DIRECTORY}/`) && rootIndexText.includes(`](${LEGACY_REQUIREMENTS_DIRECTORY}/`)));
+  if (!missingLinks.length) return false;
+  writeFileSync(rootIndexPath, `${rootIndexText.trimEnd()}\n${missingLinks.map(([, linkLine]) => linkLine).join('\n')}\n`);
+  return true;
 }

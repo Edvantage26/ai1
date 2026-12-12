@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T08:48:20Z'
+  at: '2026-12-12T08:53:15Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -334,8 +334,9 @@ the okf hooks.
   `product.md` (`type: Product`, shared with the [design feature](design.md); an existing Product
   concept elsewhere is reused) with one `## <heading>` per category: scope holds what is in and what is
   out with its reason, technical vision the developer's picture; `questions.md` at the bundle root
-  (`type: OpenQuestions`, `## Q<nn>: <question>` open | assumed | answered, with `about: <category>`),
-  written only by `ai1 okf project question`. A bundle that already has `requirements/questions.md`
+  (`type: OpenQuestions`, `## Q<nn>: <question>` open | assumed | answered, with `about: <category or
+  concept path>` and `ask: <who>`), written only by `ai1 okf project question`. It is the one place for
+  any doubt of the project (see [open questions by who to ask](#open-questions-by-who-to-ask-2026-12-12)). A bundle that already has `requirements/questions.md`
   keeps using it in place, and `init` does not add a second one nor a second link.
 - **Gap map** (`ai1 okf project gaps`, no model): categories purpose, users, scope, constraints, stack,
   technical-vision, run-test, deploy, operations, stack-pieces, integrations-data, decision-makers.
@@ -373,11 +374,13 @@ the okf hooks.
   catalog it asks as before. `integrated` only after the piece's `check` passed. Tests:
   `test/okf-stack.test.mjs`. Decision: [stack](../decisions/stack.md).
 - **`ai1 okf project`**: `init` (Product skeleton, Operations skeleton, questions file, links in the
-  root index), `gaps`, `question add|assume|answer|list`. Anything else gets the usage error.
-- **okf-project (SessionStart):** silent until the project context is started: the session start has no
-  room to spare in the worst case (`test/session-start-budget.test.mjs`). Then: ask before guessing what
-  neither code nor bundle answers; the gaps in one line pointing to the interview and to `## Scope`; up
-  to 2 pending questions, saying how many it left out. Switch: `"modules": { "okf-project": false }`
+  root index), `gaps`, `question add [--about] [--ask]|assume|answer|list [--ask]`. Anything else gets
+  the usage error.
+- **okf-project (SessionStart):** before the project context starts, only the open questions when there
+  are any; otherwise silent: the session start has no room to spare in the worst case
+  (`test/session-start-budget.test.mjs`). Once started: ask before guessing what neither code nor bundle
+  answers; the gaps in one line pointing to the interview and to `## Scope`; the pending questions
+  counted per person to ask (when any names one) and up to 2 of them, saying how many it left out. Switch: `"modules": { "okf-project": false }`
   silences it and the setup offer; `ai1 okf project` still runs by hand, saying the module is off
   (`ai1 init --disable-modules okf-project` writes it).
 - **/ai1:okf-interview-project:** infer from the repo, show a draft, then ask one question at a time
@@ -429,6 +432,33 @@ ignored. Tests: `test/okf-project.test.mjs` (`[requirements-trim:S1..S5]`).
 
 - **Not built (ruling):** per-project custom categories (a customization of the skill can add
   questions).
+
+## Open questions by who to ask (2026-12-12)
+
+Asked by the person on 2026-12-12: when a project moves on many fronts at once, the doubts to put to
+the client pile up scattered (in conversations, plans, decisions marked pending review). `questions.md`
+became the one place for any open doubt of the project, grouped by who has to answer it, so all of one
+client's go together whatever front raised them.
+
+- `ask: <who>` per question (`question add --ask "<who>"`): a contact of the project (by the name of
+  [messages](messages.md)' contacts), "the team"; left out when it is the person. Matched
+  case-insensitive.
+- `about` takes a gap-map category or the path of a concept of the bundle (`--about features/x.md`,
+  which must exist; no `..`). Only categories count in the gap map.
+- `question list --ask <who>` lists only what is still pending for them, assumptions included.
+- Answering an assumed question prints the assumption the work went on with, so what was built on it is
+  reviewed when the answer differs.
+- The first question creates `questions.md` and links it from the root index without `init`: any task
+  can add one, not only the interview.
+- Who writes them: the doubt rule of the session start and the interview (`--ask`), a decision written
+  as pending review in /ai1:okf-maintain-knowledge (`--about <decision>`), and
+  /ai1:messages-draft-message gathers a contact's pending ones in one numbered message and writes each
+  answer of the reply into its concept and `question answer`.
+- Like contacts, questions for a client are written only in a repo that is not public.
+- Not in it: undecided features (later), task blockers (the person's task board), questions that only
+  matter inside a plan (they close with it).
+
+Tests: `test/okf-project.test.mjs` (questions by who to ask, session start before the project context).
 
 # Limits
 

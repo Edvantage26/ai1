@@ -8,12 +8,12 @@ import { loadHarnessConfig } from '../core/config.mjs';
 import { resolveBundleDirectory } from './okf-bundle.mjs';
 import { buildStackCatalog } from './okf-stack.mjs';
 import {
-  buildGapMap, initProjectContext, addQuestion, settleQuestion, listQuestions, PROJECT_CATEGORIES,
+  buildGapMap, initProjectContext, addQuestion, settleQuestion, listQuestions, listPendingQuestions, PROJECT_CATEGORIES,
   isProjectContextEnabled, PROJECT_CONTEXT_MODULE_ID,
 } from './okf-project.mjs';
 
-export const OKF_PROJECT_USAGE = 'ai1 okf project init [--title "..."] | gaps [--json] | question add --about <category> "<question>" | question assume <id> "<assumption>" | question answer <id> "<answer>" [--to <concept>] | question list [--json]';
-const OPTIONS_WITH_VALUE = new Set(['--title', '--about', '--to']);
+export const OKF_PROJECT_USAGE = 'ai1 okf project init [--title "..."] | gaps [--json] | question add [--about <category|concept.md>] [--ask <who>] "<question>" | question assume <id> "<assumption>" | question answer <id> "<answer>" [--to <concept>] | question list [--ask <who>] [--json]';
+const OPTIONS_WITH_VALUE = new Set(['--title', '--about', '--to', '--ask']);
 
 function parseArguments(commandArguments) {
   const positionalArguments = [];
@@ -55,6 +55,12 @@ export function formatGapMap(gapMap) {
   return lines.join('\n');
 }
 
+// One line per question: id, status, who to ask and what it is about, the text and its assumption.
+function formatQuestionLine(question) {
+  const labels = [question.status, question.ask ? `ask ${question.ask}` : '', question.about].filter(Boolean).join(', ');
+  return `${question.id} [${labels}] ${question.text}${question.status === 'assumed' && question.assumption ? ` (assumed: ${question.assumption})` : ''}`;
+}
+
 // Prints the result and returns the exit code.
 export function runOkfProjectCommand(workingDirectory, commandArguments, writeOutput = console.log, writeError = console.error) {
   const projectRoot = findRepoRoot(workingDirectory);
@@ -77,20 +83,21 @@ export function runOkfProjectCommand(workingDirectory, commandArguments, writeOu
     }
     if (subcommandName === 'question') {
       if (actionName === 'add') {
-        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '' });
-        writeOutput(`${id}: open`);
+        const { id } = addQuestion(bundleDirectory, { text: positionalArguments.slice(2).join(' '), about: options.about || '', ask: options.ask || '' });
+        writeOutput(`${id}: open${options.ask ? `, to ask ${options.ask}` : ''}`);
         return 0;
       }
       if (actionName === 'assume' || actionName === 'answer') {
         const settledText = positionalArguments.slice(3).join(' ');
-        const { id } = settleQuestion(bundleDirectory, firstArgument, { status: actionName === 'assume' ? 'assumed' : 'answered', text: settledText, where: options.to || '' });
+        const { id, previousAssumption } = settleQuestion(bundleDirectory, firstArgument, { status: actionName === 'assume' ? 'assumed' : 'answered', text: settledText, where: options.to || '' });
         writeOutput(`${id}: ${actionName === 'assume' ? 'assumed' : 'answered'}`);
+        if (previousAssumption) writeOutput(`the work went on assuming: ${previousAssumption}. If the answer differs, review what was built on it.`);
         return 0;
       }
       if (actionName === 'list') {
-        const questions = listQuestions(bundleDirectory);
+        const questions = options.ask ? listPendingQuestions(bundleDirectory, { ask: options.ask }) : listQuestions(bundleDirectory);
         if (options.json) printJson(questions);
-        else writeOutput(questions.map((question) => `${question.id} [${question.status}${question.about ? `, ${question.about}` : ''}] ${question.text}`).join('\n') || 'no questions');
+        else writeOutput(questions.map(formatQuestionLine).join('\n') || (options.ask ? `nothing pending to ask ${options.ask}` : 'no questions'));
         return 0;
       }
     }

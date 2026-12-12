@@ -149,6 +149,9 @@ is given. Write the bundle in the language of the repo's docs. Then extend it:
      the code). Never invent a why. When the person does not know it, investigate
      (history, config, the live system) and write either a decision with that
      evidence or one marked pending review with its costs and an alternative.
+     A pending review also opens its question, so open doubts are listed in one
+     place: `"${CLAUDE_PLUGIN_DATA}/bin/ai1" okf project question add --about
+     <decision path> [--ask "<who>"] "<question>"`.
      Link each decision from the concepts of its area.
 6. Add/refresh `index.md` per directory (and `okf_version: "0.2"` in the root
    index). A new bundle gets a dated **Creation** entry in `log.md`. Extending

@@ -29,7 +29,7 @@ Attribution in `THIRD-PARTY.md` and `licenses/`.
   revision that runs, docs are claims checked against the code, secrets in one line (where it lives,
   never the value; no scan or report), incidents listed and a security one told at once, value what the
   code does not say, decisions only with a known why (written, or told by a person and quoted as
-  `human:<id>`; an unknown one investigated and written as a decision or as pending review), a short
+  `human:<id>`; an unknown one investigated and written as a decision or as pending review, which also opens an open question about it), a short
   *Citing code* (how ai1's file map reads paths, `role: evidence`), `ai1 okf file-map` and the
   CLAUDE.md offer. How to read other sources (git history for whys, MCP servers, a live database or
   service, a lot of code through subagents, bundles built in phases) moved to

@@ -121,8 +121,10 @@ the repo or those documents answer.
   avoid): a decision concept tagged `technical-vision` (/ai1:okf-maintain-knowledge), linked from
   `## Technical vision`.
 - Not known now ("lo hablo con el cliente"): `ai1 okf project question add --about <category>
-  "<question>"`; when you must go on anyway, `ai1 okf project question assume <id> "<assumption>"` and
-  say you are working on it.
+  --ask "<who>" "<question>"`, `--ask` naming who will answer it (a contact of the project, "the
+  team"; left out when it is the person), so the questions for each one can be sent together
+  (/ai1:messages-draft-message); when you must go on anyway, `ai1 okf project question assume <id>
+  "<assumption>"` and say you are working on it.
 - An answer to an open question: `ai1 okf project question answer <id> "<answer>" --to <concept>`,
   after writing it into that concept.
 

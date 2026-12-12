@@ -206,7 +206,7 @@ test('ai1 okf project from the command line: init, question add/assume/list and 
   assert.match(runCli('init', '--title', 'Shop'), /wrote product\.md/);
   assert.equal(runCli('question', 'add', '--about', 'deploy', 'Where is it deployed?'), 'Q01: open');
   assert.equal(runCli('question', 'assume', 'Q01', 'containers', 'like', 'the', 'rest'), 'Q01: assumed');
-  assert.equal(runCli('question', 'list'), 'Q01 [assumed, deploy] Where is it deployed?');
+  assert.equal(runCli('question', 'list'), 'Q01 [assumed, deploy] Where is it deployed? (assumed: containers like the rest (2026-11-21))'.replace('2026-11-21', new Date().toISOString().slice(0, 10)));
   const gapsText = runCli('gaps');
   assert.match(gapsText, /✗ deploy: missing \(Q01 pending\)/);
   assert.match(gapsText, /Open questions: 0 open, 1 assumed/);
@@ -216,6 +216,36 @@ test('ai1 okf project from the command line: init, question add/assume/list and 
   for (const removedArguments of [['req', 'list'], ['verify'], ['review'], ['conflicts', 'x'], ['decision', 'list']]) {
     assert.throws(() => runCli(...removedArguments), (cliFailure) => cliFailure.status === 2 && /usage: ai1 okf project init/.test(cliFailure.stderr));
   }
+});
+
+test('questions by who to ask: about a concept of the bundle, ask a contact, list what is pending for them, answering an assumed one reminds the assumption; the first question creates and links the file without the interview', () => {
+  const { projectRoot, bundleDirectory } = createBundle();
+  writeFileSync(join(bundleDirectory, 'payments.md'), '---\ntype: Component\ntitle: Payments\n---\n\nCard checkout.\n');
+  const runCli = (...cliArguments) => execFileSync(process.execPath, [AI1_CLI, 'okf', 'project', ...cliArguments], { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  assert.equal(runCli('question', 'add', '--about', 'payments.md', '--ask', 'Laura', 'Refund on cancel?'), 'Q01: open, to ask Laura');
+  assert.match(readFileSync(join(bundleDirectory, 'index.md'), 'utf8'), /\[Open questions\]\(questions\.md\) - doubts still open, by who to ask/, 'linked from the root index with no project context');
+  assert.equal(runCli('question', 'add', '--ask', 'the team', 'Which queue?'), 'Q02: open, to ask the team');
+  assert.equal(runCli('question', 'add', '--about', 'users', '--ask', 'laura', 'Who else buys?'), 'Q03: open, to ask laura');
+  runCli('question', 'assume', 'Q01', 'no refund');
+  runCli('question', 'answer', 'Q03', 'shops', '--to', 'product.md');
+  assert.equal(runCli('question', 'list', '--ask', 'LAURA'), `Q01 [assumed, ask Laura, payments.md] Refund on cancel? (assumed: no refund (${new Date().toISOString().slice(0, 10)}))`, 'pending only, name case-insensitive');
+  assert.equal(runCli('question', 'list', '--ask', 'Pedro'), 'nothing pending to ask Pedro');
+  assert.match(runCli('question', 'answer', 'Q01', 'refund', 'within', '14', 'days', '--to', 'payments.md'), /^Q01: answered\nthe work went on assuming: no refund \(\d{4}-\d{2}-\d{2}\)\. If the answer differs, review what was built on it\.$/);
+  assert.equal(runCli('question', 'answer', 'Q02', 'none'), 'Q02: answered', 'no reminder without an assumption');
+  assert.match(readFileSync(join(bundleDirectory, 'questions.md'), 'utf8'), /## Q01: Refund on cancel\?\n\n- status: answered\n- about: payments\.md\n- ask: Laura\n/);
+  assert.throws(() => addQuestion(bundleDirectory, { text: 'x?', about: 'missing.md' }), /--about/);
+  assert.throws(() => addQuestion(bundleDirectory, { text: 'x?', about: '../outside.md' }), /--about/);
+});
+
+test('okf-project at session start before the project context starts: only the open questions, counted per person to ask', () => {
+  const { projectRoot, bundleDirectory } = createBundle();
+  addQuestion(bundleDirectory, { text: 'Refund on cancel?', ask: 'Laura', now: FIXED_NOW });
+  addQuestion(bundleDirectory, { text: 'Which colour?', ask: 'Laura', now: FIXED_NOW });
+  addQuestion(bundleDirectory, { text: 'Which queue?', now: FIXED_NOW });
+  const sessionStartText = readSessionStart(projectRoot);
+  assert.doesNotMatch(sessionStartText, /Project doubts|Project context \(/);
+  assert.match(sessionStartText, /Open questions by who to ask: Laura 2, the person 1 \(`ai1 okf project question list --ask <who>`; when the person is about to write to them, offer to gather them in one message\)\./);
+  assert.match(sessionStartText, /- Q01 \[Laura\] Refund on cancel\?\n- Q02 \[Laura\] Which colour\?\n- \.\.\. and 1 more/);
 });
 
 test('/ai1:okf-interview-project infers and shows a draft first, asks one question at a time with a recommended answer, at most 5, and writes into the bundle concepts, with no requirement commands', () => {
