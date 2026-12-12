@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T11:53:00Z'
+  at: '2026-12-12T17:36:15Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -507,6 +507,15 @@ in `requirements/questions.md`: older locations are read and written in place, n
 Tests: `test/okf-project.test.mjs` (questions by who to ask, requests, session start counts and order).
 
 # Limits
+
+- A long-lived conversation runs the ai1 version it started with (the stable launcher prefers the
+  session's `AI1_PLUGIN_ROOT`, and old versions stay in the plugin cache), so its `ai1 okf project`
+  writes that version's format. Seen 2026-12-12: a conversation started on 2026-12-04 with 0.70.1 ran
+  `okf project init` and created `requirements/questions.md` and `requirements/index.md` (removed on
+  2026-12-05), and recorded 38 items with the person's name in the text instead of `ask:` and requests
+  as questions; every later version then used that file in place. How to check: grep the repo's
+  session transcripts (`~/.claude/projects/<repo>/*.jsonl`) for the `okf project` command and the
+  `plugins/cache/ai1/ai1/<version>` paths of that session. Nothing warns yet.
 
 - Upkeep is triggered by changed files, memories, edits undone in the session or a long investigation. A decision taken only
   in the conversation, with none of those, is not detected: recording it is up to the agent.
