@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installStableLauncher, quoteForShell } from '../src/core/stable-launcher.mjs';
+import { installStableLauncher, quoteForShell, findNewerInstalledVersion } from '../src/core/stable-launcher.mjs';
+import { runOkfProjectCommand } from '../src/okf/okf-project-command.mjs';
 import { readAllowedRepositories } from '../src/delegate/delegate-state.mjs';
 
 const HOOK_ENTRYPOINT = fileURLToPath(new URL('../bin/ai1-hook.mjs', import.meta.url));
@@ -118,4 +119,24 @@ test('state the CLI writes from the session\'s Bash (no CLAUDE_PLUGIN_DATA) is w
   assert.equal(allowRun.status, 0, allowRun.stderr);
   const allowedRepositories = readAllowedRepositories('bash-session', { CLAUDE_PLUGIN_DATA: pluginData });
   assert.deepEqual(Object.values(allowedRepositories).map((allowEntry) => allowEntry.because), ['hazlo aquí']);
+});
+
+test('a conversation running an older ai1 than the installed one is told before a command writes the bundle; reading commands and the newest version say nothing', () => {
+  const cacheDirectory = createFakeCache(['0.9.0', '0.70.1', '0.90.0']);
+  mkdirSync(join(cacheDirectory, '0.99.0'));
+  assert.equal(findNewerInstalledVersion(join(cacheDirectory, '0.70.1')), '0.90.0', 'numeric order, and a folder without bin/ai1 is not an install');
+  assert.equal(findNewerInstalledVersion(join(cacheDirectory, '0.90.0')), null);
+  assert.equal(findNewerInstalledVersion('/some/checkout/ai1'), null, 'outside the versioned cache (--plugin-dir)');
+  const projectRoot = mkdtempSync(join(tmpdir(), 'ai1-stale-'));
+  mkdirSync(join(projectRoot, '.git'));
+  mkdirSync(join(projectRoot, '.ai1', 'okf'), { recursive: true });
+  writeFileSync(join(projectRoot, '.ai1', 'okf', 'index.md'), '---\nokf_version: "0.2"\n---\n\n# B\n');
+  const runWith = (pluginVersion, ...commandArguments) => {
+    const errorLines = [];
+    runOkfProjectCommand(projectRoot, commandArguments, () => {}, (errorLine) => errorLines.push(errorLine), { pluginRoot: join(cacheDirectory, pluginVersion) });
+    return errorLines.join('\n');
+  };
+  assert.match(runWith('0.70.1', 'question', 'add', 'Which queue?'), /^ai1: warning: this conversation runs ai1 0\.70\.1, older than the installed 0\.90\.0, so it writes the bundle in that older format\. Tell the person, and restart the conversation/);
+  assert.equal(runWith('0.70.1', 'question', 'list'), '', 'reading says nothing');
+  assert.equal(runWith('0.90.0', 'question', 'add', 'Which colour?'), '');
 });

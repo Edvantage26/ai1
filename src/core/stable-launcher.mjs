@@ -9,8 +9,8 @@
 // data folder as AI1_PLUGIN_DATA to the CLI: state the CLI writes lands where the hooks read it (issue #2).
 // Fails open: a missing variable or an unwritable file only skips this.
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 export const LAUNCHER_RELATIVE_PATH = join('bin', 'ai1');
 const VERSION_FOLDER_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -45,6 +45,28 @@ fi
 echo "ai1: no installed ai1 found (looked at \${AI1_PLUGIN_ROOT:-unset}, $written_by_root). Update or reinstall the ai1 plugin." >&2
 exit 127
 `;
+}
+
+// The newest version installed next to `pluginRoot` in the versioned cache when it is newer than
+// `pluginRoot` itself (a conversation that started before an update still runs its own version), else
+// null; null too outside the cache (--plugin-dir) or on any error.
+export function findNewerInstalledVersion(pluginRoot) {
+  try {
+    const runningVersion = basename(pluginRoot);
+    if (!VERSION_FOLDER_PATTERN.test(runningVersion)) return null;
+    const versionNumbers = (versionText) => versionText.split('.').map(Number);
+    const isNewer = (candidateVersion, baseVersion) => {
+      const [candidateNumbers, baseNumbers] = [versionNumbers(candidateVersion), versionNumbers(baseVersion)];
+      const firstDifference = candidateNumbers.findIndex((versionPart, partIndex) => versionPart !== baseNumbers[partIndex]);
+      return firstDifference !== -1 && candidateNumbers[firstDifference] > baseNumbers[firstDifference];
+    };
+    const newestVersion = readdirSync(dirname(pluginRoot))
+      .filter((folderName) => VERSION_FOLDER_PATTERN.test(folderName) && existsSync(join(dirname(pluginRoot), folderName, 'bin', 'ai1')))
+      .reduce((newestSoFar, folderName) => (isNewer(folderName, newestSoFar) ? folderName : newestSoFar), runningVersion);
+    return newestVersion === runningVersion ? null : newestVersion;
+  } catch {
+    return null;
+  }
 }
 
 export function buildSessionEnvironmentLines(pluginRoot, pluginData) {

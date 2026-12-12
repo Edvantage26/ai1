@@ -4,6 +4,8 @@
 // here.
 
 import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findNewerInstalledVersion } from '../core/stable-launcher.mjs';
 import { findRepoRoot } from '../cli/setup-repo.mjs';
 import { findMainCheckout } from '../core/project-roots.mjs';
 import { loadContacts, resolveQuestionAddressee } from '../messages/contacts.mjs';
@@ -75,11 +77,23 @@ function resolveAddressee(projectRoot, askedName, writeOutput) {
 }
 
 // Prints the result and returns the exit code.
-export function runOkfProjectCommand(workingDirectory, commandArguments, writeOutput = console.log, writeError = console.error) {
+// This copy of ai1, in the plugin cache `<versions>/<version>/` when installed.
+const RUNNING_PLUGIN_ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
+
+// The commands that write the bundle; the format they write is the running version's.
+function isWritingCommand(subcommandName, actionName) {
+  return subcommandName === 'init' || (subcommandName === 'question' && ['add', 'assume', 'answer'].includes(actionName)) || (subcommandName === 'request' && ['add', 'done', 'cancel'].includes(actionName));
+}
+
+export function runOkfProjectCommand(workingDirectory, commandArguments, writeOutput = console.log, writeError = console.error, { pluginRoot = RUNNING_PLUGIN_ROOT } = {}) {
   const projectRoot = findRepoRoot(workingDirectory);
   const bundleDirectory = resolveBundleDirectory(projectRoot);
   const { positionalArguments, options } = parseArguments(commandArguments);
   const [subcommandName, actionName, firstArgument] = positionalArguments;
+  // A conversation started before an update keeps running its own, older ai1: say so before it writes
+  // the bundle in an older format (seen 2026-12-12: a 0.70.1 conversation wrote the removed layout).
+  const newerVersion = isWritingCommand(subcommandName, actionName) ? findNewerInstalledVersion(pluginRoot) : null;
+  if (newerVersion) writeError(`ai1: warning: this conversation runs ai1 ${basename(pluginRoot)}, older than the installed ${newerVersion}, so it writes the bundle in that older format. Tell the person, and restart the conversation (a new one, or resume it after a restart of Claude Code) before writing more.`);
   const printJson = (value) => writeOutput(JSON.stringify(value, null, 2));
   try {
     if (subcommandName === 'init') {

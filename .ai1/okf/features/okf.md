@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T17:36:15Z'
+  at: '2026-12-12T17:46:30Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -515,7 +515,8 @@ Tests: `test/okf-project.test.mjs` (questions by who to ask, requests, session s
   2026-12-05), and recorded 38 items with the person's name in the text instead of `ask:` and requests
   as questions; every later version then used that file in place. How to check: grep the repo's
   session transcripts (`~/.claude/projects/<repo>/*.jsonl`) for the `okf project` command and the
-  `plugins/cache/ai1/ai1/<version>` paths of that session. Nothing warns yet.
+  `plugins/cache/ai1/ai1/<version>` paths of that session. Since then the writing commands warn (see
+  [the stable launcher](../architecture/plugin-layout.md#the-stable-ai1-launcher)).
 
 - Upkeep is triggered by changed files, memories, edits undone in the session or a long investigation. A decision taken only
   in the conversation, with none of those, is not detected: recording it is up to the agent.

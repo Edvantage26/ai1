@@ -5,7 +5,7 @@ description: ai1 is a Claude Code plugin and its own marketplace in the same rep
 tags: [plugin, marketplace, distribution]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:36:08Z'
+  at: '2026-12-12T17:46:30Z'
 ---
 
 # Layout
@@ -230,6 +230,14 @@ falls back to that variable, so session state the CLI writes (`ai1 delegate allo
 lands in `<data>/state/` where the hooks read it, not in `~/.cache/ai1` (issue #2). Skills call
 `"${CLAUDE_PLUGIN_DATA}/bin/ai1"`. Hooks keep `${CLAUDE_PLUGIN_ROOT}`: Claude Code runs them and ai1
 cannot redirect them. Tests: `test/stable-launcher.test.mjs`.
+
+Running the session's own version keeps hooks and CLI consistent, but a conversation left open for days
+keeps an old ai1 (old folders stay in the cache). Since 2026-12-12 the commands that write the bundle
+(`ai1 okf project init`, `question add|assume|answer`, `request add|done|cancel`) print a warning to
+stderr when a newer `X.Y.Z` with `bin/ai1` sits next to the running version
+(`findNewerInstalledVersion`): what they write uses the older format, and the conversation should be
+restarted. They still write (fail open). Seen the same day: a conversation started with 0.70.1 wrote the
+removed `requirements/` layout ([okf limits](../features/okf.md#limits)).
 
 # Versioning
 
