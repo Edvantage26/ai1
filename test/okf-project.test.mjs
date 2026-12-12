@@ -261,6 +261,20 @@ test('/ai1:okf-interview-project infers and shows a draft first, asks one questi
   assert.doesNotMatch(skillText, /req add|req set|okf project decision|okf project verify|okf project review|conflicts|R<nnn>|satisfies/);
 });
 
+test('/ai1:okf-interview-project fits a project already built or documented, and its review mode records the doubts by who to ask without asking', () => {
+  const skillText = readFileSync(INTERVIEW_SKILL_PATH, 'utf8');
+  assert.match(skillText, /"repasa la documentación y saca las dudas"/);
+  assert.match(skillText, /on a new project\s+and on one already built or documented/);
+  const reviewStep = skillText.slice(skillText.indexOf('## Review mode'), skillText.indexOf('## 3. Ask'));
+  assert.match(reviewStep, /Read every concept of the bundle/);
+  assert.match(reviewStep, /a contradiction: two concepts, a concept and a client document, or a document and the code/);
+  assert.match(reviewStep, /`ai1 okf project question list` and skip what is already there/);
+  assert.match(reviewStep, /question add --about <concept\.md or category> --ask "<who>"/);
+  assert.match(reviewStep, /count per person[\s\S]*\/ai1:messages-draft-message/);
+  assert.match(skillText, /Review mode asks\s+none: it only records them/);
+  assert.match(skillText, /Questions for a client are recorded only in a repo that is not public/);
+});
+
 test('/ai1:okf-interview-project reads the project documents outside the repo before asking: from its customization, links and related repos; cites them; asks once for more and offers to save a new folder (issue #11)', () => {
   const skillText = readFileSync(INTERVIEW_SKILL_PATH, 'utf8');
   const inferStep = skillText.slice(skillText.indexOf('## 2. Infer before asking'), skillText.indexOf('## 3. Ask'));

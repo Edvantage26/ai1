@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T09:19:37Z'
+  at: '2026-12-12T10:58:42Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -453,7 +453,12 @@ client's go together whatever front raised them.
   reviewed when the answer differs.
 - The first question creates `questions.md` and links it from the root index without `init`: any task
   can add one, not only the interview.
-- Who writes them: the doubt rule of the session start and the interview (`--ask`), a decision written
+- Who writes them: the doubt rule of the session start and the interview (`--ask`), its **review mode**
+  for a project already built or documented ("repasa la documentación y saca las dudas": reads every
+  concept, the client's documents and the code, and records gaps, contradictions, unsourced claims and
+  what is taken for granted, each with who to ask and the concept it is about, without asking; what
+  reading more resolves is written instead; closes with the count per person and the offer to send
+  them), a decision written
   as pending review in /ai1:okf-maintain-knowledge (`--about <decision>`), and
   /ai1:messages-draft-message gathers a contact's pending ones in one numbered message and writes each
   answer of the reply into its concept and `question answer`.
