@@ -6,6 +6,7 @@
 //   ai1 step-done [--cwd <dir>] <slug> "<step>" ai1 verify, then log the step in .ai1/work/<slug>/progress.md
 //   ai1 plan-done [--cwd <dir>] <slug>          close a plan: every behaviour scenario has its tagged test, then ai1 verify (a joint plan: after its sub-plans)
 //   ai1 plan-pause <slug> "<why>"              let this session stop in a `run: through` plan until a step is ticked (a blocker, an action not in the plan), logged in progress.md
+//   ai1 rules install-hook | status             the repo rules marked commit: true checked on every commit, for anyone (src/rules/commit-hook.mjs)
 //   ai1 later new <slug> [--idea] [--title "..."] create .ai1/later/NNNN-<slug>.md with the next number
 //   ai1 later set <number> <status> [--by <n>]    change a later entry's status (dates, History line, index)
 //   ai1 later index | ai1 later check            regenerate .ai1/later/README.md | report what is inconsistent
@@ -58,6 +59,7 @@ import { runConfigCommand, CONFIG_USAGE } from '../src/config/config-command.mjs
 import { runForkCommand, FORK_USAGE } from '../src/cli/fork-command.mjs';
 import { runDelegateCommand } from '../src/cli/delegate-command.mjs';
 import { runIssueCommand, ISSUE_USAGE } from '../src/cli/issue-command.mjs';
+import { runRulesCommand, describeCommitRulesLine, readRepoConfigFile, countCommitRules, RULES_USAGE } from '../src/rules/commit-hook.mjs';
 import { runLogCommand } from '../src/cli/log-command.mjs';
 import { runRetroCommand } from '../src/cli/retro-command.mjs';
 import { runPapersCommand, PAPERS_USAGE } from '../src/ideas/papers-search.mjs';
@@ -134,6 +136,7 @@ try {
       }
       const { repoRules } = repoDescription;
       if (repoRules.active.length || repoRules.ignored.length) console.log(`repo rules: ${repoRules.active.join(', ') || 'none active'}${repoRules.ignored.map((ignoredNotice) => `\n  ${ignoredNotice}`).join('')}`);
+      if (countCommitRules(readRepoConfigFile(repoDescription.repoRoot))) console.log(describeCommitRulesLine(repoDescription.repoRoot, readRepoConfigFile(repoDescription.repoRoot)));
       if (repoDescription.detectedVerifyCommands.length) console.log(`detected verify commands: ${repoDescription.detectedVerifyCommands.join(', ')}`);
       if (repoDescription.relatedCandidates.length) console.log(`related repositories the docs name (not in \`related\` yet): ${repoDescription.relatedCandidates.map((relatedCandidate) => `${relatedCandidate.name} (${relatedCandidate.path || relatedCandidate.remote})`).join(', ')}`);
       for (const overlappingPlugin of repoDescription.overlappingPlugins) {
@@ -228,6 +231,8 @@ try {
     process.exitCode = runDelegateCommand(process.cwd(), commandArguments, { readOption });
   } else if (commandName === 'issue') {
     process.exitCode = runIssueCommand(repoRoot, commandArguments, { readOption });
+  } else if (commandName === 'rules') {
+    process.exitCode = runRulesCommand(repoRoot, commandArguments, { ai1Config: readRepoConfigFile(repoRoot) });
   } else if (commandName === 'later') {
     process.exitCode = runLaterCommand(repoRoot, commandArguments, { readOption });
   } else if (commandName === 'reuse') {
@@ -275,7 +280,7 @@ try {
     console.log(cliResult.output);
     process.exitCode = cliResult.exitCode;
   } else {
-    console.log(`usage: ai1 status [--json] | ai1 init [--disable <feature,...> | --disable none] [--verify "<command>" ...] [--disable-plugins a@x,b@y] [--disable-modules <module,...>] [--deny-credentials] [--report-errors ask|auto|off] [--role maintainer|developer] [--json] | ai1 delegate --cwd <repo> --brief <file> | ai1 verify | ai1 step-done <slug> "<step>" | ai1 plan-done <slug> | ai1 plan-pause <slug> "<why>" | ai1 claude-md [--json] | ai1 log [--session <id>] [--since <hours>] [--all] [--json] | ${LATER_USAGE}`);
+    console.log(`usage: ai1 status [--json] | ai1 init [--disable <feature,...> | --disable none] [--verify "<command>" ...] [--disable-plugins a@x,b@y] [--disable-modules <module,...>] [--deny-credentials] [--report-errors ask|auto|off] [--role maintainer|developer] [--json] | ai1 delegate --cwd <repo> --brief <file> | ai1 verify | ai1 step-done <slug> "<step>" | ai1 plan-done <slug> | ai1 plan-pause <slug> "<why>" | ai1 claude-md [--json] | ai1 log [--session <id>] [--since <hours>] [--all] [--json] | ${RULES_USAGE} | ${LATER_USAGE}`);
     console.log(WORKTREE_USAGE);
     console.log(FORK_USAGE);
     console.log(ISSUE_USAGE);

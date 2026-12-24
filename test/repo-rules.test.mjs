@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { findRepoRuleMatches } from '../src/guards/repo-rules.mjs';
-import { listRepoRuleProblems, splitRepoRules } from '../src/core/repo-rules-config.mjs';
+import { listFailingRuleExamples, listRepoRuleProblems, splitRepoRules } from '../src/core/repo-rules-config.mjs';
 import { loadHarnessConfig } from '../src/core/config.mjs';
 import { KNOWN_MODULE_IDS } from '../src/core/module-index.mjs';
 import { runHookEvent } from '../src/core/dispatcher.mjs';
@@ -101,4 +101,25 @@ test('an MCP tool call loads only repo-rules, which asks for a matching mcp rule
   const hookOutput = runHookEvent('PreToolUse', { session_id: 's', cwd: projectRoot, tool_name: 'mcp__postgres__query', tool_input: { sql: 'SELECT x FROM prices GROUP BY x' }, permission_mode: 'bypassPermissions' }, { environment: { AI1_DECISION_LOG: '0' }, reportInternalError: () => {} });
   assert.equal(hookOutput.hookSpecificOutput.permissionDecision, 'ask');
   assert.match(hookOutput.hookSpecificOutput.permissionDecisionReason, /no-scan-via-mcp/);
+});
+
+test('why, examples and commit validate; commit only on edit rules [guardrail-ratchet:S5]', () => {
+  const baseRule = { id: 'no-console', on: 'edit', pattern: 'console\\.log\\(', action: 'deny', message: 'use the logger.' };
+  assert.deepEqual(listRepoRuleProblems({ ...baseRule, why: 'logs leaked tokens in 2026', examples: { catches: ['console.log(a)'], allows: ['logger.info(a)'] }, commit: true }), []);
+  assert.match(listRepoRuleProblems({ ...baseRule, why: ' ' }).join(), /"why"/);
+  assert.match(listRepoRuleProblems({ ...baseRule, examples: ['console.log(a)'] }).join(), /"examples"/);
+  assert.match(listRepoRuleProblems({ ...baseRule, examples: { catches: [1] } }).join(), /"examples"/);
+  assert.match(listRepoRuleProblems({ ...baseRule, commit: 'yes' }).join(), /"commit" must be true or false/);
+  assert.match(listRepoRuleProblems({ id: 'use-pnpm', on: 'bash', pattern: '^npm i', action: 'deny', message: 'pnpm.', commit: true }).join(), /only applies to edit rules/);
+});
+
+test('a rule that gets its own examples wrong is reported by id and still runs [guardrail-ratchet:S5]', () => {
+  const wrongRule = { id: 'no-console', on: 'edit', pattern: 'console\\.log\\(', action: 'deny', message: 'use the logger.', examples: { catches: ['console.log(a)', 'console.error(a)'], allows: ['logger.info(a)', 'x; console.log(b)'] } };
+  const pathsRule = { id: 'generated-code', on: 'edit', paths: ['src/generated/**'], action: 'deny', message: 'generated.', examples: { catches: ['src/generated/api.ts'], allows: ['src/api.ts'] } };
+  assert.deepEqual(listFailingRuleExamples(wrongRule), ['misses "console.error(a)"', 'matches "x; console.log(b)"']);
+  assert.deepEqual(listFailingRuleExamples(pathsRule), []);
+  const { validRules, notices } = splitRepoRules([wrongRule, pathsRule]);
+  assert.deepEqual(validRules.map((repoRule) => repoRule.id), ['no-console', 'generated-code']);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /rule no-console gets its own examples wrong: misses "console\.error\(a\)"; matches "x; console\.log\(b\)"\. It still runs/);
 });

@@ -21,7 +21,7 @@ sources:
     title: Repo-declared block and warn rules
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-09T13:24:58Z'
+  at: '2026-12-24T18:37:54Z'
 ---
 
 Context: a survey of popular skills and hook packs ([prior art](prior-art.md), 2026-11-09) checked
@@ -52,6 +52,15 @@ accepted the five proposals and asked to build them all.
    [roadmap](../roadmap.md) remains for secrets in staged files and scripts.
 7. **The [decision log](../architecture/decision-log.md) is always on, metadata only**, with an
    environment switch instead of a config key: local, rotated, nothing private, 0.115 ms per call.
+8. **Repo rules reach commits, per rule** (2026-12-24, the person asked for "commit hooks o lo que sea"
+   and guardrails that grow from what goes wrong). One definition in `rules`, two moments: the agent's
+   edit and, with `"commit": true`, every commit, by a standalone committed Node checker (ai1 is not on
+   the PATH outside sessions); added lines only, so no baseline; `ask` warns, `deny` blocks; a hook is
+   written only with the person's yes and never over another hook or a manager. Alternatives
+   discarded: a separate `guardrails` feature with one file per rule (a second place for rules), and
+   leaving commits to each project's linters only (most "never do X here" rules are a regex nobody
+   writes a lint plugin for; the ladder still sends those that can be a lint rule there). Details in
+   [repo-rules](../guards/repo-rules.md#commit-check-since-2026-12-24).
 
 # Consequences
 

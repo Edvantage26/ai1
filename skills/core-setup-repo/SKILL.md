@@ -88,6 +88,10 @@ commands Claude Code recognises (`cat`, `head`, redirects), not scripts that ope
 and that they go in the committed `.claude/settings.json`, so they apply to the whole team. `.env`
 files are not included.
 
+If `ai1 status` prints a `commit rules:` line whose checker or pre-commit hook is not current, offer in
+one line to run `ai1 rules install-hook` (the repo rules marked `commit` checked on every commit, for
+anyone with Node and git); with a hook manager it prints the line to add there instead.
+
 Unless `reportErrors` is already set (it is per person, so it carries across repos), ask once how
 ai1's own errors (a hook that crashes, never a misfire) should be reported to the ai1 maintainers:
 **ask each time** (recommended), **automatically** (an issue with only versions, OS and the error's

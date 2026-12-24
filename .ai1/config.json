@@ -24,7 +24,12 @@
       ],
       "pattern": "\"(?:dev|peer|optional|bundle)?[dD]ependencies\"\\s*:",
       "action": "deny",
-      "message": "ai1 ships with zero npm dependencies (CLAUDE.md, decisions/principles.md): use Node built-ins, or vendor the code with its license in THIRD-PARTY.md."
+      "message": "ai1 ships with zero npm dependencies (CLAUDE.md, decisions/principles.md): use Node built-ins, or vendor the code with its license in THIRD-PARTY.md.",
+      "why": "a plugin installed in every repo must not pull a dependency tree (decisions/principles.md); agent only: at commit, one more entry in an existing block has no key to match",
+      "examples": {
+        "catches": ["  \"dependencies\": {", "\"devDependencies\": {"],
+        "allows": ["  \"scripts\": {", "\"test\": \"node scripts/run-tests.mjs\""]
+      }
     },
     {
       "id": "no-git-permission-grants",
@@ -39,7 +44,13 @@
       ],
       "pattern": "Bash\\(\\s*git\\s+(?:commit|push(?![^)]*\\$\\{grant\\.branch\\}))",
       "action": "deny",
-      "message": "the plugin never grants git commit/push permissions on its own (CLAUDE.md): the person commits; the danger guard and worktree finish ask instead. The one exception is a push rule built from a grant the person approved in a plan (`${grant.branch}`, src/sizing/plan-grants.mjs)."
+      "message": "the plugin never grants git commit/push permissions on its own (CLAUDE.md): the person commits; the danger guard and worktree finish ask instead. The one exception is a push rule built from a grant the person approved in a plan (`${grant.branch}`, src/sizing/plan-grants.mjs).",
+      "why": "the person commits and pushes, never the plugin on its own (CLAUDE.md); checked at commit too so no one adds such a grant by hand",
+      "examples": {
+        "catches": ["'Bash(git push origin main)'", "allow: ['Bash(git commit -m x)']"],
+        "allows": ["`Bash(git push origin ${grant.branch})`", "'Bash(git status)'"]
+      },
+      "commit": true
     }
   ]
 }

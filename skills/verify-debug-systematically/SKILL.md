@@ -56,6 +56,11 @@ on the next step before another fix.
 When the cause teaches something about the system (how a component really behaves, a trap), record
 it in the knowledge bundle.
 
+When the cause is a way of writing code or running a command that could come back elsewhere (a call
+nobody should make, a file nobody should edit by hand), end the report with one line offering a
+guardrail for that class of bug, naming the lowest rung that can check it: the language or a
+linter/test, an ai1 rule (/ai1:danger-write-rule), or a CLAUDE.md line. Write nothing without a yes.
+
 ## Fixed rules
 
 - No fix without a stated cause; no fix without a test that failed first.

@@ -152,6 +152,7 @@ export const HOOK_README_INDEX = {
     basedOn: [{ ...CLAUDE_CODE_HOOKS, what: '`config-guard`' }],
   },
   'rule-offer': { description: 'when you say something must never happen again ("no vuelvas a...", "never do that again"), has the agent offer to turn it into a repo rule with `/ai1:danger-write-rule`', ...NO_ORIGIN },
+  'commit-checker-start': { description: 'when the repo has rules marked `commit: true` and its committed checker (`.ai1/hooks/check-rules.mjs`, written by `ai1 rules install-hook`) is older than this ai1\'s, has the agent offer to refresh it', ...NO_ORIGIN },
   'repo-rules': { description: 'your repo\'s own ask/deny rules for shell commands, edits and MCP calls, from `rules` in `.ai1/config.json`', ...NO_ORIGIN },
   'okf-upkeep': { description: 'asks to update the bundle after changes, new memories or a long run of investigation (findings, ways to validate, ways of working), and runs the OKF validator itself when the bundle changed, blocking only on errors', ...NO_ORIGIN },
   'craft-brief': { description: 'the code craft rules at session start', ...NO_ORIGIN },

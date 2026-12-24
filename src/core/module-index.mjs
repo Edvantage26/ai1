@@ -31,6 +31,7 @@ export const MODULE_INDEX = [
   { id: 'danger', event: 'PreToolUse', feature: 'danger', toolNames: ['Bash'], modulePath: '../guards/danger.mjs' },
   { id: 'config-guard', event: 'PreToolUse', feature: 'danger', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'], modulePath: '../guards/config-guard.mjs' },
   { id: 'rule-offer', personOnly: true, event: 'UserPromptSubmit', feature: 'danger', modulePath: '../guards/rule-offer.mjs' },
+  { id: 'commit-checker-start', event: 'SessionStart', feature: 'danger', modulePath: '../rules/commit-checker-start.mjs' },
   { id: 'repo-rules', event: 'PreToolUse', feature: 'danger', toolNames: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'mcp__*'], modulePath: '../guards/repo-rules.mjs' },
   { id: 'okf-upkeep', event: 'Stop', feature: 'okf', modulePath: '../okf/okf-upkeep.mjs' },
   { id: 'craft-brief', event: 'SessionStart', feature: 'craft', modulePath: '../craft/craft-brief.mjs' },

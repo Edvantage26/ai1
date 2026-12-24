@@ -2,12 +2,17 @@
 // A rule that does not validate is dropped with a notice at session start, never an error: one bad
 // rule must not switch off the rest of the harness.
 
+import { matchesAnyGlob } from './path-glob.mjs';
+
 // bash: each simple command of a shell call; edit: file edits; mcp: MCP tool calls (`tool` against the
 // tool name, `pattern` against its JSON input).
 export const REPO_RULE_EVENTS = ['bash', 'edit', 'mcp'];
 export const REPO_RULE_ACTIONS = ['ask', 'deny'];
 export const MAX_RULE_PATTERN_LENGTH = 300;
-const REPO_RULE_FIELDS = new Set(['id', 'on', 'pattern', 'flags', 'tool', 'paths', 'action', 'message']);
+// why: the incident or decision behind the rule; examples: lines it must catch and let through;
+// commit: also checked on commits by the standalone checker (.ai1/hooks/check-rules.mjs), edit rules only.
+const REPO_RULE_FIELDS = new Set(['id', 'on', 'pattern', 'flags', 'tool', 'paths', 'action', 'message', 'why', 'examples', 'commit']);
+const RULE_EXAMPLE_KINDS = ['catches', 'allows'];
 // Regular expression flags a rule may set: i (case-insensitive), m, s, u.
 const RULE_FLAGS_SHAPE = /^[imsu]*$/;
 
@@ -23,6 +28,32 @@ function listRegExpProblems(fieldName, patternText, flagsText) {
   return [];
 }
 const RULE_ID_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function listExamplesShapeProblems(ruleExamples) {
+  const isObject = ruleExamples && typeof ruleExamples === 'object' && !Array.isArray(ruleExamples);
+  const isWellShaped = isObject
+    && Object.keys(ruleExamples).every((exampleKind) => RULE_EXAMPLE_KINDS.includes(exampleKind))
+    && RULE_EXAMPLE_KINDS.every((exampleKind) => ruleExamples[exampleKind] === undefined
+      || (Array.isArray(ruleExamples[exampleKind]) && ruleExamples[exampleKind].every((exampleText) => typeof exampleText === 'string')));
+  return isWellShaped ? [] : ['"examples" must be { "catches": [...], "allows": [...] } with lists of strings'];
+}
+
+// What an example is tested against: the rule's pattern, else its MCP tool name, else its paths.
+function exampleMatcher(repoRule) {
+  const regExpFlags = repoRule.flags || '';
+  if (repoRule.pattern !== undefined) return (exampleText) => new RegExp(repoRule.pattern, regExpFlags).test(exampleText);
+  if (repoRule.tool !== undefined) return (exampleText) => new RegExp(repoRule.tool, regExpFlags).test(exampleText);
+  return (exampleText) => matchesAnyGlob(exampleText, repoRule.paths || []);
+}
+
+// Examples a valid rule gets wrong: a `catches` it misses or an `allows` it matches. The rule still runs.
+export function listFailingRuleExamples(repoRule) {
+  if (!repoRule.examples) return [];
+  const isMatch = exampleMatcher(repoRule);
+  const missedCatches = (repoRule.examples.catches || []).filter((exampleText) => !isMatch(exampleText)).map((exampleText) => `misses "${exampleText}"`);
+  const matchedAllows = (repoRule.examples.allows || []).filter((exampleText) => isMatch(exampleText)).map((exampleText) => `matches "${exampleText}"`);
+  return [...missedCatches, ...matchedAllows];
+}
 
 // Problems of one rule, as short phrases (empty when the rule is valid).
 export function listRepoRuleProblems(repoRule) {
@@ -45,6 +76,12 @@ export function listRepoRuleProblems(repoRule) {
     if (!isListOfGlobs) ruleProblems.push('"paths" must be a non-empty list of globs');
     if (repoRule.on !== 'edit') ruleProblems.push('"paths" only applies to edit rules');
   }
+  if (repoRule.why !== undefined && (typeof repoRule.why !== 'string' || !repoRule.why.trim())) ruleProblems.push('"why" must say, in one line, the incident or decision behind the rule');
+  if (repoRule.examples !== undefined) ruleProblems.push(...listExamplesShapeProblems(repoRule.examples));
+  if (repoRule.commit !== undefined) {
+    if (typeof repoRule.commit !== 'boolean') ruleProblems.push('"commit" must be true or false');
+    else if (repoRule.commit && repoRule.on !== 'edit') ruleProblems.push('"commit" only applies to edit rules (commits carry files, not commands)');
+  }
   if (repoRule.on === 'bash' && repoRule.pattern === undefined) ruleProblems.push('a bash rule needs "pattern"');
   if (repoRule.on === 'mcp' && repoRule.pattern === undefined && repoRule.tool === undefined) ruleProblems.push('an mcp rule needs "tool", "pattern" or both');
   if (repoRule.on === 'edit' && repoRule.pattern === undefined && repoRule.paths === undefined) ruleProblems.push('an edit rule needs "pattern", "paths" or both');
@@ -65,6 +102,10 @@ export function splitRepoRules(repoRules = []) {
     }
     seenRuleIds.add(repoRule.id);
     validRules.push(repoRule);
+    const failingExamples = listFailingRuleExamples(repoRule);
+    if (failingExamples.length) {
+      notices.push(`.ai1/config.json rule ${repoRule.id} gets its own examples wrong: ${failingExamples.join('; ')}. It still runs; tell the person so the pattern or the example can be fixed.`);
+    }
   });
   return { validRules, notices };
 }

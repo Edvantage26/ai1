@@ -191,7 +191,10 @@ goes on once you tick the next step. When the person says to stop the run, remov
   path and the phase's diff (`git diff <commit before the phase>..HEAD`): "Review this diff alone,
   without the conversation that wrote it. Return at most 5 bugs, each with the concrete input or
   state that breaks it; no style or taste; say 'nothing important' if none." Fix the real ones
-  before going on; record the rejected ones as `Ruling:` lines. Then add to the plan, under the
+  before going on; record the rejected ones as `Ruling:` lines. A real one that is a way of writing
+  code that could come back elsewhere gets one line in your report offering a guardrail at the lowest
+  rung that can check it (the language or a linter/test, an ai1 rule with /ai1:danger-write-rule, or a
+  CLAUDE.md line). Then add to the plan, under the
   phase, a `Learned:` line with what the phase taught that the next one needs (decisions, surprises,
   changes to the design): the plan carries it across a compaction. In a `run: through` plan, the
   `plan-runner` hook tells the person at that stop when the context is large, so they can `/compact`

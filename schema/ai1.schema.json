@@ -286,6 +286,22 @@
             }
           ]
         },
+        "commit-checker-start": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "repo-rules": {
           "oneOf": [
             {
@@ -1235,6 +1251,36 @@
             "minLength": 1,
             "maxLength": 300,
             "description": "mcp rules: regular expression matched against the MCP tool name (e.g. ^mcp__postgres__)."
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The incident or decision behind the rule, in one line, so a later reader can judge whether it still holds."
+          },
+          "examples": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "catches": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lines, commands or tool names the rule must match."
+              },
+              "allows": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lines, commands or tool names the rule must let through."
+              }
+            },
+            "description": "Proof of the pattern (tested against pattern, else tool, else paths). A rule that gets one wrong is reported at session start and still runs."
+          },
+          "commit": {
+            "type": "boolean",
+            "description": "Edit rules only: also checked on every commit, for anyone, by the standalone checker .ai1/hooks/check-rules.mjs (ai1 rules install-hook), against each added line."
           }
         }
       }

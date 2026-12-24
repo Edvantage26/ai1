@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T13:57:40Z'
+  at: '2026-12-24T18:37:54Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -873,3 +873,19 @@ or built; findings only.
 Ideas on the table (not decided): `fast` (+ optional `affected`) per stop and `full` with `paths` and
 `needs` at `worktree finish` / `plan-done`; "not run: missing X" never counted as green; a detector of
 suites no verify command covers in setup and `ai1 maintain`; a `testing` concept in each project's bundle.
+
+# Guardrails that accumulate (2026-12-24)
+
+How teams turn "this must not be done this way here" into enforced checks (for [repo-rules](../guards/repo-rules.md)).
+No published ladder: a rule moves from a doc to code once the doc stops being enough.
+- OpenAI, "Harness engineering" (2026-02-11): a short AGENTS.md as index; custom linters and structural
+  tests whose messages are remediation for the agent; review findings and bugs become checks. Taken:
+  messages that say what to do instead; findings as a trigger.
+- Factory, "Using linters to direct agents" (2025-09-05) and Agent Readiness (2026-01-20): the same rules
+  on save, pre-commit, CI and in the agent; warn first, error once tuned; pre-commit cuts feedback from
+  ~10 min to ~5 s. Taken: one definition at several moments; start as `ask`, promote to `deny`.
+- Notion's ESLint ratchet (2025-03-03), Betterer, ArchUnit `FreezingArchRule`, dependency-cruiser
+  baselines: existing violations frozen and only allowed to shrink; merge conflicts in the baseline file
+  are the recurring pain. Not taken: added-lines-only gives "no new violations" without a baseline.
+- Anthropic Hookify (2025-11): rules from the conversation's corrections, markdown files, agent only and
+  personal. ai1 already had this (rule-offer); its rules are versioned and now reach commits.
