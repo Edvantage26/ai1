@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T13:57:40Z'
+  at: '2026-12-24T15:34:47Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -257,7 +257,9 @@ through, stop only at `(consent)`" was skill prose since 2026-11-30 and nothing 
   Code's own override is 8 blocks with no tool call).
 - **`ai1 plan-pause <slug> "<why>"`** (`pausePlan`, `src/cli/verify-run.mjs`): state `plan-pause` keyed by
   `CLAUDE_CODE_SESSION_ID` and the main checkout (fails without the id: a silent pause would be worse),
-  consumed by the next Stop; appends `paused: <why>` to `progress.md`.
+  read by the next Stop, which keeps it in the runner state: the plan's stops are let through until one of
+  its steps is ticked (not one stop only: a turn continued by another hook, like the verify gate, brought
+  the block back right after the pause, issue #15); appends `paused: <why>` to `progress.md`.
 - After a compaction the restored plan carries "Runs through: go on with the next unticked step".
 - **Compact offer at phase ends (since 2026-12-05):** at a `(consent)` stop, when the context holds
   `COMPACT_OFFER_TOKENS` (100k) or more, the person gets a notice, once per consent step (state

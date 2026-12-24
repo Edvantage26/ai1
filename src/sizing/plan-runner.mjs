@@ -8,6 +8,8 @@
 // Guards against dragging and looping:
 // - a turn the person started (`stop_hook_active` false) with no progress since the previous Stop is let
 //   through: the agent answered a question or the person said "wait"; once it ticks a step, the run is on again;
+// - a pause lasts until a step of the plan is ticked, not one stop only: a turn continued by another hook
+//   (the verify gate, a reminder) would otherwise bring the block back right after the pause (issue #15);
 // - in turns continued by this hook, 3 blocks in a row with no progress and no tool call are a stall: the
 //   agent may stop and the person is told. A long step with tool calls never counts as a stall.
 // Progress is a step ticked or `progress.md` written (`ai1 step-done`) since the previous Stop.
@@ -37,7 +39,7 @@ function pauseStatePath(sessionId, sharedRoot, environment) {
   return sessionStatePath(resolveStateDirectory(environment), sessionId, sharedRoot, 'plan-pause');
 }
 
-// `ai1 plan-pause`: the next stop of this session is let through for that plan.
+// `ai1 plan-pause`: this session's stops are let through for that plan until one of its steps is ticked.
 export function recordPlanPause(sessionId, sharedRoot, planSlug, pauseReason, environment, pausedAt = new Date().toISOString()) {
   const statePath = pauseStatePath(sessionId, sharedRoot, environment);
   const pauses = readStateJson(statePath);
@@ -45,7 +47,7 @@ export function recordPlanPause(sessionId, sharedRoot, planSlug, pauseReason, en
   writeStateText(statePath, JSON.stringify(pauses));
 }
 
-// The pause recorded for the plan, removed as it is read (it lets one stop through), or null.
+// The pause recorded for the plan, removed as it is read (decideForPlan keeps it in the runner state), or null.
 function takePlanPause(sessionId, sharedRoot, planSlug, environment) {
   const statePath = pauseStatePath(sessionId, sharedRoot, environment);
   const pauses = readStateJson(statePath);
@@ -106,7 +108,9 @@ export function decideForPlan({ planSlug, planText, progressMilliseconds, planSt
   planState.tickedCount = tickedCount;
   planState.progressMilliseconds = progressMilliseconds;
   if (madeProgress || newToolCalls > 0) planState.stalls = 0;
-  if (pause) { planState.stalls = 0; return allowDecision(); }
+  if (pause) planState.pausedAtTickedCount = tickedCount;
+  if (planState.pausedAtTickedCount === tickedCount) { planState.stalls = 0; return allowDecision(); }
+  delete planState.pausedAtTickedCount;
   const nextStep = findNextStep(planSteps);
   if (!isRunThrough && !nextStep?.step.isPreflight) return allowDecision();
   if (nextStep?.step.isPreflight) {

@@ -98,7 +98,21 @@ test('transcript-scan: reads the context size from the last model call, null wit
   assert.equal(readContextTokens(transcriptPath), 3007);
 });
 
-test('plan-runner: ai1 plan-pause lets one stop through, then the run is enforced again [plan-run-through:S3]', () => {
+test('plan-runner: after ai1 plan-pause, turns continued by another hook do not bring a preflight block back until a step is ticked (issue #15)', () => {
+  const run = createRun({ preflightStep: 3 });
+  run.tick(1, 2);
+  assert.equal(run.stop().decision, 'block');
+  pausePlan(run.projectRoot, SLUG, 'the person waived the audit', { ...run.environment, CLAUDE_CODE_SESSION_ID: 'session-1' });
+  for (let continuedStop = 1; continuedStop <= 5; continuedStop += 1) {
+    run.addToolCall();
+    assert.notEqual(run.stop(true)?.decision, 'block', `continued stop ${continuedStop}`);
+  }
+  // A step ticked lifts the pause: the run (step 4) is enforced again.
+  run.tick(1, 2, 3);
+  assert.equal(run.stop(true).decision, 'block');
+});
+
+test('plan-runner: ai1 plan-pause lets stops through until a step is ticked, then the run is enforced again [plan-run-through:S3]', () => {
   const run = createRun();
   run.tick(1);
   assert.equal(run.stop().decision, 'block');

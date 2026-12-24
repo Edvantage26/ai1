@@ -5,7 +5,7 @@
 //   ai1 verify [--cwd <dir>]                    run the repo's verify commands (of <dir>'s repo), stop at the first failure
 //   ai1 step-done [--cwd <dir>] <slug> "<step>" ai1 verify, then log the step in .ai1/work/<slug>/progress.md
 //   ai1 plan-done [--cwd <dir>] <slug>          close a plan: every behaviour scenario has its tagged test, then ai1 verify (a joint plan: after its sub-plans)
-//   ai1 plan-pause <slug> "<why>"              let this session stop in a `run: through` plan (a blocker, an action not in the plan), logged in progress.md
+//   ai1 plan-pause <slug> "<why>"              let this session stop in a `run: through` plan until a step is ticked (a blocker, an action not in the plan), logged in progress.md
 //   ai1 later new <slug> [--idea] [--title "..."] create .ai1/later/NNNN-<slug>.md with the next number
 //   ai1 later set <number> <status> [--by <n>]    change a later entry's status (dates, History line, index)
 //   ai1 later index | ai1 later check            regenerate .ai1/later/README.md | report what is inconsistent
