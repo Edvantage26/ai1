@@ -6,6 +6,9 @@ import { encodeWireString } from '../src/core/ssh-keys.mjs';
 
 // Tests that dispatch with the real environment must not fill the person's decision log.
 process.env.AI1_DECISION_LOG = '0';
+// A session started by `ai1 delegate` exports CLAUDE_PROJECT_DIR to its shell, and the dispatcher would
+// resolve that repo instead of the test's temporary project; tests that need it pass it explicitly.
+delete process.env.CLAUDE_PROJECT_DIR;
 
 // Creates a throwaway project directory, optionally with a .ai1/config.json.
 export function createTemporaryProject(ai1Config) {
