@@ -90,6 +90,7 @@ export const SKILL_ORIGIN_INDEX = {
       { ...GENTLE_AI, what: 'ODD: sizing by risk, the plan starting with the request word for word' },
       { ...SUPERPOWERS, what: 'a fresh reviewer with the main model (cheap reviewers missed planted defects), one capped round' },
       { name: 'EpicenterHQ adversarial-review', url: 'https://github.com/EpicenterHQ/epicenter', what: 'the critic reads the goal and constraints before the proposal, against anchoring' },
+      { name: 'FPBench', url: 'https://arxiv.org/abs/2508.03622', what: 'the request\'s premises checked on purpose, since models catch a faulty premise mainly when asked to' },
     ],
   },
   'storyboard-record-flow': NO_ORIGIN,
@@ -159,7 +160,7 @@ export const HOOK_README_INDEX = {
   'sizing-brief': {
     description: 'the sizing recipe at session start; restores deep progress after compaction',
     importedFrom: [],
-    basedOn: [{ ...GENTLE_AI, what: 'ODD: when a task is small' }, { ...SUPERPOWERS, what: 'the living plan document' }],
+    basedOn: [{ ...GENTLE_AI, what: 'ODD: when a task is small' }, { ...SUPERPOWERS, what: 'the living plan document' }, { name: 'Devin 2.1', url: 'https://cognition.com/blog/devin-2-1', what: 'asking only when not confident: a plan task stops only when a premise of the request is wrong' }],
   },
   'sizing-approval': { description: 'records your approval of a deep design marked ready', ...NO_ORIGIN },
   'sizing-gate': { description: 'refuses code edits (tools and shell writes) while a deep design waits for approval, and closing by hand or dropping approved scenarios of a plan with behaviour scenarios', ...NO_ORIGIN },

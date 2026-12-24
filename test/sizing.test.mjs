@@ -70,6 +70,11 @@ test('sizing-brief: the recipe names the three sizes, the verify command and the
   assert.equal(readFileSync(join(projectRoot, '.ai1', 'work', '.gitignore'), 'utf8'), '*\n', '.ai1/work ignores itself');
 });
 
+test('sizing-brief: a plan task checks what the request assumes against the code before starting [premise-check:S1]', () => {
+  const contextText = startSession(createSizingRepo(), hookOptions()).hookSpecificOutput.additionalContext;
+  assert.match(contextText, /plan: .*Check what the request assumes against the code; if wrong, stop and ask\. Then say the plan/);
+});
+
 test('sizing-brief: silent on resume, and off when the repo switches sizing off', () => {
   const projectRoot = createSizingRepo();
   assert.doesNotMatch(startSession(projectRoot, hookOptions(), 'resume').hookSpecificOutput.additionalContext, /Sizing:/);
@@ -605,4 +610,21 @@ test('sizing-approval: in a delegated session the person\'s relayed yes approves
   assert.match(approveWith({ AI1_DELEGATION: 'run-1', AI1_PERSON_ANSWER: 'Si adelante' }), /status: approved/);
   assert.match(approveWith({ AI1_DELEGATION: 'run-1' }), /status: ready/, 'without the checked answer the wrapped text approves nothing');
   assert.match(approveWith({ AI1_PERSON_ANSWER: 'Si adelante' }), /status: ready/, 'only in a delegated session');
+});
+
+const readDeepSkill = () => readFileSync(new URL('../skills/sizing-design-before-code/SKILL.md', import.meta.url), 'utf8');
+
+test('deep skill: the request\'s premises are listed and checked before asking, false ones asked first, and the template carries them [premise-check:S2]', () => {
+  const skillText = readDeepSkill();
+  assert.match(skillText, /Before asking anything, write under `# Premises` what the\nperson's request assumes/);
+  assert.match(skillText, /`verified` with file and line, `false` with\nthe evidence, or `unverifiable`/);
+  assert.match(skillText, /the most important first: a `false` premise, then \*why\* they want it[\s\S]*?At most two premise questions/);
+  assert.match(skillText, /# Request\n[\s\S]*?\n# Premises\n[\s\S]*?\n# Goal\n/, 'the template puts Premises between Request and Goal');
+  assert.match(skillText, /summary: goal, the premises found `false` or `unverifiable`/);
+});
+
+test('deep skill: the critic checks the request\'s own premises against the code, not only the design [premise-check:S3]', () => {
+  const skillText = readDeepSkill();
+  assert.match(skillText, /First read only Request, Goal and Constraints: write in two lines\nhow you would solve it, and list what the Request takes for granted, checking each against the code\nyourself\. Then read the whole plan/, 'the critic lists the premises before seeing the author\'s marks');
+  assert.match(skillText, /\(2\) the\nRequest's premises the code contradicts, or that the plan's Premises section marks wrongly, each with\nfile and line; \(3\) at most 3 objections/, 'premise findings are a list of their own, outside the 3-objection cap');
 });

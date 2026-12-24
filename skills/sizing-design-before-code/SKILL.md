@@ -42,6 +42,12 @@ If the bundle keeps the project context (`product.md`), read its `## Scope` and 
 name in the summary you ask approval on anything the design touches that is out of scope, or that the
 technical vision says to avoid.
 
+**Check what the request takes for granted.** Before asking anything, write under `# Premises` what the
+person's request assumes and the design would rest on (how the code behaves today, what is missing, what
+a past decision says), not every fact you read. Mark each one `verified` with file and line, `false` with
+the evidence, or `unverifiable`. Models build plausible work on a false premise unless they check on
+purpose: a false one changes the design, so it is the first thing you ask.
+
 **Then look outside, when the problem is not this project's own.** If you can write the problem as
 a search query without naming the project (retries with backoff, offline sync, plugin manifests,
 rate limiting), others have faced it: find out how, without asking first. Hand it to one subagent
@@ -55,7 +61,11 @@ talk).
 
 ## 3. Ask what only the person knows
 
-- One question per message, the most important first; start with *why* they want it.
+- One question per message, the most important first: a `false` premise, then *why* they want it, then
+  an `unverifiable` premise the design depends on. At most two premise questions; settle the rest
+  yourself as rulings.
+- An objection you checked in the code stands until the person brings new evidence; restating the request
+  is not evidence. Say it once, then do what the person decides, without claiming they convinced you.
 - Open questions before menus; when you offer options, add your recommendation and why.
 - When the direction itself is still open (several sound ones, none chosen) and the person wants to
   explore them, offer `/ai1:ideas-brainstorm-topic` in one line: it explores and chooses a direction,
@@ -91,6 +101,9 @@ delegated runs (auto unless the person chose otherwise).
 # Request
 > The person's original request, copied word for word.
 > Later corrections from them, also word for word, each with its date.
+
+# Premises
+- <what the request assumes> - verified: <file:line> | false: <evidence> | unverifiable
 
 # Goal
 What the person can do when this is done, and why it matters.
@@ -139,21 +152,25 @@ Dispatch one fresh subagent on the most capable model you can dispatch (the stro
 tool's `model` offers, e.g. `fable`; if it is not available, the same model as you; never a cheaper
 one), with only the plan
 path and this brief: "You are a capable engineer who must build this from the document alone and
-cannot talk to its author. First read only Request, Goal and Constraints, and write in two lines
-how you would solve it. Then read the whole plan and return two lists, most important first:
-(1) only the questions where you would have to guess and a wrong guess would matter; (2) at most
-3 objections to the design, assuming it has a flaw: a wrong premise, a failure it does not handle,
-or a simpler way that meets the goal - each with the concrete case where it goes wrong or what the
-simpler way drops. No style or taste. Say 'nothing important' for a list that has nothing."
+cannot talk to its author. First read only Request, Goal and Constraints: write in two lines
+how you would solve it, and list what the Request takes for granted, checking each against the code
+yourself. Then read the whole plan and return three lists, most important first:
+(1) only the questions where you would have to guess and a wrong guess would matter; (2) the
+Request's premises the code contradicts, or that the plan's Premises section marks wrongly, each with
+file and line; (3) at most 3 objections to the design, assuming it has a flaw: a wrong premise, a
+failure it does not handle, or a simpler way that meets the goal - each with the concrete case where
+it goes wrong or what the simpler way drops, grounded in file and line where you can. No style or
+taste. Say 'nothing important' for a list that has nothing."
 
 Sort its questions into: already answered (make the plan say it), minor (your ruling, recorded),
-and the person's (ask them, in one message). Sort each objection into: accepted (change the plan),
+and the person's (ask them, in one message). Correct the Premises section with its premise findings;
+a premise that turns out false goes to the person in that message. Sort each objection into: accepted (change the plan),
 rejected (`Ruling: rejected <objection> - <why>` in the plan), or the person's (in the same
 message). One round only: do not send the revised plan back to the critic and do not debate it.
 
 ## 6. Ask for approval
 
-Set `status: ready` and show the person a short summary: goal, behaviour scenarios, chosen approach, steps (the `(consent)` ones marked), the grants, risks,
+Set `status: ready` and show the person a short summary: goal, the premises found `false` or `unverifiable`, behaviour scenarios, chosen approach, steps (the `(consent)` ones marked), the grants, risks,
 the critic's objections with what you did with each, and the rulings you made. End it with a bullet
 summary of what will be done, then a `Data model:` line saying how tables, fields, migrations or
 stored formats change, or `no changes`. When the plan is long (phases, or more than about 6 steps), add

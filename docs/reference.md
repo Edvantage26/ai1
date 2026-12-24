@@ -218,7 +218,7 @@ from (same meaning as in the [Skills table of the README](../README.md#skills)).
 
 | Hook | Feature | Event | What it does | Origin |
 |---|---|---|---|---|
-| `sizing-brief` | `sizing` | SessionStart | the sizing recipe at session start; restores deep progress after compaction | Based on [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) (ODD: when a task is small), [Superpowers](https://github.com/obra/superpowers) (the living plan document) |
+| `sizing-brief` | `sizing` | SessionStart | the sizing recipe at session start; restores deep progress after compaction | Based on [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) (ODD: when a task is small), [Superpowers](https://github.com/obra/superpowers) (the living plan document), [Devin 2.1](https://cognition.com/blog/devin-2-1) (asking only when not confident: a plan task stops only when a premise of the request is wrong) |
 | `sizing-approval` | `sizing` | UserPromptSubmit | records your approval of a deep design marked ready | Written in ai1 |
 | `sizing-gate` | `sizing` | PreToolUse | refuses code edits (tools and shell writes) while a deep design waits for approval, and closing by hand or dropping approved scenarios of a plan with behaviour scenarios | Written in ai1 |
 | `sizing-escalate` | `sizing` | PreToolUse | asks once when a task without a plan outgrows a quick change | Written in ai1 |

@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T15:34:47Z'
+  at: '2026-12-24T22:13:36Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -130,6 +130,29 @@ gate is a hook block; plans live in a local ignored folder.
   lost the quick examples ("a bug, a wording, a small tweak"; the resume test is the criterion), the
   deep line's "(a design the person approves before code)" (the skill name says it) and wording of
   the unfinished-plans note; the worst case sits at 9489 of 9500 characters.
+- **Checking the person's premises (since 2026-12-24):** the agent does not build on what the request
+  takes for granted without checking it against the code, the bundle and the recorded decisions. Asked by
+  the person ("que no asuma en lo que yo estoy diciendo sin consultarlo o sin revisar... sobre todo para
+  planes o planes profundos"); evidence in
+  [prior art](../decisions/prior-art.md#checking-the-persons-premises-2026-12-24). By size:
+  - quick: nothing new. Claude Code's own standing rule (investigate before confirming the user's
+    beliefs) covers it; a visible check there is the ceremony the prior-art review warns against.
+  - plan: one sentence in the recipe ("Check what the request assumes against the code; if wrong, stop
+    and ask."): silent when everything holds, a stop only when something fails; still no yes
+    needed. To fit the budget, wording elsewhere in the recipe was shortened, no rule dropped.
+    Accepted risk: a session-start sentence can fade late in a long session; a per-turn hook would be
+    noise on every task.
+  - deep: the skill writes a `# Premises` section (after `# Request`) before asking anything, each
+    premise `verified` with file and line, `false` with the evidence or `unverifiable`; false ones are
+    asked first (at most two premise questions, the rest as rulings) and the approval summary lists the
+    false and unverifiable ones. The critic lists and checks the Request's premises itself before reading
+    the plan's section (against anchoring) and returns them as a list of their own, outside its cap of 3
+    design objections (both from the phase-end review of this change). An objection checked in
+    the code stands until the person brings new evidence, then the agent does what the person decides.
+  - Not taken: `sizing-gate` refusing a deep plan set `ready` without `# Premises`. The critic of this
+    design showed it checks a heading after the design is done (so it gets back-filled) and has the
+    gate's known holes (status set from the shell, a plan created already ready); the fresh critic,
+    without sunk cost, is the real check.
 
 # Subagents while planning and building (since 2026-12-05)
 

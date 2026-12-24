@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T18:37:54Z'
+  at: '2026-12-24T22:15:25Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -889,3 +889,36 @@ No published ladder: a rule moves from a doc to code once the doc stops being en
   are the recurring pain. Not taken: added-lines-only gives "no new violations" without a baseline.
 - Anthropic Hookify (2025-11): rules from the conversation's corrections, markdown files, agent only and
   personal. ai1 already had this (rule-offer); its rules are versioned and now reach commits.
+
+# Checking the person's premises (2026-12-24)
+
+Searched when the person asked that the agent not take what they say for granted, above all in plan and
+deep tasks (taken in [sizing](../features/sizing.md)). Figures checked on each page; the ones only a
+summary gave were dropped.
+- Models build on a false premise unless asked to check: FPBench, "Refining Critical Thinking in LLM Code
+  Generation: A Faulty Premise-based Evaluation Framework" ([arXiv 2508.03622](https://arxiv.org/abs/2508.03622),
+  2025-08-05), 15 models "heavily relying on explicit prompts for error detection"; longer reasoning hits
+  diminishing returns. Taken: the deep skill asks for the premises on purpose, in a section of the plan.
+- They agree with the user: Sharma et al., "Towards Understanding Sycophancy in Language Models"
+  ([arXiv 2310.13548](https://arxiv.org/abs/2310.13548), 2023-10-20): five assistants consistently
+  sycophantic; humans and preference models prefer a convincing sycophantic answer over a correct one "a
+  non-negligible fraction of the time". Taken: an objection checked in the code holds until new evidence.
+- Ask only when a check flags a problem: ClarifyGPT ([arXiv 2310.10996](https://arxiv.org/abs/2310.10996),
+  2023-10-17) asks only when a code-consistency check finds the requirement ambiguous; GPT-4 Pass@1 on
+  MBPP-sanitized 70.96% to 80.80% (human evaluation, ten participants). Devin 2.1
+  ([Cognition](https://cognition.com/blog/devin-2-1), 2025-05-15) rates its confidence green/yellow/red,
+  asks clarifying questions and waits for plan approval only below green; green gives twice the merged-PR
+  likelihood of red. Taken: the plan-task sentence is silent unless something is wrong.
+- Asking helps, more asking does not: Ambig-SWE ([arXiv 2502.13069](https://arxiv.org/abs/2502.13069),
+  ICLR 2026) finds up to 74% gains from interaction on underspecified tasks and models that struggle to
+  tell them from well-specified ones; Vijayvargiya, Viswanathan, Neubig, "Asking What Matters"
+  ([arXiv 2604.14624](https://arxiv.org/html/2604.14624), 2026-04-16): a trained 8B model resolves 36.80%
+  with 3.0 questions against GPT-5's 5.1. Taken: at most one or two questions, false premises first.
+- Claude Code itself: its best practices warn of a run that "spent the whole night building on the wrong
+  assumption" and offer "Interview me until you could write the spec" on request
+  ([docs](https://code.claude.com/docs/en/best-practices)); unofficial captures of its system prompt carry
+  a standing "investigate before confirming the user's beliefs" rule. Taken: quick tasks get nothing new.
+- Opposite default: OpenAI's GPT-5 prompting guide leans to acting on the most reasonable assumption and
+  documenting it. Not checked word for word; it is the plan-task default ai1 keeps (no yes needed).
+- Not taken: a refusal in `sizing-gate` of a deep plan without `# Premises` (form check after the design,
+  back-filled; the gate's known holes), and a per-turn reminder hook (noise on quick tasks).
