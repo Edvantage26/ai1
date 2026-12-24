@@ -292,6 +292,23 @@ test('/ai1:okf-interview-project infers and shows a draft first, asks one questi
   assert.doesNotMatch(skillText, /req add|req set|okf project decision|okf project verify|okf project review|conflicts|R<nnn>|satisfies/);
 });
 
+test('/ai1:okf-interview-project chooses a new project\'s stack from its drivers: whole stacks weighed, one recommended, kept as a technical-vision decision with when to revisit it; generic, no vendor', () => {
+  const skillText = readFileSync(INTERVIEW_SKILL_PATH, 'utf8');
+  const selectionText = readFileSync(fileURLToPath(new URL('../skills/okf-interview-project/stack-selection.md', import.meta.url)), 'utf8');
+  const frontmatterText = skillText.slice(0, skillText.indexOf('\n---', 4)).replace(/\s+/g, ' ');
+  assert.match(frontmatterText, /"qué stack uso para este proyecto", "elige el stack ideal"/);
+  assert.match(skillText, /when the project has no code\s+yet, or the person asks which stack to use, follow \[stack-selection\.md\]\(stack-selection\.md\)/);
+  for (const driverName of ['Kind of application', 'Load at launch', 'Expected growth', 'Data', 'Who builds and keeps it', 'Budget and time', 'Imposed']) {
+    assert.ok(selectionText.includes(`| ${driverName} |`), `driver ${driverName}`);
+  }
+  assert.match(selectionText, /at most 3 of\s+them/);
+  assert.match(selectionText, /`ai1 okf stack catalog`[\s\S]*Known technology is the default[\s\S]*The simplest stack that meets the drivers is always one of the candidates/);
+  assert.match(selectionText, /## 3\. Research only the open parts[\s\S]*one subagent[\s\S]*link and date each/);
+  assert.match(selectionText, /## 4\. Two or three whole stacks[\s\S]*not pieces chosen one by one[\s\S]*where it breaks first[\s\S]*Recommend one[\s\S]*The person chooses/);
+  assert.match(selectionText, /`decisions\/stack-choice\.md` \(`type: Decision`, tag\s+`technical-vision`[\s\S]*`# Revisit when` section: the measurable\s+thresholds/);
+  assert.doesNotMatch(selectionText, /dokploy|openobserve|uptime kuma|telegram|1password|vercel|aws|supabase|firebase|~\/[A-Za-z]/i);
+});
+
 test('/ai1:okf-interview-project fits a project already built or documented, and its review mode records the doubts by who to ask without asking', () => {
   const skillText = readFileSync(INTERVIEW_SKILL_PATH, 'utf8');
   assert.match(skillText, /"repasa la documentación y saca las dudas"/);

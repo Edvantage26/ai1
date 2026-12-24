@@ -5,7 +5,8 @@ description: >-
   technical vision, how it runs and ships, who decides), inferring first from the repo and asking only
   what is left, and keep the answers and open questions in the knowledge bundle. Use when the person
   says "inicializa el proyecto", "entrevístame sobre el proyecto", "define los requisitos", "qué te
-  falta saber del proyecto", "interview me about this project", "define the requirements", or accepts
+  falta saber del proyecto", "interview me about this project", "define the requirements", "qué stack
+  uso para este proyecto", "elige el stack ideal", "which stack should we use", or accepts
   the offer of /ai1:core-setup-repo or the session-start line naming project gaps. Also for a project
   already built or documented: "repasa la documentación y saca las dudas", "revisa el proyecto y apunta
   las dudas", "qué dudas quedan en el proyecto", "review the docs and list the open questions" (review
@@ -139,6 +140,10 @@ itself). After steps 1 and 2 (the draft is written, nothing asked yet):
   options, and offer two or three with your recommendation and why ("para pagos: Stripe Checkout o
   Redsys; recomiendo Stripe porque..."). Ask about the developer's own picture only where it differs
   from their defaults.
+- The stack itself (language, framework, data, hosting, architecture): when the project has no code
+  yet, or the person asks which stack to use, follow [stack-selection.md](stack-selection.md) before
+  the pieces: drivers (what it does, load now and expected growth, data, team, budget), whole stacks
+  weighed against them, one recommended, kept as a decision with when to revisit it.
 - Stack pieces: run `ai1 okf stack catalog` (the person's stack and the plugins' they enabled).
   - With pieces: in the technical-vision block, offer the ones this project's `stack.md` does not have
     yet (`ai1 okf stack list`), as a multi-select (`AskUserQuestion`), one question per `area`, at most 4

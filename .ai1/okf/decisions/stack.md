@@ -6,7 +6,7 @@ tags: [decision, okf, project-context, stack]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-22T14:30:25Z'
+  at: '2026-12-24T14:52:00Z'
 ---
 
 # Decision
@@ -45,6 +45,25 @@ ser importante quizás mejor borrar"): once each technology has its own skill ho
 checked and operated, the person's stack is a handful of lines pointing to those skills, and a skill's
 description costs context in every session. What stays is what the project gains: `ai1 okf stack`, the
 project's `stack.md` with its states, the offer in the interview and the pending pieces at session start.
+
+# Stack selection at kickoff (2026-12-24)
+
+Asked by the person on 2026-12-24 ("al iniciar un proyecto ... que buscara el stack tecnológico ideal
+para la aplicación ... en base a lo que se quiere hacer o escalar"), approved as proposed. The pieces
+above cover the person's infrastructure, not the application's language, framework, data and
+architecture; the interview proposed technical options piece by piece, with no method for the whole.
+
+- **A step of the interview, not a skill**: the interview already gathers the drivers, offers the
+  catalog and writes the bundle; a skill of its own would repeat that and cost a description in every
+  session, the reason the define-stack skill was removed. The method lives in a file next to the
+  interview (`stack-selection.md`), read only when it applies, so the SKILL.md stays short.
+- **Whole stacks, not pieces**: pieces chosen one by one can each be right and not fit together.
+- **Known technology by default**: left only where a named driver asks for it; the simplest stack is
+  always a candidate.
+- **Scale as `Revisit when`**: the expected growth is an order of magnitude, so the decision records
+  the thresholds at which it should be looked at again instead of building for a scale not reached.
+- The brainstorm skill's "qué arquitectura usamos" stays for open architecture questions; a new
+  project's stack goes to this step, which ends in a decision kept in the bundle.
 
 # Not done
 

@@ -5,7 +5,7 @@ description: Project knowledge in an OKF bundle - index and bundle health notes 
 tags: [okf, knowledge, hooks, skills]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T18:29:08Z'
+  at: '2026-12-24T14:52:00Z'
 sources:
   - id: okf-index
     resource: src/okf/okf-index.mjs
@@ -396,6 +396,16 @@ the okf hooks.
   question, pre-selected by `applies`), adopts the chosen and records the rest as `none`; without a
   catalog it asks as before. `integrated` only after the piece's `check` passed. Tests:
   `test/okf-stack.test.mjs`. Decision: [stack](../decisions/stack.md).
+- **Stack selection (2026-12-24)**: the application's own stack (language, framework, data, hosting,
+  architecture) is chosen by the interview's technical-vision block when the project has no code yet
+  or the person asks which stack to use, following `skills/okf-interview-project/stack-selection.md`:
+  drivers (kind of app, load at launch and expected growth, data, team, budget, what is imposed; at
+  most 3 asked), the person's known stack first, web research only for the open layers, two or three
+  whole stacks weighed against the drivers with where each breaks first, one recommended, the person
+  chooses. Kept as `decisions/stack-choice.md` (tag `technical-vision`, which answers that gap
+  category) with a `# Revisit when` of measurable thresholds, linked from `## Technical vision`; the
+  brainstorm sends a new project's stack question here. Tests: `test/okf-project.test.mjs`. Why:
+  [stack decision](../decisions/stack.md#stack-selection-at-kickoff-2026-12-24).
 - **`ai1 okf project`**: `init` (Product skeleton, Operations skeleton, questions file, links in the
   root index), `gaps`, `question add [--about] [--ask]|assume|answer`, `request add --ask [--about]
   [--blocks]|done|cancel`, `question|request list [--ask]` (both kinds); `question` and `request` also

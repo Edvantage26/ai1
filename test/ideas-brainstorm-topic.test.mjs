@@ -22,6 +22,7 @@ test('brainstorm: answers problems, innovation and architecture; frames, researc
 
   assert.match(SKILL_TEXT, /## 1\. Open the brainstorm[\s\S]*`\.ai1\/work\/<slug>\/plan\.md`[\s\S]*size: plan\nstatus: active[\s\S]*`ideas\.md` next to it/);
   assert.match(SKILL_TEXT, /## 2\. Frame \(one question at a time\)[\s\S]*Goals before options/);
+  assert.match(SKILL_TEXT, /Which stack a new project is built on is not brainstormed here[\s\S]*stack selection of `\/ai1:okf-interview-project`/);
   assert.match(SKILL_TEXT, /## 3\. Research before generating[\s\S]*hand them to one subagent[\s\S]*ai1" papers search "<query in English>"/);
   assert.match(SKILL_TEXT, /add the papers to that same brief, not to this conversation[\s\S]*binary's full\s+path written out/);
   assert.match(SKILL_TEXT, /copied from the command output[\s\S]*cite no paper from memory/);

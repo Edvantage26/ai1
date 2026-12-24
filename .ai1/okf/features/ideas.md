@@ -5,7 +5,7 @@ description: /ai1:ideas-brainstorm-topic runs a brainstorm on demand (problem, i
 tags: [ideas, brainstorming, research, papers, skills, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T17:33:26Z'
+  at: '2026-12-24T14:52:00Z'
 sources:
   - id: skill
     resource: skills/ideas-brainstorm-topic/SKILL.md
@@ -40,6 +40,8 @@ innovar o diseños de arquitectura de software".
   one becomes a `size: plan` plan naming the brainstorm folder; one with design choices or risk goes to
   the deep design, which starts from the folder (chosen idea as direction, runners-up as Approaches,
   its research as the look outside).
+- **Not a new project's stack** (2026-12-24): which stack a project is built on goes to the stack
+  selection of `/ai1:okf-interview-project` ([okf](okf.md)), which ends in a decision in the bundle.
 - **State.** `.ai1/work/brainstorm-<topic>/plan.md` with `size: plan`, `status: active`, so the
   sizing brief lists it and re-injects it after a compaction with no new hook; `ideas.md` next to it
   holds every idea with its angle, source and kept/rejected reason.

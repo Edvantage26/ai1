@@ -55,6 +55,9 @@ how a good idea will be judged. Goals before options: do not show ideas while fr
 **kind** of brainstorm and the techniques you will use ([techniques.md](techniques.md)); the person can
 change them.
 
+Which stack a new project is built on is not brainstormed here: it is chosen against the project's
+drivers and kept in its bundle by the stack selection of `/ai1:okf-interview-project`; follow it.
+
 ## 3. Research before generating
 
 Write the topic as queries that do not name the project, then hand them to one subagent with this
