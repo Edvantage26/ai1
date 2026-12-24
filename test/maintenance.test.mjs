@@ -10,6 +10,8 @@ import { runMaintainCommand } from '../src/cli/maintain-command.mjs';
 import { runMaintenanceReminder } from '../src/maintenance/maintenance-reminder.mjs';
 import { readPersonState, readPersonProfile } from '../src/core/person-project.mjs';
 import { createTemporaryProject } from './helpers.mjs';
+import { findMaintenanceTask, STACK_DECISION_PATH } from '../src/maintenance/maintenance-tasks.mjs';
+import { initProjectContext } from '../src/okf/okf-project.mjs';
 
 const AI1_CLI = fileURLToPath(new URL('../bin/ai1', import.meta.url));
 
@@ -114,6 +116,25 @@ test('retired commands: ai1 watch and ai1 routine answer in one line that they w
     assert.equal(cliRun.status, 1);
     assert.match(cliRun.stderr, expectedText);
   }
+});
+
+test('stack-review: once the project context is started, says when there is no stack decision or it is over 90 days old; silent otherwise', () => {
+  const stackReviewTask = findMaintenanceTask('stack-review');
+  assert.deepEqual([stackReviewTask.kind, stackReviewTask.feature, stackReviewTask.everyDays], ['periodic', 'okf', 30]);
+  const projectRoot = createDriftingRepo('ana@x.com', {});
+  const bundleDirectory = join(projectRoot, '.ai1', 'okf');
+  const now = new Date('2026-12-24T00:00:00Z');
+  assert.equal(stackReviewTask.check({ projectRoot, now }), null, 'project context not started');
+  initProjectContext(bundleDirectory, { projectTitle: 'Shop', now });
+  assert.match(stackReviewTask.check({ projectRoot, now }), /no stack decision \(\.ai1\/okf\/decisions\/stack-choice\.md\): offer a stack review/);
+  mkdirSync(join(bundleDirectory, 'decisions'), { recursive: true });
+  const writeStackDecision = (dateLines) => writeFileSync(join(bundleDirectory, STACK_DECISION_PATH), `---\ntype: Decision\ntitle: Stack\n${dateLines}\n---\n\n# Decision\n`);
+  writeStackDecision("generated:\n  by: human:ana\n  at: '2026-11-01T00:00:00Z'");
+  assert.equal(stackReviewTask.check({ projectRoot, now }), null, 'looked at 53 days ago');
+  writeStackDecision("generated:\n  by: human:ana\n  at: '2026-08-01T00:00:00Z'");
+  assert.match(stackReviewTask.check({ projectRoot, now }), /over 90 days ago: check its "Revisit when" thresholds/);
+  writeStackDecision("timestamp: '2026-08-01T00:00:00Z'");
+  assert.match(stackReviewTask.check({ projectRoot, now }), /over 90 days ago/, 'v0.1 timestamp');
 });
 
 test('a push to the trunk adds no release line any more [retire-watches-routines:S5]', () => {

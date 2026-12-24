@@ -10,6 +10,11 @@
 import { isFeatureEnabled } from '../core/features.mjs';
 import { isPersonMaintainer, readPersonProfile, writePersonProfile } from '../core/person-project.mjs';
 import { listLaterEntries, OPEN_LATER_STATUSES, padEntryNumber } from '../later/later-documents.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { KNOWLEDGE_BUNDLE_PATH } from '../core/config.mjs';
+import { splitFrontmatter } from '../core/frontmatter.mjs';
+import { buildGapMap } from '../okf/okf-project.mjs';
 
 export const SESSIONS_BETWEEN_NOTICES = 3;
 export const DEFAULT_SNOOZE_DAYS = 7;
@@ -20,6 +25,30 @@ function listStaleLaterEntries(projectRoot, now) {
   return listLaterEntries(projectRoot).filter((laterEntry) => OPEN_LATER_STATUSES.has(laterEntry.status)
     && /^\d{4}-\d{2}-\d{2}$/.test(laterEntry.updated || '')
     && now.getTime() - Date.parse(`${laterEntry.updated}T00:00:00Z`) > STALE_LATER_DAYS * DAY_MILLISECONDS);
+}
+
+// The stack decision the interview's stack selection writes (skills/okf-interview-project/stack-selection.md).
+export const STACK_DECISION_PATH = 'decisions/stack-choice.md';
+const STALE_STACK_DECISION_DAYS = 90;
+
+// When the stack decision last changed: `generated.at`, or `timestamp` in a v0.1 bundle; null if unknown.
+function readStackDecisionDate(stackDecisionText) {
+  const { frontmatterText } = splitFrontmatter(stackDecisionText);
+  const dateMatch = frontmatterText.match(/^generated:[\s\S]*?^\s+at:\s*['"]?([^'"\n]+)/m) || frontmatterText.match(/^timestamp:\s*['"]?([^'"\n]+)/m);
+  const decisionTime = dateMatch ? Date.parse(dateMatch[1]) : NaN;
+  return Number.isNaN(decisionTime) ? null : decisionTime;
+}
+
+// A project that grew on the stack it started with is never told to look at it again: once its project
+// context is started, say when there is no stack decision or it has not been looked at for a while.
+function checkStackReview({ projectRoot, now }) {
+  const bundleDirectory = join(projectRoot, KNOWLEDGE_BUNDLE_PATH);
+  if (!existsSync(bundleDirectory) || !buildGapMap(bundleDirectory).started) return null;
+  const stackDecisionPath = join(bundleDirectory, STACK_DECISION_PATH);
+  if (!existsSync(stackDecisionPath)) return `no stack decision (${KNOWLEDGE_BUNDLE_PATH}/${STACK_DECISION_PATH}): offer a stack review (the stack selection of /ai1:okf-interview-project), whether the stack it grew on still fits what it does and where it is going`;
+  const decisionTime = readStackDecisionDate(readFileSync(stackDecisionPath, 'utf8'));
+  if (decisionTime === null || now.getTime() - decisionTime <= STALE_STACK_DECISION_DAYS * DAY_MILLISECONDS) return null;
+  return `the stack decision was last looked at over ${STALE_STACK_DECISION_DAYS} days ago: check its "Revisit when" thresholds against the project today`;
 }
 
 export const MAINTENANCE_TASKS = [
@@ -36,6 +65,14 @@ export const MAINTENANCE_TASKS = [
       if (!staleEntries.length) return null;
       return `${staleEntries.length} later entr${staleEntries.length === 1 ? 'y' : 'ies'} open and untouched for over ${STALE_LATER_DAYS} days (${staleEntries.slice(0, 3).map((laterEntry) => padEntryNumber(laterEntry.fileNumber)).join(', ')}${staleEntries.length > 3 ? ', ...' : ''}): review whether to accept, reject or update them`;
     },
+  },
+  {
+    id: 'stack-review',
+    kind: 'periodic',
+    feature: 'okf',
+    everyDays: 30,
+    title: `No stack decision, or none looked at for over ${STALE_STACK_DECISION_DAYS} days`,
+    check: checkStackReview,
   },
 ];
 

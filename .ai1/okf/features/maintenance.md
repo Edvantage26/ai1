@@ -5,7 +5,7 @@ description: Maintenance tasks only for the people who maintain ai1 in a repo (m
 tags: [maintenance, maintainers, hooks, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T08:48:20Z'
+  at: '2026-12-24T15:08:26Z'
 sources:
   - id: tasks
     resource: src/maintenance/maintenance-tasks.mjs
@@ -35,6 +35,7 @@ feature off, the task off):
 | `claude-md-drift` | condition | `okf-claude-md` ([okf](okf.md)), its own fingerprint dedupe |
 | `bundle-health` | condition | `okf-index`'s bundle health notes |
 | `later-backlog` | periodic, every 7 days | told by `maintenance-reminder`: later entries open and untouched for over 60 days |
+| `stack-review` | periodic, every 30 days | told by `maintenance-reminder` once the project context is started: no `decisions/stack-choice.md`, or its `generated.at` (`timestamp` in v0.1) over 90 days old; offers the interview's stack selection ([stack decision](../decisions/stack.md#reviewing-the-stack-of-a-project-already-built-2026-12-24)) |
 
 `requirements-review` (periodic, requirements due for review) was removed on 2026-12-05 with the
 requirements machinery ([okf](okf.md)); a person's stored mute of it is ignored.

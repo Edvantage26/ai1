@@ -105,7 +105,10 @@ itself). After steps 1 and 2 (the draft is written, nothing asked yet):
    - an unsourced claim: a fact or a decision with no source and no known why (who decided it, from
      which document);
    - something taken for granted that changes what gets built (limits, volumes, who may do what, what
-     happens on failure).
+     happens on failure);
+   - no stack decision (`decisions/stack-choice.md`) in a project with code: a question for the
+     person to review the stack, with your read of whether it still fits (step 0 of
+     [stack-selection.md](stack-selection.md)).
    Leave out what the code or the documents answer, and what would not change anything.
    Also what someone has to do or send for the work to go on (an access not given yet, material that
    has not arrived, an account to create): those are requests, not questions.
@@ -141,9 +144,10 @@ itself). After steps 1 and 2 (the draft is written, nothing asked yet):
   Redsys; recomiendo Stripe porque..."). Ask about the developer's own picture only where it differs
   from their defaults.
 - The stack itself (language, framework, data, hosting, architecture): when the project has no code
-  yet, or the person asks which stack to use, follow [stack-selection.md](stack-selection.md) before
-  the pieces: drivers (what it does, load now and expected growth, data, team, budget), whole stacks
-  weighed against them, one recommended, kept as a decision with when to revisit it.
+  yet, the person asks which stack to use, or a project already built has no stack decision, follow
+  [stack-selection.md](stack-selection.md) before the pieces: drivers (what it does, load now and
+  expected growth, data, team, budget), whole stacks weighed against them (the current one among them
+  when there is code), one recommended, kept as a decision with when to revisit it.
 - Stack pieces: run `ai1 okf stack catalog` (the person's stack and the plugins' they enabled).
   - With pieces: in the technical-vision block, offer the ones this project's `stack.md` does not have
     yet (`ai1 okf stack list`), as a multi-select (`AskUserQuestion`), one question per `area`, at most 4

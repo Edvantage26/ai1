@@ -6,7 +6,7 @@ tags: [decision, okf, project-context, stack]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T14:52:00Z'
+  at: '2026-12-24T15:08:26Z'
 ---
 
 # Decision
@@ -64,6 +64,26 @@ architecture; the interview proposed technical options piece by piece, with no m
   the thresholds at which it should be looked at again instead of building for a scale not reached.
 - The brainstorm skill's "qué arquitectura usamos" stays for open architecture questions; a new
   project's stack goes to this step, which ends in a decision kept in the bundle.
+
+# Reviewing the stack of a project already built (2026-12-24)
+
+Asked by the person the same day, after a project of theirs grew from a prototype in plain HTML/JS
+with no build to ~4,700 lines of frontend (one screen file of ~1,800 lines) over ~80 commits without
+any session proposing to move it to something better. Causes found: nothing in ai1 looked at the
+stack of a project already started (the selection above runs only without code); the craft rule's
+"match the surrounding style" made every session extend the pattern; its refactor rule spoke only of
+code, never of the stack; the bundle had no decision saying why that stack or when to change it.
+Approved as proposed, three parts:
+
+- **Craft says an outgrown stack**: one line at the end of the report when a change fights the stack
+  ([craft](../features/craft.md)). The cheapest signal, at the moment it shows.
+- **The stack selection covers a project already built** (`stack-selection.md` step 0): the current
+  stack read from the code with its strain as evidence, always a candidate; the others say what moving
+  costs and whether it can go piece by piece. The interview's review mode records a missing stack
+  decision as a question.
+- **A periodic maintenance task** `stack-review` ([maintenance](../features/maintenance.md)): once the
+  project context is started, every 30 days, it says when there is no stack decision or it is over 90
+  days old, so the `Revisit when` thresholds get looked at. It reads files only (no git, no network).
 
 # Not done
 

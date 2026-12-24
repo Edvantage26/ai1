@@ -18,9 +18,9 @@ function startSessionContext(projectRoot, source = 'startup') {
   return runHookEvent('SessionStart', { session_id: 'session-1', cwd: projectRoot, source }, hookOptions()).hookSpecificOutput?.additionalContext || '';
 }
 
-test('craft-brief: on by default, with the five rules', () => {
+test('craft-brief: on by default, with the five rules; a stack the code outgrew is proposed like any refactor', () => {
   const contextText = startSessionContext(createTemporaryProject({ features: { okf: false } }));
-  for (const rulePattern of [/Craft:/, /Simplicity:/, /Surgical changes:/, /Reuse before writing: .*look in the code for one/, /Refactors: .*without stopping to ask/, /Names: /]) {
+  for (const rulePattern of [/Craft:/, /Simplicity:/, /Surgical changes:/, /Reuse before writing: .*look in the code for one/, /Refactors: .*a stack the code outgrew: mention it in one line.*without stopping to ask/, /Names: /]) {
     assert.match(contextText, rulePattern);
   }
 });

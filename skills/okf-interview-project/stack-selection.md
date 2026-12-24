@@ -1,10 +1,24 @@
 # Stack selection
 
 How the technical-vision block chooses the stack the application is built on (language, framework,
-data, hosting, architecture) when the project has no code yet, or when the person asks which stack to
-use ("qué stack uso para esto", "elige el stack ideal"). The goal: two or three whole stacks weighed
+data, hosting, architecture) when the project has no code yet, when a project already built has no
+stack decision, or when the person asks which stack to use ("qué stack uso para esto", "elige el stack
+ideal", "revisa el stack"). The goal: two or three whole stacks weighed
 against what this project needs now and at the scale it expects, one recommended, the choice kept in
 the bundle with when to revisit it.
+
+## 0. A project already built
+
+A project often grows on the stack its prototype started with, and no one looks at it again: each
+change matches the code around it. When there is code and no stack decision (or the person asks):
+
+- Read the stack it has from the code (manifests, folders, build or no build) and how it grew: the
+  largest files, the same workaround repeated, what is built by hand that a framework or library would
+  give, how much of the git history touches each part.
+- Write down, with that evidence, where it already strains and where it does not.
+- In step 4 the current stack is always one of the candidates; every other candidate says what moving
+  costs and whether it can be done piece by piece (new screens or modules in the new stack while the
+  old ones keep working), instead of as one rewrite.
 
 ## 1. Drivers
 

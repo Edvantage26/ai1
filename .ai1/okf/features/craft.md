@@ -1,11 +1,11 @@
 ---
 type: Component
 title: craft feature
-description: Code craft rules injected at session start so the code grows in order - simplicity, surgical changes, reuse before writing, proposed refactors, self-explanatory names.
+description: Code craft rules injected at session start so the code grows in order - simplicity, surgical changes, reuse before writing, proposed refactors (an outgrown stack among them), self-explanatory names.
 tags: [craft, clean-code, hooks, context]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-11T07:38:33Z'
+  at: '2026-12-24T15:08:26Z'
 sources:
   - id: craft-brief
     resource: src/craft/craft-brief.mjs
@@ -34,6 +34,15 @@ the agent waited for a yes), and **self-explanatory names** in the casing of the
 
 The surgical rule and the refactor rule meet like this: notice and propose, do not fix inside an
 unrelated change.
+
+**Outgrown stack** (2026-12-24): "a stack the code outgrew" is one more thing the refactor rule
+proposes in one line (signs: a file of a thousand lines or more, the same workaround in several
+places, hand-building what a framework would give). In the refactor line and not a rule of its own
+because the worst-case session start had no room (`test/session-start-budget.test.mjs`); the Names
+rule's "casing of the language and the repo" became "the repo's casing" to make that room. Added after a project grew from a prototype
+in plain HTML/JS to thousands of lines without any session saying so: "match the surrounding style"
+read as a reason to stay silent, and the refactor rule only spoke of code, not of the stack
+([stack decision](/decisions/stack.md#reviewing-the-stack-of-a-project-already-built-2026-12-24)).
 
 # Where things live
 

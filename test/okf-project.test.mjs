@@ -297,7 +297,6 @@ test('/ai1:okf-interview-project chooses a new project\'s stack from its drivers
   const selectionText = readFileSync(fileURLToPath(new URL('../skills/okf-interview-project/stack-selection.md', import.meta.url)), 'utf8');
   const frontmatterText = skillText.slice(0, skillText.indexOf('\n---', 4)).replace(/\s+/g, ' ');
   assert.match(frontmatterText, /"qué stack uso para este proyecto", "elige el stack ideal"/);
-  assert.match(skillText, /when the project has no code\s+yet, or the person asks which stack to use, follow \[stack-selection\.md\]\(stack-selection\.md\)/);
   for (const driverName of ['Kind of application', 'Load at launch', 'Expected growth', 'Data', 'Who builds and keeps it', 'Budget and time', 'Imposed']) {
     assert.ok(selectionText.includes(`| ${driverName} |`), `driver ${driverName}`);
   }
@@ -306,6 +305,9 @@ test('/ai1:okf-interview-project chooses a new project\'s stack from its drivers
   assert.match(selectionText, /## 3\. Research only the open parts[\s\S]*one subagent[\s\S]*link and date each/);
   assert.match(selectionText, /## 4\. Two or three whole stacks[\s\S]*not pieces chosen one by one[\s\S]*where it breaks first[\s\S]*Recommend one[\s\S]*The person chooses/);
   assert.match(selectionText, /`decisions\/stack-choice\.md` \(`type: Decision`, tag\s+`technical-vision`[\s\S]*`# Revisit when` section: the measurable\s+thresholds/);
+  assert.match(skillText, /or a project already built has no stack decision, follow\s+\[stack-selection\.md\]/);
+  assert.match(skillText, /no stack decision \(`decisions\/stack-choice\.md`\) in a project with code: a question for the\s+person to review the stack/);
+  assert.match(selectionText, /## 0\. A project already built[\s\S]*the current\s+stack is always one of the candidates[\s\S]*piece by piece/);
   assert.doesNotMatch(selectionText, /dokploy|openobserve|uptime kuma|telegram|1password|vercel|aws|supabase|firebase|~\/[A-Za-z]/i);
 });
 
