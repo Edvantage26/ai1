@@ -27,6 +27,8 @@
 //   ai1 okf question|request add|...|list   what is pending with someone, by who has to answer or do it (same command)
 //   ai1 config init|clone|adopt|status|sync|commit|push|new-skill|machine|off|on  the person's config repo (src/config/config-command.mjs)
 //   ai1 papers search "<query>" [--source openalex|semantic-scholar] [--limit 10] [--json]  scientific papers with exact citations (src/ideas/papers-search.mjs)
+//   ai1 test plan [<base>..<head>] [--registry <concept>] [--json]  which tests a change needs, from the project's registry of flows (src/test/test-plan.mjs)
+//   ai1 test catches <commit> --tests <path> [--plan <slug> --scenario S<n>] -- <command>  do today's tests fail on the code before the fix: 0 caught, 10 not, 3 no verdict (src/test/test-catches.mjs)
 //   ai1 okf visualize <bundle-dir> [-o viz.html] [...]  the bundle as an interactive HTML graph
 // Run from anywhere inside the repo; files are written at the repo root.
 
@@ -59,6 +61,7 @@ import { runIssueCommand, ISSUE_USAGE } from '../src/cli/issue-command.mjs';
 import { runLogCommand } from '../src/cli/log-command.mjs';
 import { runRetroCommand } from '../src/cli/retro-command.mjs';
 import { runPapersCommand, PAPERS_USAGE } from '../src/ideas/papers-search.mjs';
+import { runTestCommand, TEST_USAGE } from '../src/cli/test-command.mjs';
 import { runSkillContextCommand, SKILL_CONTEXT_USAGE } from '../src/cli/skill-context-command.mjs';
 import { describeOverlap } from '../src/core/plugin-overlaps.mjs';
 import { resolveBundleDirectory, readBundleIndex } from '../src/okf/okf-bundle.mjs';
@@ -252,6 +255,8 @@ try {
       const recordedBrands = findRecordedBrands({ projectRoot: repoRoot, ownerName, relatedEntries: loadedConfig.config?.related ?? [] });
       console.log(wantsJson ? JSON.stringify(recordedBrands, null, 2) : formatRecordedBrands(ownerName, recordedBrands));
     }
+  } else if (commandName === 'test') {
+    process.exitCode = runTestCommand(repoRoot, commandArguments);
   } else if (commandName === 'papers') {
     const cliResult = await runPapersCommand(commandArguments);
     console.log(cliResult.output);
@@ -274,6 +279,7 @@ try {
     console.log(OKF_USAGE);
     console.log(CONFIG_USAGE);
     console.log(PAPERS_USAGE);
+    console.log(TEST_USAGE);
     process.exitCode = commandName ? 1 : 0;
   }
 } catch (commandError) {

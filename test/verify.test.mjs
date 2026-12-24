@@ -286,6 +286,23 @@ test('plan-done: a missing tag, a red verify, duplicates or a plan not approved 
   assert.throws(() => closePlan(projectRoot, projectRoot, 'missing', ['npm test']), /no plan/);
 });
 
+test('plan-done: a (catches) scenario needs a "caught" record from ai1 test catches; the others close as before [pre-release-testing:S13]', () => {
+  const projectRoot = createTemporaryProject();
+  const planPath = writeScenarioPlan(projectRoot, 'login-lock', 'approved', TWO_SCENARIOS.replace('- S2:', '- S2 (catches):'));
+  writeFileSync(join(projectRoot, 'login.test.js'), '// [login-lock:S1] [login-lock:S2]\n');
+  const catchesPath = join(projectRoot, '.ai1', 'work', 'login-lock', 'catches.jsonl');
+  const refusedResult = closePlan(projectRoot, projectRoot, 'login-lock', ['npm test'], { runCommand: passingRun, repoFiles: ['login.test.js'] });
+  assert.equal(refusedResult.closed, false);
+  assert.match(refusedResult.message, /S2 \(never checked\).*ai1 test catches <commit-before-the-fix> --tests <its test> --plan login-lock --scenario S2 --/);
+  writeFileSync(catchesPath, `${JSON.stringify({ scenario: 'S2', verdict: 'caught' })}\n${JSON.stringify({ scenario: 'S2', verdict: 'not-caught' })}\n`);
+  assert.match(closePlan(projectRoot, projectRoot, 'login-lock', ['npm test'], { runCommand: passingRun, repoFiles: ['login.test.js'] }).message, /S2 \(not-caught\)/);
+  writeFileSync(catchesPath, `${JSON.stringify({ scenario: 'S2', verdict: 'caught' })}\n`);
+  const closedResult = closePlan(projectRoot, projectRoot, 'login-lock', ['npm test'], { runCommand: passingRun, repoFiles: ['login.test.js'] });
+  assert.equal(closedResult.closed, true);
+  assert.match(closedResult.message, /1\/2 with proof they catch the bug/);
+  assert.match(readFileSync(planPath, 'utf8'), /^status: done$/m);
+});
+
 test('plan-done: a plan without scenarios, or with None, closes after a green verify', () => {
   const projectRoot = createTemporaryProject();
   const planPath = writeScenarioPlan(projectRoot, 'refactor', 'approved', '\n# Behaviour\nNone - internal refactor\n');

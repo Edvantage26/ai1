@@ -5,7 +5,7 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-05T13:18:37Z'
+  at: '2026-12-24T13:57:40Z'
 sources:
   - id: preflight-skill
     resource: skills/verify-preflight-audit/SKILL.md
@@ -64,6 +64,12 @@ that works in the [prior-art review](/decisions/prior-art.md) shares one thing: 
 agent cannot declare by itself (Ralph loop backpressure, Superpowers `task-done`). Superpowers'
 prompt-only version measured agents running only the named test file in 11/12 runs. On by default;
 it does nothing in a repo without `verify` commands in `.ai1/config.json`.
+
+Testing a change the way people use it before a release (registry of flows, a QA agent that never
+reads the code, `ai1 test catches`) is the [test feature](test.md), not this one: a customization is per
+feature and verify's reaches every `verify-*` skill, while how a project starts its replica belongs to
+that skill only. `/ai1:verify-debug-systematically` hands over to it after a fix of a bug that reached
+production.
 
 # test-guard (PreToolUse)
 

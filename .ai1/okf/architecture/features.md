@@ -5,7 +5,7 @@ description: What a repo chooses in .ai1/config.json; each hook module belongs t
 tags: [features, config]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-12T11:04:06Z'
+  at: '2026-12-24T13:57:40Z'
 sources:
   - id: features-source
     resource: src/core/features.mjs
@@ -30,6 +30,7 @@ when that feature is on, unless the repo switches the single module off with `mo
 | `later` | on | `later-brief` (SessionStart), `later-recall` (UserPromptSubmit), `later-upkeep` (Stop) | `/ai1:later-write`, `ai1 later`, see [later feature](/features/later.md) (called `rfc` until v0.17 and `proposals` until v0.24) |
 | `maintenance` | on | `maintenance-reminder` (SessionStart); gates `okf-claude-md` and `okf-index`'s bundle health to maintainers; its periodic tasks are told by `maintenance-reminder` | `ai1 maintain`, see [maintenance feature](/features/maintenance.md) |
 | `messages` | on | none | `/ai1:messages-draft-message`, `ai1 contacts`, see [messages feature](/features/messages.md) |
+| `test` | on | `test-brief` (SessionStart) | `/ai1:test-plan-scenarios`, `ai1 test plan`, `ai1 test catches`, see [test feature](/features/test.md) |
 | `design` | on | `design-brief` (SessionStart), `design-detect` (PostToolUse Edit/Write/MultiEdit) | see [design feature](/features/design.md) |
 | `storyboard` | on | `storyboard-reminder` (Stop) | `/ai1:storyboard-record-flow`, `ai1 storyboard`, see [storyboard feature](/features/storyboard.md) |
 | `core` | always on | `brief` (SessionStart), `issue-offer` (UserPromptSubmit), `issue-guard` (PreToolUse Bash), `local-sync-start` (SessionStart) and `local-sync-stop` (Stop), see [person within a project](person-project-scope.md#automatic-sync) | `/ai1:core-report-issue`, see [issue report](/features/issue-report.md) |

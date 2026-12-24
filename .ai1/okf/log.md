@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-24
+* **Creation**: [test feature](features/test.md) - `/ai1:test-plan-scenarios`, `ai1 test plan|catches`, the `test-brief` module and the `(catches)` scenario mark; its research in [prior art](decisions/prior-art.md#testing-before-a-release-2026-12-24).
+
 ## 2026-12-05
 * **Deprecation**: the requirements machinery of the project context (requirement files, `ai1 okf project req|verify|review|conflicts|decision`, `satisfies`, plan-done validation, `requirements-review`) removed, unused in practice; product, operations, stack and open questions stay. Reasons and survey in [okf feature](features/okf.md#requirements-machinery-removed-2026-12-05-plan-requirements-trim).
 

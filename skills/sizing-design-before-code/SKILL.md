@@ -128,7 +128,10 @@ quotes the person's exact strings (messages, names, examples) word for word, nev
 changes no observable behaviour (a refactor, docs, internals), write `None - <why>` instead.
 The test that covers a scenario carries the tag `[<slug>:S<n>]` in its name or a comment next to it,
 e.g. `test('locks the account after 4 failures [login-lock:S1]', ...)`. Name in each step which
-scenarios it covers.
+scenarios it covers. The regression test of a fix is marked `- S3 (catches): ...`: `ai1 plan-done`
+then also wants proof that it fails on the code from before the fix (`ai1 test catches`). When the
+plan touches users' flows and /ai1:test-plan-scenarios is available, offer in one line to draft these
+scenarios with it (a QA agent that never reads the code); only after a yes.
 
 ## 5. Builder and critic check
 

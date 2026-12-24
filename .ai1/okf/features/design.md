@@ -5,7 +5,7 @@ description: UI rules at session start and deterministic design checks on every 
 tags: [design, frontend, ui, hooks, context, impeccable, hallmark]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-11-20T08:24:18Z'
+  at: '2026-12-24T13:57:40Z'
 sources:
   - id: design-rules
     resource: src/design/design-rules.mjs
@@ -99,6 +99,8 @@ ver"); prior art reviewed the same day ([prior art](/decisions/prior-art.md#usab
   goal in the user's words, the start URL and the viewport - no code, repo, captions or hints - and
   tries the task in its own browser tab, thinking aloud, up to 25 actions or until it would give up.
   The idea comes from UXAgent; the agent that built the UI cannot judge it alone.
+  What such an agent gets and never gets is `skills/design-review-usability/reference/blind-agent.md`,
+  shared with the QA agent of [/ai1:test-plan-scenarios](test.md) (since 2026-12-24).
 - **Walk**: the four cognitive-walkthrough questions on every step (Wharton et al.), plus vocabulary,
   states, undo, mobile and the cognitive load checklist copied from Impeccable
   (`skills/design-review-usability/reference/cognitive-load.md`, Apache 2.0, THIRD-PARTY.md).

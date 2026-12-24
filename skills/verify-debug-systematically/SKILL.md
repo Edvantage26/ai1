@@ -33,6 +33,8 @@ you learned. Several changes at once teach nothing.
 
 A test that fails for the reason found, then the fix, then the test passes, then the full suite.
 Fix the cause, not the symptom; if the same bad input can come from elsewhere, check there too.
+When the bug reached production and /ai1:test-plan-scenarios is available, offer in one line to check
+that the new test catches it on the code from before the fix ("¿el test lo caza?"); only after a yes.
 
 ## Red flags: go back to step 1
 

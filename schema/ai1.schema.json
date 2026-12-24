@@ -110,6 +110,11 @@
           "type": "boolean",
           "default": true,
           "description": "Skill /ai1:ideas-brainstorm-topic: brainstorming on demand (problems, innovation, software architecture) grounded in web research and, for scientific topics, papers (ai1 papers search); ideas kept in .ai1/work/<slug>/."
+        },
+        "test": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skill /ai1:test-plan-scenarios: what a change needs tested before a release (ai1 test plan, from the project's registry of flows), scenarios by a QA agent that never reads the code, tests on a real replica, and proof that a fix's test catches the bug (ai1 test catches; required by plan-done for a scenario marked (catches)). Brief test-brief only when the repo has the test customization or a registry of flows."
         }
       }
     },
@@ -837,6 +842,22 @@
                   "description": "Globs of files whose edits are not fix attempts (docs, .claude and .ai1 are already left out)."
                 }
               }
+            }
+          ]
+        },
+        "test-brief": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
             }
           ]
         },

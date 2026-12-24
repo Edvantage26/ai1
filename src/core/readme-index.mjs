@@ -26,7 +26,7 @@ export const FEATURE_GROUP_INDEX = [
   { title: 'ai1 itself', features: ['core'] },
   { title: 'Project knowledge and contacts', features: ['okf', 'messages', 'maintenance'] },
   { title: 'Think before building', features: ['ideas', 'sizing', 'later'] },
-  { title: 'Build and verify', features: ['verify', 'worktrees', 'danger', 'craft', 'reuse'] },
+  { title: 'Build and verify', features: ['verify', 'test', 'worktrees', 'danger', 'craft', 'reuse'] },
   { title: 'Interfaces', features: ['design', 'storyboard'] },
   { title: 'Sessions and other repos', features: ['session', 'delegate'] },
 ];
@@ -93,6 +93,18 @@ export const SKILL_ORIGIN_INDEX = {
     ],
   },
   'storyboard-record-flow': NO_ORIGIN,
+  'test-plan-scenarios': {
+    importedFrom: [],
+    basedOn: [
+      { name: 'Playwright test agents', url: 'https://playwright.dev/docs/test-agents', what: 'a planner that explores the app and writes the scenarios, apart from the generator that writes the tests' },
+      { name: 'Testing Trophy', url: 'https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications', what: 'most of the confidence from integration tests that use the software as people do' },
+      { name: 'Software Engineering at Google, ch. 13-14', url: 'https://abseil.io/resources/swe-book/html/ch13.html', what: 'test state, not interactions; real implementations over doubles; test size by cost' },
+      { name: 'Meta ACH', url: 'https://arxiv.org/abs/2501.12862', what: 'a test is kept only when it fails on a planted fault' },
+      { name: 'Testora', url: 'https://arxiv.org/abs/2503.18597', what: 'the intent of a change (its request) as the oracle of its tests' },
+      { name: 'Mathews & Nagappan 2024', url: 'https://arxiv.org/abs/2412.14137', what: 'LLM test generators built to pass validate the bugs: tests apart from the code, run on the bug' },
+      { name: 'Birgitta Böckeler, Thoughtworks', url: 'https://martinfowler.com/articles/exploring-gen-ai.html', what: 'review the tests an agent writes as closely as its code' },
+    ],
+  },
   'verify-debug-systematically': {
     importedFrom: [],
     basedOn: [
@@ -187,6 +199,7 @@ export const HOOK_README_INDEX = {
     importedFrom: [],
     basedOn: [{ ...SUPERPOWERS, what: 'fix-loop counters in a hook' }],
   },
+  'test-brief': { description: 'in repos with the test customization or a registry of flows, names `/ai1:test-plan-scenarios` at session start', ...NO_ORIGIN },
   'llm-brief': { description: 'in repos that depend on an LLM SDK, points to `/ai1:verify-evaluate-llm-prompts` at session start', ...NO_ORIGIN },
   'tool-loop': {
     description: 'when the last 5 tool calls are the same call with the same input, tells the agent once to stop polling or retrying by hand (`modules.tool-loop.repeat_threshold`)',

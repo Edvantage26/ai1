@@ -89,6 +89,12 @@ export const FEATURES = [
     enabledByDefault: true,
   },
   {
+    id: 'test',
+    title: 'What to test before a release, tested as people use it',
+    description: 'Skill /ai1:test-plan-scenarios decides what a change needs tested before it ships and tests it the way people use it: `ai1 test plan` crosses the diff with the project\'s registry of flows (the fast level always whole, the expensive ones - browser, LLM conversations - only for the touched flows, with their time and cost), a QA agent that never reads the code writes the scenarios, another one turns them into tests on a real replica, and `ai1 test catches` proves a fix\'s test fails on the code from before the fix (`ai1 plan-done` requires it for a scenario marked `(catches)`). The first run in a repo finds out how it is tested (start, users per role, emails, payments in test mode, database) and writes it as the project\'s customization. Quiet until the repo has that customization or a registry of flows.',
+    enabledByDefault: true,
+  },
+  {
     id: 'core',
     title: 'Harness brief',
     description: 'Tells the agent at session start which harness runs in the repo. Always on.',

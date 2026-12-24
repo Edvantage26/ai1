@@ -15,6 +15,9 @@ const BEHAVIOUR_HEADING_PATTERN = /^#{1,2}\s+behaviou?r\s*$/i;
 const ANY_SECTION_HEADING_PATTERN = /^#{1,2}\s/;
 const CODE_FENCE_PATTERN = /^\s*(```|~~~)/;
 // `- S2: ...`, or `- S2 (engine): ...` in a joint plan: the repository (folder name) that owns it.
+// `(catches)`, alone or next to the owner (`(engine, catches)`): the regression test of a fix, which
+// `ai1 plan-done` closes only with a "caught" record from `ai1 test catches` (src/test/test-catches.mjs).
+const CATCHES_MARK = 'catches';
 const SCENARIO_LINE_PATTERN = /^\s*[-*]\s+(S\d+)(?:\s*\(([^)]+)\))?\s*:/;
 const MAX_SCANNED_FILE_BYTES = 1024 * 1024;
 const GIT_TIMEOUT_MILLISECONDS = 10000;
@@ -24,6 +27,7 @@ function scanPlanScenarios(planText) {
   const { bodyText } = splitFrontmatter(planText);
   const scenarioIds = [];
   const duplicateIds = [];
+  const catchesIds = [];
   const scenarioOwners = new Map();
   let hasBehaviourSection = false;
   let isInsideBehaviour = false;
@@ -40,18 +44,20 @@ function scanPlanScenarios(planText) {
     if (!scenarioMatch) continue;
     if (scenarioIds.includes(scenarioMatch[1])) duplicateIds.push(scenarioMatch[1]);
     else {
+      const scenarioMarks = (scenarioMatch[2] ?? '').split(',').map((scenarioMark) => scenarioMark.trim()).filter(Boolean);
       scenarioIds.push(scenarioMatch[1]);
-      scenarioOwners.set(scenarioMatch[1], scenarioMatch[2]?.trim() || null);
+      scenarioOwners.set(scenarioMatch[1], scenarioMarks.find((scenarioMark) => scenarioMark !== CATCHES_MARK) ?? null);
+      if (scenarioMarks.includes(CATCHES_MARK)) catchesIds.push(scenarioMatch[1]);
     }
   }
-  return { hasBehaviourSection, scenarioIds, duplicateIds, scenarioOwners };
+  return { hasBehaviourSection, scenarioIds, duplicateIds, catchesIds, scenarioOwners };
 }
 
-// { hasBehaviourSection, scenarioIds, duplicateIds }. Headings and scenario lines inside code fences
-// do not count: a plan may quote the template.
+// { hasBehaviourSection, scenarioIds, duplicateIds, catchesIds }. Headings and scenario lines inside
+// code fences do not count: a plan may quote the template.
 export function readPlanScenarios(planText) {
-  const { hasBehaviourSection, scenarioIds, duplicateIds } = scanPlanScenarios(planText);
-  return { hasBehaviourSection, scenarioIds, duplicateIds };
+  const { hasBehaviourSection, scenarioIds, duplicateIds, catchesIds } = scanPlanScenarios(planText);
+  return { hasBehaviourSection, scenarioIds, duplicateIds, catchesIds };
 }
 
 export function formatScenarioTag(planSlug, scenarioId) {
@@ -102,7 +108,7 @@ export function findScenarioTags(repoRoot, planSlug, scenarioIds, repoFiles = li
   return scenarioLocations;
 }
 
-// { scenarioIds, duplicateIds, coveredLocations: Map, missingIds } for a plan's text.
+// { scenarioIds, duplicateIds, catchesIds, coveredLocations: Map, missingIds } for a plan's text.
 // `repoName`: only the scenarios this repository owns (no owner, or `(repoName)`) are checked here; a
 // joint plan's scenarios owned by another repository are checked by that repository's sub-plan.
 export function checkScenarioCoverage(repoRoot, planSlug, planText, repoFiles, { repoName = null } = {}) {
@@ -111,13 +117,14 @@ export function checkScenarioCoverage(repoRoot, planSlug, planText, repoFiles, {
   const scenarioIds = planScenarios.scenarioIds.filter((scenarioId) => !repoName || [null, repoName].includes(planScenarios.scenarioOwners.get(scenarioId)));
   const coveredLocations = scenarioIds.length === 0 ? new Map() : findScenarioTags(repoRoot, planSlug, scenarioIds, repoFiles);
   const missingIds = scenarioIds.filter((scenarioId) => !coveredLocations.has(scenarioId));
-  return { scenarioIds, duplicateIds, coveredLocations, missingIds };
+  const catchesIds = planScenarios.catchesIds.filter((scenarioId) => scenarioIds.includes(scenarioId));
+  return { scenarioIds, duplicateIds, catchesIds, coveredLocations, missingIds };
 }
 
 // Why a write that turns a plan's `diskText` into `resultText` must go another way, or null. On a plan
 // with scenarios: `status: done` is set only by `ai1 plan-done`, and dropping a scenario (or the
 // section, or replacing it with None) needs the person again, so it passes only with the plan back
-// to `ready`/`draft`. Adding or rewording scenarios is free.
+// to `ready`/`draft`; so does dropping a scenario's `(catches)` mark. Adding or rewording scenarios is free.
 export function findPlanScenarioViolation(planSlug, diskText, resultText) {
   const diskScenarioIds = readPlanScenarios(diskText).scenarioIds;
   if (diskScenarioIds.length === 0) return null;
@@ -125,10 +132,15 @@ export function findPlanScenarioViolation(planSlug, diskText, resultText) {
   if (resultStatus === 'done' && readPlanStatus(diskText) !== 'done') {
     return `this plan has behaviour scenarios: close it with \`ai1 plan-done ${planSlug}\`, which checks each scenario has its tagged test and the verify commands pass, instead of writing \`status: done\`.`;
   }
-  const resultScenarioIds = new Set(readPlanScenarios(resultText).scenarioIds);
+  const resultScenarios = readPlanScenarios(resultText);
+  const resultScenarioIds = new Set(resultScenarios.scenarioIds);
   const droppedIds = diskScenarioIds.filter((scenarioId) => !resultScenarioIds.has(scenarioId));
   if (droppedIds.length && !UNAPPROVED_STATUSES.has(resultStatus)) {
     return `this write drops approved behaviour scenarios (${droppedIds.join(', ')}). The person approved them: to change them, set the plan back to \`status: ready\` in the same write and ask the person again.`;
+  }
+  const droppedCatchesIds = readPlanScenarios(diskText).catchesIds.filter((scenarioId) => resultScenarioIds.has(scenarioId) && !resultScenarios.catchesIds.includes(scenarioId));
+  if (droppedCatchesIds.length && !UNAPPROVED_STATUSES.has(resultStatus)) {
+    return `this write drops the \`(catches)\` mark of approved scenarios (${droppedCatchesIds.join(', ')}): their test must prove it catches the bug (\`ai1 test catches\`). To change that, set the plan back to \`status: ready\` in the same write and ask the person again.`;
   }
   return null;
 }

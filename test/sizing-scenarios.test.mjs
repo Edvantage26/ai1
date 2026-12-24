@@ -34,15 +34,24 @@ function createGitRepo(repoFiles) {
 }
 
 test('readPlanScenarios: ids of the Behaviour section only, either spelling, # or ##', () => {
-  assert.deepEqual(readPlanScenarios(PLAN_WITH_SCENARIOS), { hasBehaviourSection: true, scenarioIds: ['S1', 'S2'], duplicateIds: [] });
+  assert.deepEqual(readPlanScenarios(PLAN_WITH_SCENARIOS), { hasBehaviourSection: true, scenarioIds: ['S1', 'S2'], duplicateIds: [], catchesIds: [] });
 });
 
 test('readPlanScenarios: None, no section, duplicates and headings inside code fences', () => {
-  assert.deepEqual(readPlanScenarios('# Behaviour\nNone - internal refactor\n'), { hasBehaviourSection: true, scenarioIds: [], duplicateIds: [] });
-  assert.deepEqual(readPlanScenarios('# Goal\nx\n'), { hasBehaviourSection: false, scenarioIds: [], duplicateIds: [] });
+  assert.deepEqual(readPlanScenarios('# Behaviour\nNone - internal refactor\n'), { hasBehaviourSection: true, scenarioIds: [], duplicateIds: [], catchesIds: [] });
+  assert.deepEqual(readPlanScenarios('# Goal\nx\n'), { hasBehaviourSection: false, scenarioIds: [], duplicateIds: [], catchesIds: [] });
   assert.deepEqual(readPlanScenarios('# Behaviour\n- S1: a\n- S3: b\n- S1: c\n').duplicateIds, ['S1']);
   const quotedTemplate = '# Design\n```markdown\n# Behaviour\n- S1: Given x\n```\n';
-  assert.deepEqual(readPlanScenarios(quotedTemplate), { hasBehaviourSection: false, scenarioIds: [], duplicateIds: [] });
+  assert.deepEqual(readPlanScenarios(quotedTemplate), { hasBehaviourSection: false, scenarioIds: [], duplicateIds: [], catchesIds: [] });
+});
+
+test('readPlanScenarios: a (catches) mark, alone or next to the owner, keeps the owner apart [pre-release-testing:S13]', () => {
+  const planText = '# Behaviour\n- S1 (catches): Given the fix, then the old bug is caught.\n- S2 (engine, catches): x\n- S3 (engine): y\n- S4: z\n';
+  assert.deepEqual(readPlanScenarios(planText).catchesIds, ['S1', 'S2']);
+  const coverage = checkScenarioCoverage(createTemporaryProject(), 'fix', planText, [], { repoName: 'engine' });
+  assert.deepEqual(coverage.scenarioIds, ['S1', 'S2', 'S3', 'S4']);
+  assert.deepEqual(coverage.catchesIds, ['S1', 'S2']);
+  assert.deepEqual(checkScenarioCoverage(createTemporaryProject(), 'fix', planText, [], { repoName: 'web' }).catchesIds, ['S1']);
 });
 
 test('findScenarioTags: first location per tag, untracked files count, docs, .ai1 and binaries do not', () => {

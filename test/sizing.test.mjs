@@ -547,6 +547,16 @@ test('sizing-gate: approved scenarios cannot be dropped unless the plan goes bac
   assert.equal(useTool(projectRoot, options, 'Edit', { file_path: plainPlanPath, old_string: 'status: approved', new_string: 'status: done' }), null);
 });
 
+test('sizing-gate: dropping the (catches) mark of an approved scenario needs the person again [pre-release-testing:S13]', () => {
+  const projectRoot = createSizingRepo();
+  const options = hookOptions();
+  const planPath = writeScenarioPlan(projectRoot, 'login-lock', 'approved');
+  writeFileSync(planPath, readFileSync(planPath, 'utf8').replace('- S2:', '- S2 (catches):'));
+  const dropMark = { file_path: planPath, old_string: '- S2 (catches):', new_string: '- S2:' };
+  assert.match(useTool(projectRoot, options, 'Edit', dropMark).hookSpecificOutput.permissionDecisionReason, /drops the `\(catches\)` mark of approved scenarios \(S2\)/);
+  assert.equal(useTool(projectRoot, options, 'Edit', { file_path: planPath, old_string: '- S1:', new_string: '- S1 (catches):' }), null);
+});
+
 test('sizing-approval: a step that pushes or deploys without its grant is named at approval, to tell the person', () => {
   const projectRoot = createSizingRepo();
   const options = hookOptions();

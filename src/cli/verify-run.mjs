@@ -14,6 +14,7 @@ import { findPlanRoot, listPlanRoots, readPlanSize, readPlanStatus, writePlanSta
 import { findMainCheckout } from '../core/project-roots.mjs';
 import { checkScenarioCoverage, formatScenarioTag } from '../sizing/sizing-scenarios.mjs';
 import { recordPlanPause } from '../sizing/plan-runner.mjs';
+import { readLatestCatchesRecords } from '../test/test-catches.mjs';
 
 export function readVerifyCommands(repoRoot) {
   const loadedConfig = loadHarnessConfig(repoRoot, KNOWN_MODULE_IDS);
@@ -78,7 +79,8 @@ export function describeScenarioCoverage(mainCheckoutRoot, scanRoot, planSlug, r
 
 // `ai1 plan-done <slug>`: the one way to close a plan. A deep plan (findPlanRootFor) must be approved,
 // a plan task's plan only unfinished; every scenario of its `# Behaviour` section needs its tag `[<slug>:S<n>]` in the scanned checkout
-// (the worktree, where the tests live before merge); then the verify commands must pass. Only then
+// (the worktree, where the tests live before merge), and a scenario marked `(catches)` a "caught" record
+// from `ai1 test catches` as its latest one; then the verify commands must pass. Only then
 // `status: done` and a progress line. { closed, message }.
 // Throws when the scan cannot run.
 export function closePlan(mainCheckoutRoot, scanRoot, planSlug, verifyCommands, options = {}) {
@@ -108,12 +110,20 @@ export function closePlan(mainCheckoutRoot, scanRoot, planSlug, verifyCommands, 
     const missingTags = scenarioCoverage.missingIds.map((scenarioId) => formatScenarioTag(planSlug, scenarioId)).join(', ');
     return { closed: false, message: `scenarios without a tagged test: ${missingTags} (put the tag in the test name or a comment next to it)` };
   }
+  const latestCatchesRecords = readLatestCatchesRecords(planDirectory);
+  const uncaughtIds = scenarioCoverage.catchesIds.filter((scenarioId) => latestCatchesRecords.get(scenarioId)?.verdict !== 'caught');
+  if (uncaughtIds.length) {
+    const missingProofs = uncaughtIds.map((scenarioId) => `${scenarioId} (${latestCatchesRecords.get(scenarioId)?.verdict ?? 'never checked'})`).join(', ');
+    return { closed: false, message: `scenarios marked (catches) without proof that their test catches the bug: ${missingProofs}. Run \`ai1 test catches <commit-before-the-fix> --tests <its test> --plan ${planSlug} --scenario ${uncaughtIds.length === 1 ? uncaughtIds[0] : "<S...>"} -- <test command>\` until it says CAUGHT` };
+  }
   const verifyResult = runVerifyCommands(scanRoot, verifyCommands, runCommand);
   if (!verifyResult.passed) return { closed: false, message: `\`${verifyResult.failedCommand}\` failed (exit ${verifyResult.exitCode})` };
   const coverageText = scenarioCoverage.scenarioIds.length
     ? `scenarios ${scenarioCoverage.scenarioIds.length}/${scenarioCoverage.scenarioIds.length} covered: ${[...scenarioCoverage.coveredLocations].map(([scenarioId, location]) => `${scenarioId} ${location}`).join(', ')}`
     : 'no scenarios';
+  const caughtCount = scenarioCoverage.scenarioIds.filter((scenarioId) => latestCatchesRecords.get(scenarioId)?.verdict === 'caught').length;
+  const catchesText = scenarioCoverage.scenarioIds.length ? `; ${caughtCount}/${scenarioCoverage.scenarioIds.length} with proof they catch the bug (ai1 test catches)` : '';
   appendFileSync(join(planDirectory, 'progress.md'), `- ${recordedAt} plan done - ${coverageText} - verify green: ${verifyCommands.join(', ')}\n`);
   writePlanStatus(planPath, 'done');
-  return { closed: true, message: `plan ${planSlug} done (${coverageText}; verify green)` };
+  return { closed: true, message: `plan ${planSlug} done (${coverageText}${catchesText}; verify green)` };
 }

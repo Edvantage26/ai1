@@ -5,7 +5,7 @@ description: Each task sized quick, plan or deep - with a plan file for plan and
 tags: [sizing, workflow, hooks, skills, approval]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-09T07:10:40Z'
+  at: '2026-12-24T13:57:40Z'
 sources:
   - id: sizing-work
     resource: src/sizing/sizing-work.mjs
@@ -191,6 +191,12 @@ done while an agreed behaviour has no test - the verify gate alone only knows th
 - `sizing-gate` refuses a Write/Edit/MultiEdit that sets `status: done` by hand on a plan with
   scenarios, or drops an approved scenario (or the section) unless the same write sets the plan back
   to `ready`/`draft`. Adding and rewording scenarios are free.
+- `(catches)` (since 2026-12-24, [test feature](test.md)): `- S3 (catches): ...` (or `(repo, catches)`
+  in a joint plan) marks the regression test of a fix. `ai1 plan-done` also wants the latest record of
+  that scenario in `.ai1/work/<slug>/catches.jsonl` to be `caught` (`ai1 test catches ... --plan <slug>
+  --scenario S3`), and says how many scenarios have that proof; `sizing-gate` treats dropping the mark
+  from an approved scenario like dropping the scenario. Only where marked: requiring it of every
+  scenario would push to fake breaks and block plans with no fix.
 
 # Modules (feature `sizing`)
 

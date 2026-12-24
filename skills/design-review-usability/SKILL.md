@@ -15,6 +15,7 @@ allowed-tools: Bash("${CLAUDE_PLUGIN_DATA}/bin/ai1" skill-context *)
 **Goal:** find where the people this flow is for would get lost, before anyone real sees it. Tests say
 the code works; this says whether *this* user understands what to do. The agent that built the UI knows
 where everything is, so it cannot judge that alone: an agent that knows only the profile does the task.
+Whether the flow works end to end for every role (what is saved, sent, seen) is /ai1:test-plan-scenarios.
 
 ## 1. Who uses it (the profile)
 
@@ -40,7 +41,8 @@ where everything is, so it cannot judge that alone: an agent that knows only the
 ## 3. The user-agent (observed, not judged)
 
 For each profile, launch one subagent (your Agent tool, general-purpose) with only this brief, filled
-in, and nothing else: no code, no repo paths, no step captions, no hints about where things are.
+in, and nothing else: no code, no repo paths, no step captions, no hints about where things are. What
+such an agent gets and never gets is shared with /ai1:test-plan-scenarios: `reference/blind-agent.md`.
 
 > You are <profile text, word for word>. You are using a web app for the first time. Your goal:
 > <goal>. Start at <URL>, in a new browser tab of your own, viewport <1440x900 | 375x812>. Act only

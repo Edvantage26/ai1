@@ -156,6 +156,7 @@ export function recommendFeatures(repoRoot, { hasKnowledgeBundle }) {
       maintenance: { recommended: true, reason: 'maintenance hints only for the people who maintain ai1 here (maintainers), the rest of the team stays quiet', evidence: [] },
       messages: { recommended: true, reason: 'drafts messages to the project\'s contacts with each person\'s own tone; nothing happens until it is asked for', evidence: [] },
       ideas: { recommended: true, reason: 'brainstorming grounded in web research and papers when you ask for it; nothing happens until then', evidence: [] },
+      test: { recommended: true, reason: 'decides what a change needs tested before a release and tests it as people use it when you ask; quiet until the repo has its testing setup', evidence: [] },
       delegate: { recommended: true, reason: 'edits of this repo from a session launched elsewhere go through a session started here, with its own rules', evidence: [] },
       design: designRecommendation,
       storyboard: designRecommendation.recommended

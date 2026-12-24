@@ -46,6 +46,7 @@ export const MODULE_INDEX = [
   { id: 'fix-loop', event: 'PostToolUse', feature: 'verify', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../verify/fix-loop.mjs' },
   { id: 'llm-brief', event: 'SessionStart', feature: 'verify', modulePath: '../verify/llm-brief.mjs' },
   { id: 'tool-loop', event: 'PreToolUse', feature: 'verify', toolNames: ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'], modulePath: '../verify/tool-loop.mjs' },
+  { id: 'test-brief', event: 'SessionStart', feature: 'test', modulePath: '../test/test-brief.mjs' },
   { id: 'worktree-brief', event: 'SessionStart', feature: 'worktrees', modulePath: '../worktrees/worktree-brief.mjs' },
   { id: 'worktree-reminder', event: 'UserPromptSubmit', feature: 'worktrees', modulePath: '../worktrees/worktree-reminder.mjs' },
   { id: 'worktree-trunk-docs', event: 'PreToolUse', feature: 'worktrees', toolNames: ['Edit', 'Write', 'MultiEdit'], modulePath: '../worktrees/worktree-trunk-docs.mjs' },

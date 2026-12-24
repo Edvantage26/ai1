@@ -5,7 +5,7 @@ description: What was reviewed before designing ai1, what was taken from each, a
 tags: [decision, prior-art]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-07T08:31:24Z'
+  at: '2026-12-24T13:57:40Z'
 ---
 
 First review on 2026-10-30 by reading the repositories.
@@ -794,6 +794,36 @@ Reviewed for a method to write skills and prove they change what the agent does;
 Where it landed in ai1: the check step of `reuse-encapsulate`, step 6 of `ai1-skill-design` and
 behaviour-shaping rules in `core-customize-skill`; `verify-evaluate-llm-prompts` already carries the
 repeated-runs and read-every-output part for app prompts.
+
+# Testing before a release (2026-12-24)
+
+Reviewed for the [test feature](../features/test.md) (`/ai1:test-plan-scenarios`), whose method was first
+proven in a private project (a skill and two scripts: a planner over a registry of flows and a check that
+runs today's tests on the code from before a fix). Ideas taken, no code copied.
+- [Playwright test agents](https://playwright.dev/docs/test-agents) (v1.56): a planner explores the app
+  and writes a Markdown plan of scenarios, a generator turns it into tests, a healer repairs failing ones.
+  Taken: scenarios apart from the tests. Not taken: the healer; community guides warn it can make a flow
+  pass while changing what the test proves, which is why here the coder never edits the QA's tests.
+- [Testing Trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications) (Dodds):
+  most confidence from integration tests that use the software as people do. Taken: integration first,
+  mocks only at the boundaries.
+- [Software Engineering at Google, ch. 13-14](https://abseil.io/resources/swe-book/html/ch13.html): test
+  state, not interactions; real implementations over doubles; tests sized by what they cost. Taken:
+  check the state left behind, levels by cost.
+- [Meta ACH](https://arxiv.org/abs/2501.12862) (FSE 2025): tests generated to catch planted mutants, kept
+  only when they fail on the fault; about half of them would have been dropped by a coverage criterion.
+  Taken: a test proves itself by failing on the bug (`ai1 test catches`, the hand-broken key piece).
+- [Testora](https://arxiv.org/abs/2503.18597) (Pradel, ICSE 2026): the pull request's description as the
+  oracle for its behaviour changes. Taken: the QA gets the request in the person's words.
+- [Mathews & Nagappan 2024](https://arxiv.org/abs/2412.14137): LLM test generators whose oracles are built
+  to pass validate bugs and reject bug-revealing tests. Taken: the QA never reads the code, tests come
+  from another agent, and a fix's test is run on the old code.
+- [Böckeler, Thoughtworks](https://martinfowler.com/articles/exploring-gen-ai.html): review the tests an
+  agent writes as closely as its code. Taken: the person sees the scenarios in plain words before any run.
+- Neighbours inside ai1 (fit map, 2026-12-24): the one trigger collision is "pruébalo como un usuario"
+  with `/ai1:design-review-usability`, settled with a `Not for` in the new description and a line in the
+  usability skill; both share `reference/blind-agent.md`. Not watched failing without the skill in a
+  fresh agent before writing it (step 1 of the plan, left for the live run).
 
 # Test tiers and what the verify gate leaves out (2026-12-07)
 
