@@ -176,5 +176,5 @@ export function finishWorktree(startDirectory, worktreeName, options = {}) {
   steps.push(isBranchDeleted
     ? `worktree and branch ${worktreeState.branch} removed`
     : `worktree removed; branch ${worktreeState.branch} kept because git could not delete it (check it and delete it by hand)`);
-  return { name: worktreeName, base: worktreeState.base, steps, notes: knowledgeCheck.notes, removed_ignored: removedIgnoredPaths };
+  return { name: worktreeName, base: worktreeState.base, main_root: mainRoot, steps, notes: knowledgeCheck.notes, removed_ignored: removedIgnoredPaths };
 }

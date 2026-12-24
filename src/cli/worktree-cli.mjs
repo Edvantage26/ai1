@@ -6,6 +6,7 @@
 //   drop <name> --confirm [--discard-uncommitted]
 // Every command takes --json. Runs from anywhere inside the repo or one of its worktrees.
 
+import { existsSync } from 'node:fs';
 import { createWorktree } from '../worktrees/worktree-create.mjs';
 import { RECIPE_GAP_HINT, RECIPE_REVIEW_HINT, RECIPE_RELATIVE_PATH, RECIPE_STEP_COMMANDS } from '../worktrees/worktree-recipe.mjs';
 import { listWorktrees, runWorktreeCommand, dropWorktree } from '../worktrees/worktree-ops.mjs';
@@ -94,7 +95,11 @@ export function runWorktreeCli(workingDirectory, commandArguments) {
       ...finishResult.steps.map((stepText) => `  - ${stepText}`),
       ...finishResult.notes.map((noteText) => `note: ${noteText}`),
       ...(finishResult.removed_ignored.length ? [`removed with it (ignored files): ${finishResult.removed_ignored.slice(0, 10).join(', ')}${finishResult.removed_ignored.length > 10 ? ', ...' : ''}`] : []),
-      'If this session was inside the worktree, leave it with ExitWorktree (keep).',
+      // finish itself exits 0; a shell left in the removed folder fails its next `pwd` (getcwd), which a
+      // caller running the two together reports as exit 1.
+      existsSync(workingDirectory)
+        ? 'If this session was inside the worktree, leave it with ExitWorktree (keep).'
+        : `This shell was inside the removed worktree: \`cd ${finishResult.main_root}\` (or ExitWorktree, keep) before anything else; until then a \`pwd\` fails with getcwd, which some callers show as exit 1 although the finish succeeded.`,
     ].join('\n'));
   }
   if (subcommandName === 'drop') {

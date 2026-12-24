@@ -92,7 +92,16 @@ function positionalArgumentsWithout(optionNames) {
 
 const wantsJson = commandArguments.includes('--json');
 
-const repoRoot = findRepoRoot(process.cwd());
+// The shell can be left in a folder that no longer exists (a worktree just finished or dropped from
+// inside): say so instead of a uv_cwd stack trace.
+let currentDirectory;
+try {
+  currentDirectory = process.cwd();
+} catch {
+  console.error('ai1: the current directory no longer exists (a worktree finished or dropped from inside?): cd to the repository and run it again.');
+  process.exit(1);
+}
+const repoRoot = findRepoRoot(currentDirectory);
 
 try {
   if (commandName === 'skill-context') {

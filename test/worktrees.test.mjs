@@ -9,6 +9,7 @@ import { createWorktree, decideMode, UNCOVERED_FOLDER_BYTES } from '../src/workt
 import { readWorktreeState } from '../src/worktrees/worktree-state.mjs';
 import { listWorktrees, runWorktreeCommand, dropWorktree, applyCommandArguments, listUncommittedPaths } from '../src/worktrees/worktree-ops.mjs';
 import { finishWorktree } from '../src/worktrees/worktree-finish.mjs';
+import { runWorktreeCli } from '../src/cli/worktree-cli.mjs';
 import { ensureWorkDirectoryIgnored } from '../src/sizing/sizing-work.mjs';
 import { integratedFileMatcher } from '../src/worktrees/worktree-integrations.mjs';
 import { listSessionChangedCode } from '../src/verify/verify-gate.mjs';
@@ -257,6 +258,16 @@ test('listUncommittedPaths keeps the status columns of the first line, so a modi
   const mainRoot = createRecipeRepo(TEST_RECIPE);
   writeFileSync(join(mainRoot, 'src', 'app.js'), 'changed\n');
   assert.deepEqual(listUncommittedPaths(mainRoot).map((statusLine) => statusLine.slice(3)), ['src/app.js']);
+});
+
+test('finish run from inside the worktree exits 0 and says to leave the removed folder before the next command', () => {
+  const mainRoot = createRecipeRepo();
+  const created = createWorktree(mainRoot, 'inside', { mode: 'light' });
+  commitInWorktree(created.path, 'feature.js', 'feature\n');
+  const cliResult = runWorktreeCli(created.path, ['finish', 'inside']);
+  assert.equal(cliResult.exitCode, 0);
+  assert.equal(existsSync(created.path), false);
+  assert.match(cliResult.output, new RegExp(`This shell was inside the removed worktree: \\\`cd ${mainRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\\``));
 });
 
 test('finish refuses uncommitted work, stops on conflicts and on a dirty base checkout', () => {

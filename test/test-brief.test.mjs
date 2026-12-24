@@ -37,6 +37,13 @@ test('test-brief: one line naming the skill with the customization or the regist
   writeProjectFile(registryRoot, DEFAULT_FLOWS_REGISTRY_PATH, '```yaml\nflows: []\n```\n');
   assert.match(runBrief(registryRoot).text, /\/ai1:test-plan-scenarios/);
   assert.equal(runBrief(registryRoot, 'resume').kind, 'allow');
+
+  // A registry under another name in the testing folder counts too; a testing concept without flows does not.
+  const otherNameRoot = createTemporaryProject({ version: 2 });
+  writeProjectFile(otherNameRoot, '.ai1/okf/testing/strategy.md', '# How we test\n');
+  assert.equal(runBrief(otherNameRoot).kind, 'allow');
+  writeProjectFile(otherNameRoot, '.ai1/okf/testing/critical-flows.md', '```yaml\nflows: []\n```\n');
+  assert.match(runBrief(otherNameRoot).text, /\/ai1:test-plan-scenarios/);
 });
 
 test('the test customization reaches test-plan-scenarios and no verify skill [pre-release-testing:S14]', () => {
@@ -74,11 +81,24 @@ test('without a customization the skill first finds out how the project is teste
   assert.match(SKILL_TEXT, /\*\*What is missing, build it\*\*/);
   assert.match(SKILL_TEXT, /Write what you learned as the project's customization[\s\S]*each one checked, short\. With one that no longer works, fix the line that failed\./);
   assert.match(SKILL_TEXT, /- Never skip a test because it "cannot be set up": build what it needs\./);
+  // A repo used to testing on its development database gets an isolated one; the development one only
+  // as a last resort said before. Missing user profiles and the llm runner are covered too.
+  assert.match(SKILL_TEXT, /build an isolated test database[\s\S]*?last resort[\s\S]*?said to the person before/);
+  assert.match(SKILL_TEXT, /If the bundle has none, write that section/);
+  assert.match(SKILL_TEXT, /`RUN_LLM_LEVEL=1`, without which they\s+skip \*\*visibly\*\*/);
+});
+
+test('the skill tells setup steps to exit 3 in catches, with a pytest and a JS example', () => {
+  assert.match(SKILL_TEXT, /\*\*any setup step must exit 3 when it fails\*\*/);
+  assert.match(SKILL_TEXT, /pytest: `bash -c '[^`]*\|\| exit 3; pytest/);
+  assert.match(SKILL_TEXT, /a JS runner: `bash -c 'npm ci --silent \|\| exit 3; npx vitest run/);
+  assert.match(SKILL_TEXT, /--fails-with/);
 });
 
 test('the proposal is one functional line per scenario with level, time and cost, nothing runs before the yes, and llm needs a budget [pre-release-testing:S17]', () => {
   assert.match(SKILL_TEXT, /## 1\. Propose what to test \(nothing runs yet\)[\s\S]*`ai1 test plan`/);
-  assert.match(SKILL_TEXT, /one line per scenario: who you play and what they get done[\s\S]*with its level,\s+time and cost\. \*\*No clicks, no technical steps\.\*\* Say also what does not need testing and why\./);
+  assert.match(SKILL_TEXT, /one line per scenario: who you play and what they get done[\s\S]*with its level,\s+time and cost\. \*\*No clicks, no technical steps\.\*\*[\s\S]*?Say also what does not need\s+testing and why\./);
+  assert.match(SKILL_TEXT, /Name the levels that always run with their time[\s\S]*?not as "the fast level"/);
   assert.match(SKILL_TEXT, /3\. Launch when the person says yes\./);
   assert.match(SKILL_TEXT, /\*\*budget per run\*\*[\s\S]*without a budget written there, ask for one before launching this level/);
   assert.match(SKILL_TEXT, /- No level with a cost runs without its estimate shown and the person's yes\./);

@@ -107,7 +107,9 @@ test('test plan: a touched critical flow gets its story, the fast level whole, a
   assert.match(output, /Level api \(always, whole\): not estimated/);
   assert.match(output, /Invite a client \(critical\): The professional invites a client by email; the client opens the email, signs up/);
   assert.match(output, /Invite a client \(critical\): no test at browser/);
-  assert.doesNotMatch(output, /Edit the profile/);
+  // An untouched flow is not tested beyond the levels that always run, and the plan says why.
+  assert.doesNotMatch(output, /Edit the profile:/);
+  assert.match(output, /Not needed beyond that: Edit the profile \(the change touches none of their code; the levels that always run \(api\) still cover them\)/);
 
   const registry = findFlowsRegistry(repoRoot);
   const changedFiles = listChangedFiles(repoRoot, 'main...HEAD');
@@ -132,7 +134,8 @@ test('test plan: a change outside every flow proposes only the fast level and sa
   const { exitCode, output } = captureConsole(() => runTestCommand(repoRoot, ['plan', 'main..HEAD']));
   assert.equal(exitCode, 0);
   assert.match(output, /Level api \(always, whole\)/);
-  assert.match(output, /touches no registered flow: the fast level is enough, nothing more is needed/);
+  // The levels that always run are named with their time, not assumed to be a fast one.
+  assert.match(output, /touches no registered flow: the levels that always run are enough \(api \(not estimated\)\); nothing more is needed/);
   assert.doesNotMatch(output, /browser/);
 });
 
@@ -142,11 +145,41 @@ test('test plan: levels give time and money; two touched llm flows cost 0.80 nex
   const planText = renderTestPlan(testPlan, { revisionRange: 'main...HEAD', registryPath: 'flows.md' });
   assert.match(planText, /Level unit \(always, whole\): ~30 s, free\./);
   assert.match(planText, /Level api \(touched flows only; ~20 s, free\)/);
-  assert.match(planText, /Level llm \(touched flows only; ~3 min, cost 0\.80\)/);
+  assert.match(planText, /Level llm \(touched flows only; ~3 min, cost 0\.80 USD\)/);
   // `api: false`: that level does not apply to the flow, so it is no warning.
   assert.doesNotMatch(planText, /without a test/);
   const planJson = describeTestPlanJson(testPlan, { revisionRange: 'main...HEAD', registryPath: 'flows.md' });
   assert.equal(planJson.levels.find((level) => level.level === 'llm').cost.toFixed(2), '0.80');
+  assert.equal(planJson.currency, 'USD');
+});
+
+test('test plan: a costly level with no test yet for a touched flow says what writing and running it would cost', () => {
+  const registry = readFlowsRegistryText(REGISTRY_WITH_LEVELS.replace('llm: evals/booking.yaml', 'llm: ""').replace('cost_per_flow: 0.40 }', 'cost_per_flow: 0.40 }\ncurrency: EUR'));
+  const testPlan = planTests(registry, ['chat/booking/slots.py']);
+  const planText = renderTestPlan(testPlan, { revisionRange: 'r', registryPath: 'flows.md' });
+  assert.match(planText, /Level llm \(touched flows only; no test to run yet\):\n- No test here yet for Book an appointment by chat: writing and running it would add ~2 min, cost 0\.40 EUR per run\./);
+  const llmLevel = describeTestPlanJson(testPlan, { revisionRange: 'r', registryPath: 'flows.md' }).levels.find((level) => level.level === 'llm');
+  assert.deepEqual([llmLevel.untested, llmLevel.untested_cost], [['book'], 0.4]);
+});
+
+test('test plan: a changed shared file touches every flow', () => {
+  const registry = readFlowsRegistryText(REGISTRY_WITH_LEVELS.replace('flows:\n', 'shared: ["tests/conftest.py"]\nflows:\n'));
+  const testPlan = planTests(registry, ['tests/conftest.py']);
+  assert.deepEqual(testPlan.touchedFlows.map((flow) => flow.id), ['book', 'cancel']);
+  assert.match(renderTestPlan(testPlan, { revisionRange: 'r', registryPath: 'flows.md' }), /Shared files changed, so every flow counts as touched: tests\/conftest\.py\./);
+});
+
+test('test plan: on the trunk the default range is what came since the last tag, and an empty range says how to give one', () => {
+  const repoRoot = createRepoWithRegistry(REGISTRY_WITHOUT_LEVELS);
+  git(repoRoot, ['checkout', '-q', 'main']);
+  const emptyRun = captureConsole(() => runTestCommand(repoRoot, ['plan']));
+  assert.equal(emptyRun.exitCode, 0);
+  assert.match(emptyRun.output, /The range main\.\.\.HEAD changes no file.*ai1 test plan <base>\.\.<head>/s);
+  git(repoRoot, ['tag', 'v1.0.0']);
+  commitFiles(repoRoot, ['app/invitations/send.py']);
+  const taggedRun = captureConsole(() => runTestCommand(repoRoot, ['plan']));
+  assert.match(taggedRun.output, /Test plan for v1\.0\.0\.\.HEAD/);
+  assert.match(taggedRun.output, /Invite a client \(critical\)/);
 });
 
 test('test plan: without levels the first level named is the fast one and the rest are unestimated [pre-release-testing:S11]', () => {
