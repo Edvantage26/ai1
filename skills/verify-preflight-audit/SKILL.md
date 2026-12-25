@@ -16,7 +16,7 @@ A deep plan marks `(consent) (preflight)`, on the step's first line, the steps t
 paid service beyond a trivial test run, or write irreversibly: production data, a migration or bulk
 write, a reindex, a deploy that changes a public contract. Not every consent step: a mark on
 everything becomes ceremony nobody reads. The person can also ask for an audit at any time, with or
-without a plan.
+without a plan. A decision or a design, not a step about to run, is audited with `/ai1:verify-audit-design`.
 
 ## 1. Gather pointers, not conclusions
 

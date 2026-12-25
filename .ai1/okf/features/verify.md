@@ -5,8 +5,11 @@ description: Stop gate - the agent cannot finish while code it changed is newer 
 tags: [verify, hooks, evidence, cli]
 generated:
   by: claude-code/claude-opus-5-5
-  at: '2026-12-24T15:34:47Z'
+  at: '2026-12-25T20:38:31Z'
 sources:
+  - id: audit-design-skill
+    resource: skills/verify-audit-design/SKILL.md
+    title: /ai1:verify-audit-design
   - id: preflight-skill
     resource: skills/verify-preflight-audit/SKILL.md
     title: /ai1:verify-preflight-audit
@@ -185,6 +188,30 @@ reviews by the agent that wrote the plan. Reviews by the author share its blind 
 - Not taken: a `danger` rule before matching commands (a paid batch has no generic command pattern,
   and it would stop the command after the person approved the plan); a line in the session-start
   recipe (budget).
+
+# /ai1:verify-audit-design (since 2026-12-25)
+
+The person wanted the deep plan's critic for anything, without a plan: naming that a decision, a code
+design or an architecture must be audited launches it.
+- One fresh critic (general-purpose: reads code, may search the web) on the most capable model the
+  Agent tool offers, never a cheaper one; read-only by its brief. Two critics with different lenses
+  (failure modes; simpler alternative and cost) only for a one-way door, merged by the main session,
+  never a debate (prior art: voting explains most of debate's gains).
+- It gets a neutral brief: the decision in one sentence without justification, goal and constraints,
+  pointers, stakes; never the session's arguments or the person's opinion (sycophancy, self-preference).
+  It writes its own solution from the goal before reading the decision, like the deep critic.
+- Returns premises checked (true, false, unverifiable; unmeasured claims with the measurement that
+  settles them), at most 5 pre-mortem objections with severity, concrete case and evidence, the
+  strongest alternative (always the smallest change), reversibility, verdict `sound | sound with
+  changes | flawed`; "nothing important" is allowed so it does not manufacture objections.
+- The main session opens the evidence of false premises and critical or important objections itself
+  (`not reproduced` when it does not hold, never dropped silently) and sorts each objection: accepted,
+  rejected with evidence, or the person's. One round. A standing decision goes to the bundle.
+- In `verify` next to the pre-flight audit: that one checks a step about to run against live reality on
+  the same model; this one checks a decision or design on the strongest model. Route: the description
+  only (the person asks for it in words). Not taken: a separate validator subagent per finding (the
+  main session checks the evidence instead, at a fraction of the cost), a second model family (not
+  generic in Claude Code; a customization can name one).
 
 # verify-gate (Stop)
 

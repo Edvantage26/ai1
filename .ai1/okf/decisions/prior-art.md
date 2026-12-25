@@ -922,3 +922,33 @@ summary gave were dropped.
   documenting it. Not checked word for word; it is the plan-task default ai1 keeps (no yes needed).
 - Not taken: a refusal in `sizing-gate` of a deep plan without `# Premises` (form check after the design,
   back-filled; the gate's known holes), and a per-turn reminder hook (noise on quick tasks).
+
+# Auditing a decision or a design with a critic (2026-12-25)
+
+Searched for [/ai1:verify-audit-design](../features/verify.md#ai1verify-audit-design-since-2026-12-25).
+No study tests critic designs on architecture review itself; the evidence comes from code, reasoning and
+summaries.
+- Similar skills: laurigates `adversarial-review` (fresh Opus critic per lens, only for high stakes,
+  findings with evidence, verdict `sound | flawed`, manufactured objections dropped and listed); phatblat
+  `adversarial-review` (proposal cut to one sentence without justification, 3 objections each with
+  `file:line`, unmeasured claims listed); addyosmani `doubt-driven-development` (claim and reasoning
+  withheld, evidence against kept, two rounds with nothing actionable means it is validating); Anthropic
+  `code-review` (one validation subagent per finding); Trail of Bits `second-opinion` (another model
+  family, agreement is not proof, a failed run is incomplete). Taken: the one-sentence neutral brief,
+  evidence per objection, the fixed verdict, "nothing important" allowed. Not taken: a validator per
+  finding (the main session opens the evidence), another model family.
+- Self-critique without outside feedback does not fix reasoning (Huang et al.,
+  [arXiv 2310.01798](https://arxiv.org/abs/2310.01798)); models favour their own output (Panickssery et
+  al., [arXiv 2404.13076](https://arxiv.org/abs/2404.13076)) and agree with the user (Sharma et al.,
+  [arXiv 2310.13548](https://arxiv.org/abs/2310.13548)). Taken: a separate critic, never told the
+  author's view.
+- "A reviewer that's asked to find problems will always find something" (Claude Code best practices);
+  CriticGPT ([arXiv 2407.00215](https://arxiv.org/abs/2407.00215)): longer critiques carry more
+  hallucinated problems and nitpicks. Taken: at most 5 objections, no style, evidence or it is not one.
+- Debate vs vote: majority voting explains most of debate's gains ("Debate or Vote", NeurIPS 2025);
+  debate does not reliably beat self-consistency (Smit et al., [arXiv 2311.17371](https://arxiv.org/abs/2311.17371)).
+  Taken: two independent critics only for one-way doors, no debate.
+- Human methods: Klein's premortem (objections as "it already failed"), Zimmermann's
+  [ADR review](https://ozimmer.ch/practices/2023/04/05/ADRReview.html) (missing options, honest
+  consequences, the all-praise review), Bezos' one-way and two-way doors (depth by reversibility), SEI
+  ATAM (risks tied to quality attributes). The stronger model as reviewer is practitioner evidence only.

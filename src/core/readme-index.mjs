@@ -118,6 +118,15 @@ export const SKILL_ORIGIN_INDEX = {
     importedFrom: [],
     basedOn: [{ name: 'Hamel Husain and Shreya Shankar', url: 'https://hamel.dev/blog/posts/evals-faq/', what: 'error analysis of LLM evals' }],
   },
+  'verify-audit-design': {
+    importedFrom: [],
+    basedOn: [
+      { name: 'laurigates adversarial-review', url: 'https://github.com/laurigates/claude-plugins/blob/main/agent-patterns-plugin/skills/adversarial-review/SKILL.md', what: 'a fresh critic per lens for high-stakes work, findings with evidence and a fixed verdict' },
+      { name: 'addyosmani doubt-driven-development', url: 'https://github.com/addyosmani/agent-skills/blob/main/skills/doubt-driven-development/SKILL.md', what: 'the claim and the author\'s reasoning withheld from the reviewer, evidence against it kept' },
+      { name: 'Olaf Zimmermann, ADR review', url: 'https://ozimmer.ch/practices/2023/04/05/ADRReview.html', what: 'missing options, honest consequences and the all-praise review as anti-pattern' },
+      { name: 'Gary Klein, project premortem', url: 'https://hbr.org/2007/09/performing-a-project-premortem', what: 'objections asked as why it already failed' },
+    ],
+  },
   'verify-preflight-audit': {
     importedFrom: [],
     basedOn: [
